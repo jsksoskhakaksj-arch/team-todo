@@ -67,6 +67,9 @@ export function useBoard(name: string) {
           case 'notes':
             setBoard((b) => (b ? { ...b, notes: msg.notes } : b))
             break
+          case 'rename':
+            setBoard((b) => (b ? { ...b, name: msg.name } : b))
+            break
           case 'task.add':
             setBoard((b) => (b ? { ...b, tasks: [...b.tasks, msg.task] } : b))
             break
@@ -137,6 +140,14 @@ export function useBoard(name: string) {
 
   const saveNotes = useCallback((notes: string) => socketSend({ t: 'notes', notes }), [socketSend])
 
+  const renameBoard = useCallback(
+    (next: string) => {
+      setBoard((b) => (b ? { ...b, name: next } : b))
+      socketSend({ t: 'rename', name: next })
+    },
+    [socketSend],
+  )
+
   return {
     boardId,
     setBoard,
@@ -147,5 +158,6 @@ export function useBoard(name: string) {
     updateTask,
     deleteTask,
     saveNotes,
+    renameBoard,
   }
 }
