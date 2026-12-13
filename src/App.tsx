@@ -185,65 +185,6 @@ function TaskRow({
   )
 }
 
-function BoardTitle({ name, onRename }: { name: string; onRename: (v: string) => void }) {
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(name)
-
-  useEffect(() => {
-    if (!editing) setDraft(name)
-  }, [name, editing])
-
-  const save = () => {
-    const next = draft.trim().slice(0, 60)
-    setEditing(false)
-    if (!next || next === name) return
-    onRename(next)
-  }
-
-  if (editing) {
-    return (
-      <input
-        className="title-input"
-        autoFocus
-        value={draft}
-        maxLength={60}
-        aria-label="Board name"
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={save}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-          if (e.key === 'Escape') {
-            setDraft(name)
-            setEditing(false)
-          }
-        }}
-      />
-    )
-  }
-
-  return (
-    <h1
-      className="board-title"
-      title="Click to rename the board"
-      tabIndex={0}
-      role="button"
-      onClick={() => {
-        setDraft(name)
-        setEditing(true)
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          setDraft(name)
-          setEditing(true)
-        }
-      }}
-    >
-      {name}
-    </h1>
-  )
-}
-
 function Avatars({ members }: { members: Member[] }) {
   if (!members.length) return null
   return (
@@ -271,8 +212,7 @@ export default function App() {
   const [nameDraft, setNameDraft] = useState('')
   const [copied, setCopied] = useState(false)
 
-  const { boardId, board, members, status, addTask, updateTask, deleteTask, saveNotes, renameBoard } =
-    useBoard(name)
+  const { boardId, board, members, status, addTask, updateTask, deleteTask, saveNotes } = useBoard(name)
 
   useEffect(() => {
     if (!new URLSearchParams(location.search).get('b')) {
@@ -317,7 +257,11 @@ export default function App() {
       <main className="sheet">
         <header className="masthead">
           <div className="title-block">
-            <BoardTitle name={board?.name || 'TO-DO LIST'} onRename={renameBoard} />
+            <h1>
+              TO-DO
+              <br />
+              LIST
+            </h1>
             <p className="count">
               {doneCount} / {tasks.length} DONE
             </p>
