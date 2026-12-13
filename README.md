@@ -26,6 +26,7 @@ src/types.ts          ชนิดข้อมูลและฟังก์ช�
 src/styles.css        ดีไซน์ทั้งหมด
 server/index.js       เซิร์ฟเวอร์ Express + WebSocket + ที่เก็บข้อมูล
 data/boards.json      ข้อมูลบอร์ด (สร้างเองตอนรันครั้งแรก, ไม่ต้องคอมมิต)
+render.yaml           ตั้งค่าสำหรับ deploy บน Render
 ```
 
 ## รันในเครื่อง
@@ -63,11 +64,19 @@ npm run dev
 
 ## ขึ้นออนไลน์
 
-โปรเจกต์นี้ต้องรัน Node server (ไม่ใช่เว็บ static) จึงใช้กับ Vercel/Netlify แบบ static ไม่ได้ แนะนำ Render, Railway, Fly.io หรือ VPS ที่รัน `npm start` ได้
+**GitHub Pages ใช้ไม่ได้กับโปรเจกต์นี้** เพราะ Pages เสิร์ฟได้แค่ไฟล์ static แต่แอปนี้ต้องรัน Node server เพื่อทำ WebSocket sync และเก็บข้อมูล หน้าเว็บที่ Pages เสิร์ฟจะว่างเปล่า
 
-- Build command: `npm install && npm run build`
-- Start command: `npm start`
-- ถ้าโฮสต์มีดิสก์ชั่วคราว ข้อมูลจะหายเมื่อรีสตาร์ท ให้ต่อ volume หรือเปลี่ยนที่เก็บข้อมูลใน `server/index.js` เป็นฐานข้อมูลจริง
+ใช้โฮสต์ที่รัน Node server ได้ เช่น Render, Railway หรือ Fly.io
+
+### Render (มี `render.yaml` ให้แล้ว)
+
+1. สมัครและล็อกอิน https://render.com ด้วยบัญชี GitHub
+2. กด **New → Blueprint** แล้วเลือก repo นี้ (Render จะอ่าน `render.yaml`)
+3. กด **Apply** แล้วรอ build เสร็จ จะได้ลิงก์ `https://<ชื่อ>.onrender.com`
+
+หรือตั้งมือ: Build command `npm install && npm run build`, Start command `npm start`
+
+หมายเหตุ: แพลนฟรีของ Render จะหลับเมื่อไม่มีคนใช้ และดิสก์เป็นแบบชั่วคราว ข้อมูลอาจหายเมื่อรีสตาร์ท ถ้าจริงจังให้ต่อ persistent disk หรือย้ายที่เก็บข้อมูลไปฐานข้อมูล
 
 ## หมายเหตุเรื่องความปลอดภัย
 

@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: team-todo
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: PORT
+        value: 3003
