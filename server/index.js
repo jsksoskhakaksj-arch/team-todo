@@ -5,49 +5,139 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import crypto from 'node:crypto'
+import pg from 'pg'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.join(__dirname, '..')
 const DATA_DIR = path.join(ROOT, 'data')
 const FILE = path.join(DATA_DIR, 'boards.json')
 const PORT = Number(process.env.PORT) || 3003
+const DATABASE_URL = process.env.DATABASE_URL || ''
 
 fs.mkdirSync(DATA_DIR, { recursive: true })
 
-/** @type {Record<string, any>} */
-let boards = {}
-try {
-  boards = JSON.parse(fs.readFileSync(FILE, 'utf8'))
-} catch (err) {
-  if (fs.existsSync(FILE)) {
-    try {
-      fs.renameSync(FILE, FILE + '.corrupt-' + Date.now())
-    } catch {}
-    console.error('board file could not be read, kept a copy:', err.message)
+/* ---------- storage: Postgres when DATABASE_URL is set, JSON file otherwise ---------- */
+
+const useDb = Boolean(DATABASE_URL)
+let pool = null
+
+if (useDb) {
+  const isLocal = /localhost|127\.0\.0\.1/.test(DATABASE_URL)
+  pool = new pg.Pool({
+    connectionString: DATABASE_URL,
+    ssl: isLocal ? false : { rejectUnauthorized: false },
+    max: 5,
+  })
+  pool.on('error', (err) => console.error('db pool error:', err.message))
+  try {
+    await pool.query(
+      `create table if not exists boards (
+         id text primary key,
+         data jsonb not null,
+         updated_at timestamptz not null default now()
+       )`,
+    )
+    console.log('storage: postgres')
+  } catch (err) {
+    console.error('db init failed, falling back to file:', err.message)
+    pool = null
   }
-  boards = {}
+} else {
+  console.log('storage: json file')
 }
 
-let saveTimer = null
-function writeNow() {
+/** boardId -> board object (in-memory cache of the database rows) */
+const boards = {}
+const pendingSaves = new Map()
+
+if (!pool) {
+  try {
+    Object.assign(boards, JSON.parse(fs.readFileSync(FILE, 'utf8')))
+  } catch (err) {
+    if (fs.existsSync(FILE)) {
+      try {
+        fs.renameSync(FILE, FILE + '.corrupt-' + Date.now())
+      } catch {}
+      console.error('board file could not be read, kept a copy:', err.message)
+    }
+  }
+}
+
+function writeFileNow() {
   try {
     const tmp = FILE + '.tmp'
     fs.writeFileSync(tmp, JSON.stringify(boards, null, 2))
     fs.renameSync(tmp, FILE)
   } catch (err) {
-    console.error('save failed', err)
+    console.error('save failed', err.message)
   }
 }
-function persist() {
-  clearTimeout(saveTimer)
-  saveTimer = setTimeout(writeNow, 200)
+
+async function writeBoardNow(id) {
+  const board = boards[id]
+  if (!board) return
+  try {
+    if (pool) {
+      await pool.query(
+        `insert into boards (id, data, updated_at) values ($1, $2::jsonb, now())
+         on conflict (id) do update set data = excluded.data, updated_at = now()`,
+        [id, JSON.stringify(board)],
+      )
+    } else {
+      writeFileNow()
+    }
+  } catch (err) {
+    console.error('save failed', err.message)
+  }
 }
+
+function persist(id) {
+  clearTimeout(pendingSaves.get(id))
+  pendingSaves.set(
+    id,
+    setTimeout(() => {
+      pendingSaves.delete(id)
+      writeBoardNow(id)
+    }, 200),
+  )
+}
+
+function newBoard(id) {
+  return { id, name: 'TEAM BOARD', notes: '', tasks: [], createdAt: Date.now() }
+}
+
+/** Load one board from the database on first use. */
+async function ensureBoard(id) {
+  if (boards[id]) return boards[id]
+  if (pool) {
+    try {
+      const res = await pool.query('select data from boards where id = $1', [id])
+      if (res.rows[0]?.data) {
+        boards[id] = res.rows[0].data
+        return boards[id]
+      }
+    } catch (err) {
+      console.error('db read failed:', err.message)
+    }
+  }
+  boards[id] = newBoard(id)
+  return boards[id]
+}
+
+async function flushAll() {
+  const ids = new Set([...pendingSaves.keys(), ...(pool ? [] : Object.keys(boards))])
+  for (const id of pendingSaves.keys()) clearTimeout(pendingSaves.get(id))
+  pendingSaves.clear()
+  for (const id of ids) await writeBoardNow(id)
+}
+
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {
-    writeNow()
-    process.exit(0)
+    flushAll().finally(() => process.exit(0))
   })
 }
+
+/* ---------- helpers ---------- */
 
 const PALETTE = ['#e5341f', '#1f7a4d', '#c98a2e', '#2f5fa8', '#8a3fa0', '#0f7c86', '#b23a63']
 function colorFor(name) {
@@ -57,23 +147,16 @@ function colorFor(name) {
 }
 
 const uid = () => crypto.randomUUID().slice(0, 8)
-
-function getBoard(id) {
-  if (!boards[id]) {
-    boards[id] = { id, name: 'TEAM BOARD', notes: '', tasks: [], createdAt: Date.now() }
-  }
-  return boards[id]
-}
-
 const clean = (s, max = 400) => (typeof s === 'string' ? s.slice(0, max) : '')
+const pickPriority = (p) => (p === 'high' || p === 'medium' || p === 'low' ? p : 'medium')
 
-function pickPriority(p) {
-  return p === 'high' || p === 'medium' || p === 'low' ? p : 'medium'
-}
+/* ---------- http / websocket ---------- */
 
 const app = express()
 app.use(express.json())
-app.get('/api/health', (_req, res) => res.json({ ok: true, boards: Object.keys(boards).length }))
+app.get('/api/health', (_req, res) =>
+  res.json({ ok: true, storage: pool ? 'postgres' : 'file', boards: Object.keys(boards).length }),
+)
 app.use(express.static(path.join(ROOT, 'dist')))
 
 const server = createServer(app)
@@ -103,19 +186,21 @@ function send(ws, msg) {
   if (ws.readyState === 1) ws.send(JSON.stringify(msg))
 }
 
-function statePayload(boardId) {
-  return { t: 'state', board: getBoard(boardId) }
-}
-
 wss.on('connection', (ws) => {
   ws.isAlive = true
   ws.on('pong', () => (ws.isAlive = true))
 
   /** @type {string|null} */
   let boardId = null
+  let queue = Promise.resolve()
 
   ws.on('message', (raw) => {
     if (raw.length > 100_000) return
+    // Run one message at a time so database reads finish in order.
+    queue = queue.then(() => handleMessage(raw)).catch((err) => console.error(err.message))
+  })
+
+  async function handleMessage(raw) {
     let msg
     try {
       msg = JSON.parse(String(raw))
@@ -134,14 +219,14 @@ wss.on('connection', (ws) => {
       boardId = id
       ws.user = { id: clean(msg.userId, 40) || uid(), name, color: colorFor(name), joinedAt: Date.now() }
       roomOf(id).set(ws, ws.user)
-      getBoard(id)
-      send(ws, statePayload(id))
+      const board = await ensureBoard(id)
+      send(ws, { t: 'state', board })
       broadcast(id, presencePayload(id))
       return
     }
 
     if (!boardId) return
-    const board = getBoard(boardId)
+    const board = await ensureBoard(boardId)
     const me = ws.user?.name || 'SOMEONE'
 
     switch (msg.t) {
@@ -159,7 +244,7 @@ wss.on('connection', (ws) => {
           by: me,
         }
         board.tasks.push(task)
-        persist()
+        persist(boardId)
         broadcast(boardId, { t: 'task.add', task, by: me })
         break
       }
@@ -175,7 +260,7 @@ wss.on('connection', (ws) => {
         if ('done' in p) task.done = !!p.done
         task.updatedAt = Date.now()
         task.updatedBy = me
-        persist()
+        persist(boardId)
         broadcast(boardId, { t: 'task.update', id: task.id, patch: p, by: me })
         break
       }
@@ -183,13 +268,23 @@ wss.on('connection', (ws) => {
         const i = board.tasks.findIndex((x) => x.id === msg.id)
         if (i === -1) return
         board.tasks.splice(i, 1)
-        persist()
+        persist(boardId)
         broadcast(boardId, { t: 'task.delete', id: msg.id, by: me })
+        break
+      }
+      case 'task.move': {
+        const from = board.tasks.findIndex((x) => x.id === msg.id)
+        if (from === -1) return
+        const [task] = board.tasks.splice(from, 1)
+        const to = Math.max(0, Math.min(board.tasks.length, Number(msg.to) || 0))
+        board.tasks.splice(to, 0, task)
+        persist(boardId)
+        broadcast(boardId, { t: 'state', board })
         break
       }
       case 'notes': {
         board.notes = clean(msg.notes, 8000)
-        persist()
+        persist(boardId)
         broadcast(boardId, { t: 'notes', notes: board.notes }, ws)
         break
       }
@@ -197,7 +292,7 @@ wss.on('connection', (ws) => {
         send(ws, { t: 'pong' })
         break
     }
-  })
+  }
 
   ws.on('close', () => {
     if (boardId) {
