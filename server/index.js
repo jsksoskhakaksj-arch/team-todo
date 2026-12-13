@@ -102,8 +102,10 @@ function persist(id) {
   )
 }
 
+const DEFAULT_NAME = 'TO-DO LIST'
+
 function newBoard(id) {
-  return { id, name: 'TEAM BOARD', notes: '', tasks: [], createdAt: Date.now() }
+  return { id, name: DEFAULT_NAME, notes: '', tasks: [], createdAt: Date.now() }
 }
 
 /** Load one board from the database on first use. */
@@ -114,6 +116,7 @@ async function ensureBoard(id) {
       const res = await pool.query('select data from boards where id = $1', [id])
       if (res.rows[0]?.data) {
         boards[id] = res.rows[0].data
+        if (!boards[id].name || boards[id].name === 'TEAM BOARD') boards[id].name = DEFAULT_NAME
         return boards[id]
       }
     } catch (err) {
@@ -292,6 +295,14 @@ wss.on('connection', (ws) => {
         board.notes = clean(msg.notes, 8000)
         persist(boardId)
         broadcast(boardId, { t: 'notes', notes: board.notes }, ws)
+        break
+      }
+      case 'rename': {
+        const name = clean(msg.name, 60).trim()
+        if (!name) return
+        board.name = name
+        persist(boardId)
+        broadcast(boardId, { t: 'rename', name })
         break
       }
       case 'ping':
