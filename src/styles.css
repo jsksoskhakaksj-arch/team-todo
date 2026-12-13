@@ -67,40 +67,14 @@ button {
   gap: 14px;
 }
 
-.title-block .board-title,
-.title-input {
-  display: block;
-  width: 100%;
+.title-block h1 {
   margin: 0;
   color: var(--cream);
-  font-size: clamp(30px, 6vw, 54px);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
+  font-size: clamp(38px, 7vw, 62px);
+  line-height: 0.82;
+  letter-spacing: -0.035em;
   font-weight: 900;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-
-.board-title {
-  cursor: text;
-  outline: none;
-  border-radius: 0;
-}
-
-.board-title:hover {
-  opacity: 0.92;
-}
-
-.board-title:focus-visible {
-  box-shadow: inset 0 -3px 0 rgba(242, 237, 228, 0.5);
-}
-
-.title-input {
-  border: 0;
-  border-bottom: 3px solid rgba(242, 237, 228, 0.55);
-  background: transparent;
-  padding: 0 0 2px;
-  font-family: inherit;
 }
 
 .count {
@@ -781,9 +755,8 @@ button {
     flex-direction: row;
     align-items: flex-end;
   }
-  .title-block .board-title,
-  .title-input {
-    font-size: 30px;
+  .title-block h1 {
+    font-size: 40px;
   }
   .top-panel {
     padding: 10px 14px;
