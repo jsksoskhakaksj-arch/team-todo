@@ -12,7 +12,7 @@
 - เห็นรายชื่อคนที่ออนไลน์อยู่
 - ตั้งชื่อตัวเองครั้งแรก และเปลี่ยนชื่อได้ตลอด
 - แชร์ลิงก์ให้ทีมด้วยปุ่ม SHARE LINK
-- ข้อมูลบันทึกลงไฟล์ฝั่งเซิร์ฟเวอร์ ไม่หายเมื่อปิดเบราว์เซอร์
+- เก็บข้อมูลลง PostgreSQL (ถ้าตั้ง `DATABASE_URL`) หรือไฟล์ JSON ในเครื่อง
 - รองรับมือถือ (1 งาน = 1 การ์ด)
 
 ## โครงสร้าง
@@ -25,8 +25,7 @@ src/useBoard.ts       ตัวเชื่อม WebSocket + state ของบ
 src/types.ts          ชนิดข้อมูลและฟังก์ชันช่วย
 src/styles.css        ดีไซน์ทั้งหมด
 server/index.js       เซิร์ฟเวอร์ Express + WebSocket + ที่เก็บข้อมูล
-data/boards.json      ข้อมูลบอร์ด (สร้างเองตอนรันครั้งแรก, ไม่ต้องคอมมิต)
-render.yaml           ตั้งค่าสำหรับ deploy บน Render
+render.yaml           ตั้งค่าสำหรับ deploy บน Render (web + postgres)
 ```
 
 ## รันในเครื่อง
@@ -41,6 +40,8 @@ npm start
 
 เปิด http://localhost:3003
 
+ถ้าไม่ตั้ง `DATABASE_URL` ข้อมูลจะเก็บที่ `data/boards.json`
+
 โหมดพัฒนา (แก้โค้ดแล้วรีเฟรชเอง):
 
 ```bash
@@ -49,6 +50,26 @@ npm run dev
 
 เปิด http://localhost:5173 (Vite proxy ส่ง `/ws` ไปที่พอร์ต 3003)
 
+## ฐานข้อมูล
+
+ตั้งค่า environment variable `DATABASE_URL` เป็น connection string ของ PostgreSQL เช่น
+
+```
+postgresql://user:password@host:5432/dbname?sslmode=require
+```
+
+เซิร์ฟเวอร์จะสร้างตารางให้เองตอนเริ่ม
+
+```sql
+create table if not exists boards (
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+```
+
+แต่ละบอร์ดเก็บเป็นหนึ่งแถว (`id` = รหัสบอร์ด, `data` = งานและโน้ตทั้งหมด) ถ้าฐานเชื่อมไม่ได้ เซิร์ฟเวอร์จะกลับไปใช้ไฟล์ JSON
+
 ## หลายบอร์ด
 
 บอร์ดอ้างอิงจากค่า `b` ในลิงก์ ค่าเริ่มต้นคือ `team`
@@ -56,27 +77,20 @@ npm run dev
 - `/?b=team` บอร์ดหลัก
 - `/?b=marketing` อีกบอร์ดแยกข้อมูลกัน
 
-## ตั้งค่า
-
-| ตัวแปร | ค่าเริ่มต้น | ความหมาย |
-| --- | --- | --- |
-| `PORT` | `3003` | พอร์ตของเซิร์ฟเวอร์ |
-
 ## ขึ้นออนไลน์
 
-**GitHub Pages ใช้ไม่ได้กับโปรเจกต์นี้** เพราะ Pages เสิร์ฟได้แค่ไฟล์ static แต่แอปนี้ต้องรัน Node server เพื่อทำ WebSocket sync และเก็บข้อมูล หน้าเว็บที่ Pages เสิร์ฟจะว่างเปล่า
-
-ใช้โฮสต์ที่รัน Node server ได้ เช่น Render, Railway หรือ Fly.io
+**GitHub Pages ใช้ไม่ได้กับโปรเจกต์นี้** เพราะ Pages เสิร์ฟได้แค่ไฟล์ static แต่แอปนี้ต้องรัน Node server และมีฐานข้อมูล
 
 ### Render (มี `render.yaml` ให้แล้ว)
 
-1. สมัครและล็อกอิน https://render.com ด้วยบัญชี GitHub
-2. กด **New → Blueprint** แล้วเลือก repo นี้ (Render จะอ่าน `render.yaml`)
-3. กด **Apply** แล้วรอ build เสร็จ จะได้ลิงก์ `https://<ชื่อ>.onrender.com`
+1. เข้า https://render.com ล็อกอินด้วยบัญชี GitHub
+2. กด **New → Blueprint** เลือก repo นี้
+3. กด **Apply** แล้วรอ build
+4. จะได้ลิงก์ `https://<ชื่อ>.onrender.com`
 
-หรือตั้งมือ: Build command `npm install && npm run build`, Start command `npm start`
+`render.yaml` สร้างทั้ง web service และ PostgreSQL ให้ และส่ง `DATABASE_URL` เข้า service เอง
 
-หมายเหตุ: แพลนฟรีของ Render จะหลับเมื่อไม่มีคนใช้ และดิสก์เป็นแบบชั่วคราว ข้อมูลอาจหายเมื่อรีสตาร์ท ถ้าจริงจังให้ต่อ persistent disk หรือย้ายที่เก็บข้อมูลไปฐานข้อมูล
+หมายเหตุ: PostgreSQL แพลนฟรีของ Render มีอายุจำกัด (ประมาณ 30 วัน) ถ้าต้องการอยู่ยาวให้ใช้ Neon, Supabase หรือ Render Postgres แบบเสียเงิน แล้วเอา connection string มาใส่ `DATABASE_URL`
 
 ## หมายเหตุเรื่องความปลอดภัย
 
