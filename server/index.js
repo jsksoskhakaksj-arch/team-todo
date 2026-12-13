@@ -170,7 +170,13 @@ const roomOf = (id) => {
 }
 
 function presencePayload(boardId) {
-  const list = [...roomOf(boardId).values()].sort((a, b) => a.joinedAt - b.joinedAt)
+  // One avatar per person, even when they have several tabs open.
+  const byUser = new Map()
+  for (const user of roomOf(boardId).values()) {
+    const seen = byUser.get(user.id)
+    if (!seen || user.joinedAt < seen.joinedAt) byUser.set(user.id, user)
+  }
+  const list = [...byUser.values()].sort((a, b) => a.joinedAt - b.joinedAt)
   return { t: 'presence', members: list }
 }
 
