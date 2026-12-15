@@ -1,0 +1,151 @@
+import { useMemo, useState } from 'react'
+import type { Ctx } from '../ui'
+import { Empty, SectionHead } from '../ui'
+import { fmtSize, fullTime, relTime } from '../types'
+
+export function Files({ ctx }: { ctx: Ctx }) {
+  const { board, act, me, upload } = ctx
+  const [folder, setFolder] = useState('GENERAL')
+  const [newFolder, setNewFolder] = useState('')
+  const [q, setQ] = useState('')
+  const [active, setActive] = useState('ALL')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+
+  const folders = useMemo(() => {
+    const s = new Set<string>(['GENERAL'])
+    for (const f of board.files) s.add(f.folder || 'GENERAL')
+    return [...s]
+  }, [board.files])
+
+  const addFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return
+    setErr('')
+    setBusy(true)
+    const target = (newFolder.trim() || folder).toUpperCase().slice(0, 40)
+    try {
+      for (const file of Array.from(files).slice(0, 5)) {
+        if (file.size > 2.5 * 1024 * 1024) {
+          setErr(`“${file.name}” is too large (max 2.5 MB).`)
+          continue
+        }
+        const r = await upload(file)
+        act('file.add', { ...r, folder: target })
+      }
+      setNewFolder('')
+    } catch {
+      setErr('Upload failed. Check your connection and try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const list = useMemo(() => {
+    const needle = q.trim().toLowerCase()
+    return board.files.filter(
+      (f) =>
+        (active === 'ALL' || (f.folder || 'GENERAL') === active) &&
+        (!needle || f.name.toLowerCase().includes(needle) || f.author.toLowerCase().includes(needle)),
+    )
+  }, [board.files, active, q])
+
+  return (
+    <div>
+      <SectionHead title="📁 File Library" sub="Shared documents and links for the team. Files stay here for everyone.">
+        <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Search files…" />
+      </SectionHead>
+
+      <section className="card form-card">
+        <div className="form-grid">
+          <label>
+            <span>FOLDER</span>
+            <select value={folder} onChange={(e) => setFolder(e.target.value)}>
+              {folders.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>OR NEW FOLDER</span>
+            <input value={newFolder} onChange={(e) => setNewFolder(e.target.value)} placeholder="e.g. REPORTS" maxLength={40} />
+          </label>
+        </div>
+        <div className="form-foot">
+          <label className={`btn primary file-btn ${busy ? 'disabled' : ''}`}>
+            {busy ? 'UPLOADING…' : '⬆ UPLOAD FILES'}
+            <input
+              type="file"
+              multiple
+              disabled={busy}
+              onChange={(e) => {
+                addFiles(e.target.files)
+                e.target.value = ''
+              }}
+              hidden
+            />
+          </label>
+          <small className="muted">Up to 5 files at a time, max 2.5 MB each. Uploaded as {me}.</small>
+          {err ? <small className="err">{err}</small> : null}
+        </div>
+      </section>
+
+      <div className="folder-tabs">
+        <button type="button" className={active === 'ALL' ? 'on' : ''} onClick={() => setActive('ALL')}>
+          ALL ({board.files.length})
+        </button>
+        {folders.map((f) => (
+          <button key={f} type="button" className={active === f ? 'on' : ''} onClick={() => setActive(f)}>
+            📁 {f} ({board.files.filter((x) => (x.folder || 'GENERAL') === f).length})
+          </button>
+        ))}
+      </div>
+
+      {list.length === 0 ? (
+        <Empty icon={q ? '🔍' : '📂'} title={q ? 'No files match' : 'No files here yet'} text={q ? 'Try another word.' : 'Upload a file above and share it with the team.'} />
+      ) : (
+        <div className="file-grid">
+          {list.map((f) => {
+            const isImg = (f.type || '').startsWith('image/')
+            return (
+              <article key={f.id} className="card file-card">
+                {isImg ? (
+                  <a href={f.url} target="_blank" rel="noreferrer" className="file-thumb">
+                    <img src={f.url} alt={f.name} loading="lazy" />
+                  </a>
+                ) : (
+                  <div className="file-ico">{f.type.includes('pdf') ? '📕' : f.name.match(/\.(xlsx?|csv)$/i) ? '📊' : f.name.match(/\.(zip|rar)$/i) ? '🗜️' : '📄'}</div>
+                )}
+                <div className="grow">
+                  <a className="file-name" href={f.url} target="_blank" rel="noreferrer" download={f.name}>
+                    {f.name}
+                  </a>
+                  <small>
+                    {fmtSize(f.size)} · 📁 {f.folder} · {f.author} · {relTime(f.createdAt)}
+                  </small>
+                </div>
+                <div className="file-actions">
+                  <a className="icon-btn" href={f.url} target="_blank" rel="noreferrer" title="Open">
+                    ↗
+                  </a>
+                  <button
+                    type="button"
+                    className="icon-btn danger"
+                    title="Delete"
+                    onClick={() => {
+                      if (window.confirm(`Remove "${f.name}" from the library?`)) act('file.delete', { id: f.id })
+                    }}
+                  >
+                    🗑
+                  </button>
+                </div>
+                <small className="sr-only">{fullTime(f.createdAt)}</small>
+              </article>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
