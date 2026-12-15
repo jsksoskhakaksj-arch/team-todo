@@ -4,6 +4,7 @@ import App from './App'
 import './styles.css'
 import './board.css'
 import './sections.css'
+import './image-fix.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
