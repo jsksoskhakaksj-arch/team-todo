@@ -1,0 +1,304 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Ctx } from '../ui'
+import { Empty, SectionHead } from '../ui'
+import { formatDue, hwStatus, relTime, todayStr, type Homework as Hw } from '../types'
+
+const NOTE_COLORS = ['#fff4b8', '#ffd9e2', '#c9f2e0', '#cfe3ff', '#ffe2bd', '#e6d6ff']
+const noteColor = (s: string) => {
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
+  return NOTE_COLORS[h % NOTE_COLORS.length]
+}
+
+interface Draft {
+  title: string
+  subject: string
+  assignee: string
+  due: string
+  desc: string
+}
+const emptyDraft = (me: string): Draft => ({ title: '', subject: '', assignee: me, due: '', desc: '' })
+
+export function Homework({ ctx }: { ctx: Ctx }) {
+  const { board, act, me } = ctx
+  const [draft, setDraft] = useState<Draft>(() => emptyDraft(me))
+  const [editing, setEditing] = useState<Hw | null>(null)
+  const [showForm, setShowForm] = useState(false)
+  const [, tick] = useState(0)
+  const asked = useRef(new Set<string>())
+
+  // Refresh statuses so "due soon" and "overdue" stay current.
+  useEffect(() => {
+    const t = window.setInterval(() => tick((n) => n + 1), 15_000)
+    return () => window.clearInterval(t)
+  }, [])
+
+  // Any client that sees an overdue note tells the server to start the burn.
+  useEffect(() => {
+    for (const h of board.homework) {
+      if (hwStatus(h) === 'overdue' && !asked.current.has(h.id)) {
+        asked.current.add(h.id)
+        act('hw.burn', { id: h.id })
+      }
+    }
+  }, [board.homework, act])
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const title = draft.title.trim()
+    if (!title) return
+    act('hw.add', { ...draft, title })
+    setDraft({ ...emptyDraft(me), subject: draft.subject })
+    setShowForm(false)
+  }
+
+  const notes = [...board.homework].sort((a, b) => {
+    if (a.done !== b.done) return Number(a.done) - Number(b.done)
+    return (a.due || '9999').localeCompare(b.due || '9999')
+  })
+  const burning = notes.filter((h) => h.burningAt)
+  const live = notes.filter((h) => !h.burningAt)
+
+  return (
+    <div>
+      <SectionHead title="📌 Homework Board" sub="Sticky notes hang here until they are done. Overdue notes burn and move to the archive.">
+        <button type="button" className="btn primary" onClick={() => setShowForm((v) => !v)}>
+          {showForm ? '✕ CLOSE' : '+ NEW HOMEWORK'}
+        </button>
+      </SectionHead>
+
+      {showForm ? (
+        <form className="card form-card" onSubmit={submit}>
+          <div className="form-grid">
+            <label className="f-title">
+              <span>TITLE *</span>
+              <input
+                autoFocus
+                value={draft.title}
+                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                placeholder="e.g. Read chapter 4"
+                maxLength={120}
+              />
+            </label>
+            <label>
+              <span>SUBJECT</span>
+              <input
+                value={draft.subject}
+                onChange={(e) => setDraft({ ...draft, subject: e.target.value })}
+                placeholder="Math, Science…"
+                maxLength={40}
+              />
+            </label>
+            <label>
+              <span>RESPONSIBLE</span>
+              <input
+                value={draft.assignee}
+                onChange={(e) => setDraft({ ...draft, assignee: e.target.value })}
+                placeholder="Who does it?"
+                maxLength={40}
+              />
+            </label>
+            <label>
+              <span>DEADLINE</span>
+              <input type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} />
+            </label>
+            <label className="f-full">
+              <span>DESCRIPTION</span>
+              <textarea
+                value={draft.desc}
+                onChange={(e) => setDraft({ ...draft, desc: e.target.value })}
+                placeholder="Details, pages, links…"
+                maxLength={600}
+                rows={2}
+              />
+            </label>
+          </div>
+          <div className="form-foot">
+            <button type="submit" className="btn primary" disabled={!draft.title.trim()}>
+              HANG IT ON THE BOARD
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {notes.length === 0 ? (
+        <Empty icon="🪢" title="The board is empty" text="Add the first homework note and your team will see it right away." />
+      ) : (
+        <div className="board-wrap">
+          <div className="string" aria-hidden="true" />
+          <div className="board-grid">
+            {[...live, ...burning].map((h, i) => (
+              <NoteCard
+                key={h.id}
+                hw={h}
+                index={i}
+                onEdit={() => setEditing(h)}
+                onDone={() => act('hw.update', { id: h.id, done: !h.done })}
+                onArchive={() => act('hw.archive', { id: h.id })}
+                onDelete={() => {
+                  if (window.confirm(`Delete "${h.title}"? This cannot be undone.`)) act('hw.delete', { id: h.id })
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {editing ? (
+        <EditModal
+          hw={editing}
+          onClose={() => setEditing(null)}
+          onSave={(patch) => {
+            act('hw.update', { id: editing.id, ...patch })
+            setEditing(null)
+          }}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function NoteCard({
+  hw,
+  index,
+  onEdit,
+  onDone,
+  onArchive,
+  onDelete,
+}: {
+  hw: Hw
+  index: number
+  onEdit: () => void
+  onDone: () => void
+  onArchive: () => void
+  onDelete: () => void
+}) {
+  const st = hwStatus(hw)
+  const rot = ((index * 37) % 9) - 4
+  const bg = noteColor(hw.subject || hw.title)
+  const burning = Boolean(hw.burningAt)
+
+  return (
+    <article
+      className={`note ${st} ${burning ? 'is-burning' : ''}`}
+      style={{ ['--rot' as any]: `${rot}deg`, background: burning ? '#e8e0d0' : bg, animationDelay: `${(index % 6) * 40}ms` }}
+    >
+      <span className="clip" aria-hidden="true" />
+      <div className="note-top">
+        {hw.subject ? <span className="subject">{hw.subject}</span> : <span className="subject ghost">GENERAL</span>}
+        {st === 'overdue' || burning ? (
+          <span className="badge overdue">🔥 OVERDUE</span>
+        ) : st === 'soon' ? (
+          <span className="badge soon">DUE SOON</span>
+        ) : st === 'done' ? (
+          <span className="badge done">✓ DONE</span>
+        ) : (
+          <span className="badge active">ACTIVE</span>
+        )}
+      </div>
+      <h3 className="note-title">{hw.title}</h3>
+      {hw.desc ? <p className="note-desc">{hw.desc}</p> : null}
+      <dl className="note-meta">
+        <div>
+          <dt>WHO</dt>
+          <dd>{hw.assignee || 'Anyone'}</dd>
+        </div>
+        <div>
+          <dt>DUE</dt>
+          <dd>{formatDue(hw.due)}</dd>
+        </div>
+        <div>
+          <dt>BY</dt>
+          <dd>{hw.author}</dd>
+        </div>
+        <div>
+          <dt>ADDED</dt>
+          <dd>{relTime(hw.createdAt)}</dd>
+        </div>
+      </dl>
+
+      <div className="note-actions">
+        <button type="button" className="chip-btn" onClick={onDone} disabled={burning}>
+          {hw.done ? '↺ REOPEN' : '✓ DONE'}
+        </button>
+        <button type="button" className="chip-btn" onClick={onEdit} disabled={burning}>
+          ✎ EDIT
+        </button>
+        <button type="button" className="chip-btn" onClick={onArchive} disabled={burning} title="Move to archive">
+          🗄
+        </button>
+        <button type="button" className="chip-btn danger" onClick={onDelete} disabled={burning} title="Delete">
+          🗑
+        </button>
+      </div>
+
+      {burning ? (
+        <div className="fire" aria-hidden="true">
+          <span className="flame f1" />
+          <span className="flame f2" />
+          <span className="flame f3" />
+          <span className="smoke s1" />
+          <span className="smoke s2" />
+          <span className="smoke s3" />
+          <span className="ash a1" />
+          <span className="ash a2" />
+          <span className="ash a3" />
+        </div>
+      ) : null}
+    </article>
+  )
+}
+
+function EditModal({ hw, onClose, onSave }: { hw: Hw; onClose: () => void; onSave: (patch: Partial<Hw>) => void }) {
+  const [d, setD] = useState({
+    title: hw.title,
+    subject: hw.subject,
+    assignee: hw.assignee,
+    due: hw.due || todayStr(),
+    desc: hw.desc,
+  })
+  return (
+    <div className="modal" role="dialog" aria-modal="true" onClick={onClose}>
+      <form
+        className="modal-card"
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (d.title.trim()) onSave({ ...d, title: d.title.trim() })
+        }}
+      >
+        <h3>✎ EDIT HOMEWORK</h3>
+        <div className="form-grid">
+          <label className="f-title">
+            <span>TITLE</span>
+            <input value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} maxLength={120} autoFocus />
+          </label>
+          <label>
+            <span>SUBJECT</span>
+            <input value={d.subject} onChange={(e) => setD({ ...d, subject: e.target.value })} maxLength={40} />
+          </label>
+          <label>
+            <span>RESPONSIBLE</span>
+            <input value={d.assignee} onChange={(e) => setD({ ...d, assignee: e.target.value })} maxLength={40} />
+          </label>
+          <label>
+            <span>DEADLINE</span>
+            <input type="date" value={d.due} onChange={(e) => setD({ ...d, due: e.target.value })} />
+          </label>
+          <label className="f-full">
+            <span>DESCRIPTION</span>
+            <textarea rows={3} value={d.desc} onChange={(e) => setD({ ...d, desc: e.target.value })} maxLength={600} />
+          </label>
+        </div>
+        <div className="form-foot">
+          <button type="button" className="btn" onClick={onClose}>
+            CANCEL
+          </button>
+          <button type="submit" className="btn primary" disabled={!d.title.trim()}>
+            SAVE
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
