@@ -1,52 +1,183 @@
-export type Priority = 'high' | 'medium' | 'low'
-
-export type Task = {
-  id: string
-  due: string // yyyy-mm-dd, empty = no date
-  priority: Priority
-  what: string
-  who: string
-  inProgress: boolean
-  done: boolean
-  createdAt: number
-  by?: string
-}
-
-export type Board = {
-  id: string
-  name: string
-  notes: string
-  tasks: Task[]
-}
-
-export type Member = {
+export interface Member {
   id: string
   name: string
   color: string
+  joinedAt: number
   self?: boolean
 }
 
-export type Status = 'connecting' | 'live' | 'offline'
+export type ConnStatus = 'connecting' | 'live' | 'offline'
 
-export const PRIORITIES: Priority[] = ['high', 'medium', 'low']
-
-export const PRIORITY_LABEL: Record<Priority, string> = {
-  high: 'HIGH',
-  medium: 'MEDIUM',
-  low: 'LOW',
+export interface Homework {
+  id: string
+  title: string
+  subject: string
+  desc: string
+  assignee: string
+  author: string
+  due: string
+  createdAt: number
+  done: boolean
+  burningAt?: number
+  updatedAt?: number
 }
 
-const PALETTE = ['#e5341f', '#1f7a4d', '#c98a2e', '#2f5fa8', '#8a3fa0', '#0f7c86', '#b23a63']
-
-export function colorFor(name: string) {
-  let h = 0
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
-  return PALETTE[h % PALETTE.length]
+export interface Comment {
+  id: string
+  author: string
+  text: string
+  parent?: string
+  createdAt: number
 }
 
-export function formatDue(iso: string) {
-  if (!iso) return '—'
-  const [y, m, d] = iso.split('-').map(Number)
-  if (!y || !m || !d) return '—'
-  return `${m}/${d}`
+export type AnnPriority = 'normal' | 'important' | 'urgent'
+
+export interface Announcement {
+  id: string
+  title: string
+  desc: string
+  author: string
+  priority: AnnPriority
+  pinned: boolean
+  image?: string
+  createdAt: number
+  comments: Comment[]
+  reactions: Record<string, string[]>
+}
+
+export interface Post {
+  id: string
+  author: string
+  text: string
+  image?: string
+  createdAt: number
+  pinned: boolean
+  likes: string[]
+  comments: Comment[]
+  editedAt?: number
+}
+
+export interface EventItem {
+  id: string
+  title: string
+  date: string
+  time: string
+  desc: string
+  author: string
+  createdAt: number
+}
+
+export interface FileItem {
+  id: string
+  name: string
+  url: string
+  size: number
+  type: string
+  folder: string
+  author: string
+  createdAt: number
+}
+
+export interface ArchiveRec {
+  id: string
+  kind: 'homework' | 'announcement' | 'post'
+  title: string
+  data: any
+  reason: string
+  archivedAt: number
+  archivedBy: string
+}
+
+export interface Workspace {
+  id: string
+  name: string
+  homework: Homework[]
+  announcements: Announcement[]
+  posts: Post[]
+  events: EventItem[]
+  files: FileItem[]
+  archive: ArchiveRec[]
+  createdAt: number
+}
+
+export type HwStatus = 'done' | 'burning' | 'overdue' | 'soon' | 'active'
+
+export const REACTIONS = ['👍', '❤️', '🔥', '😂', '🎉']
+export const PRIORITY_LABEL: Record<AnnPriority, string> = {
+  normal: 'NORMAL',
+  important: 'IMPORTANT',
+  urgent: 'URGENT',
+}
+
+export function uid() {
+  return Math.random().toString(36).slice(2, 10)
+}
+
+export function todayStr() {
+  const d = new Date()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${m}-${day}`
+}
+
+export function dateStr(v: Date) {
+  const m = String(v.getMonth() + 1).padStart(2, '0')
+  const day = String(v.getDate()).padStart(2, '0')
+  return `${v.getFullYear()}-${m}-${day}`
+}
+
+/** End of the due day, local time. Empty due = no deadline. */
+export function deadlineOf(due: string) {
+  if (!due) return 0
+  const d = new Date(due + 'T23:59:59')
+  return isNaN(d.getTime()) ? 0 : d.getTime()
+}
+
+export function hwStatus(h: Homework, now = Date.now()): HwStatus {
+  if (h.done) return 'done'
+  if (h.burningAt) return 'burning'
+  const end = deadlineOf(h.due)
+  if (!end) return 'active'
+  if (now > end) return 'overdue'
+  if (end - now < 2 * 86400_000) return 'soon'
+  return 'active'
+}
+
+export function formatDue(due: string) {
+  if (!due) return 'NO DATE'
+  const d = new Date(due + 'T00:00:00')
+  if (isNaN(d.getTime())) return 'NO DATE'
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).toUpperCase()
+}
+
+export function relTime(ts: number) {
+  const s = Math.max(0, Math.floor((Date.now() - ts) / 1000))
+  if (s < 60) return 'just now'
+  const m = Math.floor(s / 60)
+  if (m < 60) return `${m}m ago`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h ago`
+  const d = Math.floor(h / 24)
+  if (d < 7) return `${d}d ago`
+  return new Date(ts).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+}
+
+export function fullTime(ts: number) {
+  return new Date(ts).toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+export function fmtSize(n: number) {
+  if (n < 1024) return `${n} B`
+  if (n < 1048576) return `${(n / 1024).toFixed(1)} KB`
+  return `${(n / 1048576).toFixed(1)} MB`
+}
+
+export function initials(name: string) {
+  const p = name.trim().split(/\s+/)
+  return ((p[0]?.[0] || '?') + (p[1]?.[0] || '')).toUpperCase()
 }
