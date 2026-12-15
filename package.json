@@ -7,7 +7,7 @@
     "dev:client": "vite",
     "dev:server": "node server/index.js",
     "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
-    "build": "vite build",
+    "build": "node scripts/make-icons.mjs && vite build",
     "typecheck": "tsc --noEmit",
     "start": "node server/index.js",
     "preview": "npm run build && npm start"
