@@ -10,18 +10,17 @@ import pg from 'pg'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.join(__dirname, '..')
 const DATA_DIR = path.join(ROOT, 'data')
+const BLOB_DIR = path.join(DATA_DIR, 'blobs')
 const FILE = path.join(DATA_DIR, 'boards.json')
 const PORT = Number(process.env.PORT) || 3003
 const DATABASE_URL = process.env.DATABASE_URL || ''
 
-fs.mkdirSync(DATA_DIR, { recursive: true })
+fs.mkdirSync(BLOB_DIR, { recursive: true })
 
 /* ---------- storage: Postgres when DATABASE_URL is set, JSON file otherwise ---------- */
 
-const useDb = Boolean(DATABASE_URL)
 let pool = null
-
-if (useDb) {
+if (DATABASE_URL) {
   const isLocal = /localhost|127\.0\.0\.1/.test(DATABASE_URL)
   pool = new pg.Pool({
     connectionString: DATABASE_URL,
@@ -37,6 +36,16 @@ if (useDb) {
          updated_at timestamptz not null default now()
        )`,
     )
+    await pool.query(
+      `create table if not exists blobs (
+         id text primary key,
+         board text not null,
+         name text not null,
+         type text not null,
+         data bytea not null,
+         created_at timestamptz not null default now()
+       )`,
+    )
     console.log('storage: postgres')
   } catch (err) {
     console.error('db init failed, falling back to file:', err.message)
@@ -46,27 +55,24 @@ if (useDb) {
   console.log('storage: json file')
 }
 
-/** boardId -> board object (in-memory cache of the database rows) */
+/** boardId -> workspace object */
 const boards = {}
 const pendingSaves = new Map()
+/** boardId -> Set<timeout> */
+const burnTimers = new Map()
 
 if (!pool) {
   try {
     Object.assign(boards, JSON.parse(fs.readFileSync(FILE, 'utf8')))
   } catch (err) {
-    if (fs.existsSync(FILE)) {
-      try {
-        fs.renameSync(FILE, FILE + '.corrupt-' + Date.now())
-      } catch {}
-      console.error('board file could not be read, kept a copy:', err.message)
-    }
+    if (fs.existsSync(FILE)) console.error('board file could not be read:', err.message)
   }
 }
 
 function writeFileNow() {
   try {
     const tmp = FILE + '.tmp'
-    fs.writeFileSync(tmp, JSON.stringify(boards, null, 2))
+    fs.writeFileSync(tmp, JSON.stringify(boards))
     fs.renameSync(tmp, FILE)
   } catch (err) {
     console.error('save failed', err.message)
@@ -98,25 +104,62 @@ function persist(id) {
     setTimeout(() => {
       pendingSaves.delete(id)
       writeBoardNow(id)
-    }, 200),
+    }, 150),
   )
 }
 
-const DEFAULT_NAME = 'TO-DO LIST'
+/* ---------- workspace model ---------- */
 
 function newBoard(id) {
-  return { id, name: DEFAULT_NAME, notes: '', tasks: [], createdAt: Date.now() }
+  return {
+    id,
+    name: 'TEAM BULLETIN BOARD',
+    homework: [],
+    announcements: [],
+    posts: [],
+    events: [],
+    files: [],
+    archive: [],
+    createdAt: Date.now(),
+  }
 }
 
-/** Load one board from the database on first use. */
+function normalize(b) {
+  const base = newBoard(b.id || 'team')
+  // Old to-do list data becomes homework notes so nothing is lost.
+  if (!Array.isArray(b.homework) && Array.isArray(b.tasks)) {
+    b.homework = b.tasks.map((t) => ({
+      id: t.id,
+      title: t.what || 'TASK',
+      subject: '',
+      desc: '',
+      assignee: t.who || '',
+      author: t.by || 'TEAM',
+      due: /^\d{4}-\d{2}-\d{2}$/.test(t.due || '') ? t.due : '',
+      createdAt: t.createdAt || Date.now(),
+      done: !!t.done,
+    }))
+  }
+  return {
+    ...base,
+    ...b,
+    homework: Array.isArray(b.homework) ? b.homework : [],
+    announcements: Array.isArray(b.announcements) ? b.announcements : [],
+    posts: Array.isArray(b.posts) ? b.posts : [],
+    events: Array.isArray(b.events) ? b.events : [],
+    files: Array.isArray(b.files) ? b.files : [],
+    archive: Array.isArray(b.archive) ? b.archive : [],
+  }
+}
+
 async function ensureBoard(id) {
   if (boards[id]) return boards[id]
   if (pool) {
     try {
       const res = await pool.query('select data from boards where id = $1', [id])
       if (res.rows[0]?.data) {
-        boards[id] = res.rows[0].data
-        if (!boards[id].name || boards[id].name === 'TEAM BOARD') boards[id].name = DEFAULT_NAME
+        boards[id] = normalize({ ...res.rows[0].data, id })
+        if (boards[id].homework.length && !Array.isArray(res.rows[0].data.homework)) persist(id)
         return boards[id]
       }
     } catch (err) {
@@ -135,14 +178,12 @@ async function flushAll() {
 }
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.on(signal, () => {
-    flushAll().finally(() => process.exit(0))
-  })
+  process.on(signal, () => flushAll().finally(() => process.exit(0)))
 }
 
 /* ---------- helpers ---------- */
 
-const PALETTE = ['#e5341f', '#1f7a4d', '#c98a2e', '#2f5fa8', '#8a3fa0', '#0f7c86', '#b23a63']
+const PALETTE = ['#e5484d', '#2f9e6e', '#d98a1f', '#3b6fd4', '#9b59d0', '#0f8b94', '#d24b86']
 function colorFor(name) {
   let h = 0
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
@@ -150,22 +191,341 @@ function colorFor(name) {
 }
 
 const uid = () => crypto.randomUUID().slice(0, 8)
-const clean = (s, max = 400) => (typeof s === 'string' ? s.slice(0, max) : '')
-const pickPriority = (p) => (p === 'high' || p === 'medium' || p === 'low' ? p : 'medium')
+const str = (v, max = 400) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+const dateStr = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '')
+const fileUrl = (v) => (typeof v === 'string' && v.startsWith('/api/file/') ? v.slice(0, 200) : '')
+const pick = (p, list, fallback) => (list.includes(p) ? p : fallback)
+const REACTIONS = ['👍', '❤️', '🔥', '😂', '🎉']
+
+function archiveItem(board, kind, item, reason) {
+  board.archive.unshift({
+    id: uid(),
+    kind,
+    title: item.title || str(item.text, 80) || 'UNTITLED',
+    data: item,
+    reason,
+    archivedAt: Date.now(),
+    archivedBy: item.author || '',
+  })
+}
+
+function addDays(dateStr, days) {
+  const d = new Date(dateStr + 'T00:00:00')
+  d.setDate(d.getDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+function burnHomework(board, item, me) {
+  if (!item || item.burningAt) return false
+  item.burningAt = Date.now()
+  item.burnBy = me
+  const boardId = board.id
+  const timer = setTimeout(() => {
+    const live = boards[boardId]
+    if (!live) return
+    const i = live.homework.findIndex((h) => h.id === item.id)
+    if (i === -1) return
+    const [gone] = live.homework.splice(i, 1)
+    archiveItem(live, 'homework', gone, 'burned')
+    persist(boardId)
+    broadcast(boardId, { t: 'state', board: live })
+  }, 6500)
+  if (!burnTimers.has(boardId)) burnTimers.set(boardId, new Set())
+  burnTimers.get(boardId).add(timer)
+  return true
+}
+
+/* ---------- operations ---------- */
+
+function applyOp(board, me, kind, d) {
+  d = d && typeof d === 'object' ? d : {}
+  const list = (k) => board[k]
+  const find = (k, id) => list(k).find((x) => x.id === id)
+
+  switch (kind) {
+    case 'hw.add': {
+      const title = str(d.title, 120)
+      if (!title) return false
+      list('homework').push({
+        id: uid(),
+        title,
+        subject: str(d.subject, 40),
+        desc: str(d.desc, 600),
+        assignee: str(d.assignee, 40),
+        author: me,
+        due: dateStr(d.due),
+        createdAt: Date.now(),
+        done: false,
+      })
+      return true
+    }
+    case 'hw.update': {
+      const h = find('homework', d.id)
+      if (!h) return false
+      if ('title' in d) h.title = str(d.title, 120) || h.title
+      if ('subject' in d) h.subject = str(d.subject, 40)
+      if ('desc' in d) h.desc = str(d.desc, 600)
+      if ('assignee' in d) h.assignee = str(d.assignee, 40)
+      if ('due' in d) h.due = dateStr(d.due)
+      if ('done' in d) {
+        h.done = !!d.done
+        h.doneBy = h.done ? me : ''
+      }
+      h.updatedAt = Date.now()
+      return true
+    }
+    case 'hw.delete': {
+      const i = board.homework.findIndex((x) => x.id === d.id)
+      if (i === -1) return false
+      board.homework.splice(i, 1)
+      return true
+    }
+    case 'hw.burn': {
+      const h = find('homework', d.id)
+      if (!h || h.done) return false
+      return burnHomework(board, h, me)
+    }
+    case 'hw.archive': {
+      const i = board.homework.findIndex((x) => x.id === d.id)
+      if (i === -1) return false
+      const [h] = board.homework.splice(i, 1)
+      archiveItem(board, 'homework', h, 'manual')
+      return true
+    }
+    case 'hw.restore': {
+      const a = board.archive.find((x) => x.id === d.id)
+      if (!a || a.kind !== 'homework') return false
+      board.archive = board.archive.filter((x) => x.id !== a.id)
+      const h = { ...a.data, burningAt: undefined }
+      const today = new Date().toISOString().slice(0, 10)
+      if (!h.due || h.due < today) h.due = addDays(today, 3)
+      delete h.burningAt
+      h.done = false
+      board.homework.push(h)
+      return true
+    }
+
+    case 'ann.add': {
+      const title = str(d.title, 140)
+      if (!title) return false
+      list('announcements').unshift({
+        id: uid(),
+        title,
+        desc: str(d.desc, 2000),
+        author: me,
+        priority: pick(d.priority, ['normal', 'important', 'urgent'], 'normal'),
+        pinned: false,
+        image: fileUrl(d.image),
+        createdAt: Date.now(),
+        comments: [],
+        reactions: {},
+      })
+      return true
+    }
+    case 'ann.update': {
+      const a = find('announcements', d.id)
+      if (!a) return false
+      if ('title' in d) a.title = str(d.title, 140) || a.title
+      if ('desc' in d) a.desc = str(d.desc, 2000)
+      if ('priority' in d) a.priority = pick(d.priority, ['normal', 'important', 'urgent'], a.priority)
+      if ('pinned' in d) a.pinned = !!d.pinned
+      return true
+    }
+    case 'ann.delete': {
+      board.announcements = board.announcements.filter((x) => x.id !== d.id)
+      return true
+    }
+    case 'ann.archive': {
+      const i = board.announcements.findIndex((x) => x.id === d.id)
+      if (i === -1) return false
+      const [a] = board.announcements.splice(i, 1)
+      archiveItem(board, 'announcement', a, 'manual')
+      return true
+    }
+    case 'ann.react': {
+      const a = find('announcements', d.id)
+      if (!a || !REACTIONS.includes(d.emoji)) return false
+      const who = a.reactions?.[d.emoji] || []
+      const next = who.includes(me) ? who.filter((n) => n !== me) : [...who, me]
+      a.reactions = { ...(a.reactions || {}), [d.emoji]: next }
+      return true
+    }
+    case 'ann.comment': {
+      const a = find('announcements', d.id)
+      const text = str(d.text, 600)
+      if (!a || !text) return false
+      a.comments = a.comments || []
+      a.comments.push({ id: uid(), author: me, text, createdAt: Date.now() })
+      return true
+    }
+
+    case 'post.add': {
+      const text = str(d.text, 1200)
+      if (!text && !fileUrl(d.image)) return false
+      list('posts').unshift({
+        id: uid(),
+        author: me,
+        text,
+        image: fileUrl(d.image),
+        createdAt: Date.now(),
+        pinned: false,
+        likes: [],
+        comments: [],
+      })
+      return true
+    }
+    case 'post.update': {
+      const p = find('posts', d.id)
+      if (!p) return false
+      if ('text' in d) p.text = str(d.text, 1200)
+      if ('pinned' in d) p.pinned = !!d.pinned
+      p.editedAt = Date.now()
+      return true
+    }
+    case 'post.like': {
+      const p = find('posts', d.id)
+      if (!p) return false
+      p.likes = p.likes || []
+      p.likes = p.likes.includes(me) ? p.likes.filter((n) => n !== me) : [...p.likes, me]
+      return true
+    }
+    case 'post.comment': {
+      const p = find('posts', d.id)
+      const text = str(d.text, 600)
+      if (!p || !text) return false
+      p.comments = p.comments || []
+      p.comments.push({ id: uid(), author: me, text, parent: str(d.parent, 12), createdAt: Date.now() })
+      return true
+    }
+    case 'post.delete': {
+      board.posts = board.posts.filter((x) => x.id !== d.id)
+      return true
+    }
+    case 'post.archive': {
+      const i = board.posts.findIndex((x) => x.id === d.id)
+      if (i === -1) return false
+      const [p] = board.posts.splice(i, 1)
+      archiveItem(board, 'post', p, 'manual')
+      return true
+    }
+
+    case 'event.add': {
+      const title = str(d.title, 120)
+      const date = dateStr(d.date)
+      if (!title || !date) return false
+      list('events').push({
+        id: uid(),
+        title,
+        date,
+        time: str(d.time, 5),
+        desc: str(d.desc, 400),
+        author: me,
+        createdAt: Date.now(),
+      })
+      return true
+    }
+    case 'event.delete': {
+      board.events = board.events.filter((x) => x.id !== d.id)
+      return true
+    }
+
+    case 'file.add': {
+      const url = fileUrl(d.url)
+      if (!url) return false
+      list('files').unshift({
+        id: uid(),
+        name: str(d.name, 160) || 'file',
+        url,
+        size: Number(d.size) || 0,
+        type: str(d.type, 80),
+        folder: str(d.folder, 40) || 'GENERAL',
+        author: me,
+        createdAt: Date.now(),
+      })
+      return true
+    }
+    case 'file.delete': {
+      board.files = board.files.filter((x) => x.id !== d.id)
+      return true
+    }
+
+    case 'archive.delete': {
+      board.archive = board.archive.filter((x) => x.id !== d.id)
+      return true
+    }
+    default:
+      return false
+  }
+}
 
 /* ---------- http / websocket ---------- */
 
 const app = express()
-app.use(express.json())
 app.get('/api/health', (_req, res) =>
   res.json({ ok: true, storage: pool ? 'postgres' : 'file', boards: Object.keys(boards).length }),
 )
+
+app.post('/api/upload', express.raw({ type: '*/*', limit: '3mb' }), async (req, res) => {
+  const boardId = str(req.query.b, 40).replace(/[^a-zA-Z0-9_-]/g, '') || 'team'
+  const buf = Buffer.isBuffer(req.body) ? req.body : null
+  if (!buf || !buf.length) return res.status(400).json({ error: 'empty file' })
+  const name = decodeURIComponent(String(req.headers['x-name'] || 'file')).slice(0, 120)
+  const type = String(req.headers['x-type'] || 'application/octet-stream').slice(0, 80)
+  const id = uid() + Date.now().toString(36)
+  try {
+    if (pool) {
+      await pool.query('insert into blobs (id, board, name, type, data) values ($1, $2, $3, $4, $5)', [
+        id,
+        boardId,
+        name,
+        type,
+        buf,
+      ])
+    } else {
+      const dir = path.join(BLOB_DIR, boardId)
+      fs.mkdirSync(dir, { recursive: true })
+      fs.writeFileSync(path.join(dir, id), buf)
+      fs.writeFileSync(path.join(dir, id + '.json'), JSON.stringify({ name, type }))
+    }
+    res.json({ url: `/api/file/${boardId}/${id}`, name, size: buf.length, type })
+  } catch (err) {
+    console.error('upload failed:', err.message)
+    res.status(500).json({ error: 'upload failed' })
+  }
+})
+
+app.get('/api/file/:board/:id', async (req, res) => {
+  const b = String(req.params.board).replace(/[^a-zA-Z0-9_-]/g, '')
+  const id = String(req.params.id).replace(/[^a-zA-Z0-9]/g, '')
+  try {
+    if (pool) {
+      const r = await pool.query('select name, type, data from blobs where id = $1 and board = $2', [id, b])
+      if (!r.rows[0]) return res.status(404).send('not found')
+      res.setHeader('Content-Type', r.rows[0].type)
+      res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(r.rows[0].name)}"`)
+      res.setHeader('Cache-Control', 'public, max-age=31536000')
+      return res.send(r.rows[0].data)
+    }
+    const file = path.join(BLOB_DIR, b, id)
+    if (!fs.existsSync(file)) return res.status(404).send('not found')
+    let meta = { name: id, type: 'application/octet-stream' }
+    try {
+      meta = { ...meta, ...JSON.parse(fs.readFileSync(file + '.json', 'utf8')) }
+    } catch {}
+    res.setHeader('Content-Type', meta.type)
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(meta.name)}"`)
+    res.setHeader('Cache-Control', 'public, max-age=31536000')
+    return res.sendFile(file)
+  } catch (err) {
+    res.status(500).send('error')
+  }
+})
+
 app.use(express.static(path.join(ROOT, 'dist')))
 
 const server = createServer(app)
 const wss = new WebSocketServer({ server, path: '/ws' })
 
-/** boardId -> Map<ws, {id,name,color,joinedAt}> */
 const rooms = new Map()
 const roomOf = (id) => {
   if (!rooms.has(id)) rooms.set(id, new Map())
@@ -173,14 +533,12 @@ const roomOf = (id) => {
 }
 
 function presencePayload(boardId) {
-  // One avatar per person, even when they have several tabs open.
   const byUser = new Map()
   for (const user of roomOf(boardId).values()) {
     const seen = byUser.get(user.id)
     if (!seen || user.joinedAt < seen.joinedAt) byUser.set(user.id, user)
   }
-  const list = [...byUser.values()].sort((a, b) => a.joinedAt - b.joinedAt)
-  return { t: 'presence', members: list }
+  return { t: 'presence', members: [...byUser.values()].sort((a, b) => a.joinedAt - b.joinedAt) }
 }
 
 function broadcast(boardId, msg, except) {
@@ -198,18 +556,15 @@ function send(ws, msg) {
 wss.on('connection', (ws) => {
   ws.isAlive = true
   ws.on('pong', () => (ws.isAlive = true))
-
-  /** @type {string|null} */
   let boardId = null
   let queue = Promise.resolve()
 
   ws.on('message', (raw) => {
-    if (raw.length > 100_000) return
-    // Run one message at a time so database reads finish in order.
-    queue = queue.then(() => handleMessage(raw)).catch((err) => console.error(err.message))
+    if (raw.length > 50_000) return
+    queue = queue.then(() => handle(raw)).catch((err) => console.error(err.message))
   })
 
-  async function handleMessage(raw) {
+  async function handle(raw) {
     let msg
     try {
       msg = JSON.parse(String(raw))
@@ -219,96 +574,32 @@ wss.on('connection', (ws) => {
     if (!msg || typeof msg.t !== 'string') return
 
     if (msg.t === 'join') {
-      const id = clean(msg.boardId, 40).replace(/[^a-zA-Z0-9_-]/g, '') || 'team'
-      const name = clean(msg.name, 40).trim() || 'GUEST'
+      const id = str(msg.boardId, 40).replace(/[^a-zA-Z0-9_-]/g, '') || 'team'
+      const name = str(msg.name, 40) || 'GUEST'
       if (boardId && boardId !== id) {
         roomOf(boardId).delete(ws)
         broadcast(boardId, presencePayload(boardId))
       }
       boardId = id
-      ws.user = { id: clean(msg.userId, 40) || uid(), name, color: colorFor(name), joinedAt: Date.now() }
+      ws.user = { id: str(msg.userId, 40) || uid(), name, color: colorFor(name), joinedAt: Date.now() }
       roomOf(id).set(ws, ws.user)
       const board = await ensureBoard(id)
       send(ws, { t: 'state', board })
       broadcast(id, presencePayload(id))
       return
     }
-
     if (!boardId) return
-    const board = await ensureBoard(boardId)
-    const me = ws.user?.name || 'SOMEONE'
 
-    switch (msg.t) {
-      case 'task.add': {
-        const t = msg.task || {}
-        const task = {
-          id: uid(),
-          due: clean(t.due, 10),
-          priority: pickPriority(t.priority),
-          what: clean(t.what, 240) || 'UNTITLED TASK',
-          who: clean(t.who, 60),
-          inProgress: false,
-          done: false,
-          createdAt: Date.now(),
-          by: me,
-        }
-        board.tasks.push(task)
-        persist(boardId)
-        broadcast(boardId, { t: 'task.add', task, by: me })
-        break
-      }
-      case 'task.update': {
-        const task = board.tasks.find((x) => x.id === msg.id)
-        if (!task) return
-        const p = msg.patch || {}
-        if ('due' in p) task.due = clean(p.due, 10)
-        if ('priority' in p) task.priority = pickPriority(p.priority)
-        if ('what' in p) task.what = clean(p.what, 240)
-        if ('who' in p) task.who = clean(p.who, 60)
-        if ('inProgress' in p) task.inProgress = !!p.inProgress
-        if ('done' in p) task.done = !!p.done
-        task.updatedAt = Date.now()
-        task.updatedBy = me
-        persist(boardId)
-        broadcast(boardId, { t: 'task.update', id: task.id, patch: p, by: me })
-        break
-      }
-      case 'task.delete': {
-        const i = board.tasks.findIndex((x) => x.id === msg.id)
-        if (i === -1) return
-        board.tasks.splice(i, 1)
-        persist(boardId)
-        broadcast(boardId, { t: 'task.delete', id: msg.id, by: me })
-        break
-      }
-      case 'task.move': {
-        const from = board.tasks.findIndex((x) => x.id === msg.id)
-        if (from === -1) return
-        const [task] = board.tasks.splice(from, 1)
-        const to = Math.max(0, Math.min(board.tasks.length, Number(msg.to) || 0))
-        board.tasks.splice(to, 0, task)
+    if (msg.t === 'op') {
+      const board = await ensureBoard(boardId)
+      const changed = applyOp(board, ws.user?.name || 'GUEST', msg.kind, msg.data)
+      if (changed) {
         persist(boardId)
         broadcast(boardId, { t: 'state', board })
-        break
       }
-      case 'notes': {
-        board.notes = clean(msg.notes, 8000)
-        persist(boardId)
-        broadcast(boardId, { t: 'notes', notes: board.notes }, ws)
-        break
-      }
-      case 'rename': {
-        const name = clean(msg.name, 60).trim()
-        if (!name) return
-        board.name = name
-        persist(boardId)
-        broadcast(boardId, { t: 'rename', name })
-        break
-      }
-      case 'ping':
-        send(ws, { t: 'pong' })
-        break
+      return
     }
+    if (msg.t === 'ping') send(ws, { t: 'pong' })
   }
 
   ws.on('close', () => {
@@ -338,5 +629,5 @@ app.get('*', (_req, res) => {
 })
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`team todo server on http://0.0.0.0:${PORT}`)
+  console.log(`team bulletin server on http://0.0.0.0:${PORT}`)
 })
