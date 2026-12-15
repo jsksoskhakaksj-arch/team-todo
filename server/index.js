@@ -67,6 +67,9 @@ if (!pool) {
   } catch (err) {
     if (fs.existsSync(FILE)) console.error('board file could not be read:', err.message)
   }
+  for (const id of Object.keys(boards)) {
+    boards[id] = normalize({ ...boards[id], id })
+  }
 }
 
 function writeFileNow() {
@@ -114,6 +117,7 @@ function newBoard(id) {
   return {
     id,
     name: 'TEAM BULLETIN BOARD',
+    notes: '',
     homework: [],
     announcements: [],
     posts: [],
@@ -143,6 +147,8 @@ function normalize(b) {
   return {
     ...base,
     ...b,
+    notes: typeof b.notes === 'string' ? b.notes.slice(0, 8000) : '',
+    name: b.id === 'team' ? 'TEAM BULLETIN BOARD' : b.name || base.name,
     homework: Array.isArray(b.homework) ? b.homework : [],
     announcements: Array.isArray(b.announcements) ? b.announcements : [],
     posts: Array.isArray(b.posts) ? b.posts : [],
@@ -153,7 +159,13 @@ function normalize(b) {
 }
 
 async function ensureBoard(id) {
-  if (boards[id]) return boards[id]
+  if (boards[id]) {
+    if (!Array.isArray(boards[id].homework) || typeof boards[id].notes !== 'string') {
+      boards[id] = normalize({ ...boards[id], id })
+      persist(id)
+    }
+    return boards[id]
+  }
   if (pool) {
     try {
       const res = await pool.query('select data from boards where id = $1', [id])
@@ -243,6 +255,12 @@ function applyOp(board, me, kind, d) {
   const find = (k, id) => list(k).find((x) => x.id === id)
 
   switch (kind) {
+    case 'notes.update': {
+      const next = str(d.notes, 8000)
+      if (board.notes === next) return false
+      board.notes = next
+      return true
+    }
     case 'hw.add': {
       const title = str(d.title, 120)
       if (!title) return false
