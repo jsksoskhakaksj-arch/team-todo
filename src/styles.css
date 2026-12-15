@@ -930,3 +930,21 @@ textarea {
   color: var(--ink-soft);
   font-size: 11px;
 }
+.notes-card {
+  margin-top: 14px;
+}
+.notes-box {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: #fffdf9;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  outline: none;
+}
+.notes-box:focus {
+  border-color: var(--coral);
+  box-shadow: 0 0 0 3px rgba(255, 107, 87, 0.13);
+  background: #fff;
+}
