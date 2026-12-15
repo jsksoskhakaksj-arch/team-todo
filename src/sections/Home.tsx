@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Empty } from '../ui'
 import { formatDue, hwStatus, relTime } from '../types'
@@ -133,6 +134,44 @@ export function Home({ ctx, go }: { ctx: Ctx; go: (id: any) => void }) {
           )}
         </section>
       </div>
+
+      <section className="card notes-card">
+        <div className="card-head">
+          <h3>📝 Team notes</h3>
+        </div>
+        <NotesBox notes={board.notes} act={ctx.act} />
+      </section>
     </div>
+  )
+}
+
+function NotesBox({ notes, act }: { notes: string; act: Ctx['act'] }) {
+  const [draft, setDraft] = useState(notes)
+  const focused = useRef(false)
+
+  useEffect(() => {
+    if (!focused.current) setDraft(notes)
+  }, [notes])
+
+  return (
+    <textarea
+      className="notes-box"
+      value={draft}
+      rows={4}
+      maxLength={8000}
+      placeholder="Write team notes here… everyone in the team can see and edit this."
+      aria-label="Team notes"
+      onFocus={() => {
+        focused.current = true
+      }}
+      onChange={(e) => {
+        setDraft(e.target.value)
+        act('notes.update', { notes: e.target.value })
+      }}
+      onBlur={() => {
+        focused.current = false
+        setDraft(notes)
+      }}
+    />
   )
 }
