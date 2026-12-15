@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useWorkspace } from './useWorkspace'
 import type { Ctx } from './ui'
 import { Avatar } from './ui'
+import { InstallButton } from './InstallButton'
 import { Home } from './sections/Home'
 import { Homework } from './sections/Homework'
 import { Announcements } from './sections/Announcements'
@@ -121,6 +122,7 @@ export default function App() {
             </span>
           </div>
           <div className="top-right">
+            <InstallButton />
             <button type="button" className="share-btn" onClick={share}>
               üîó SHARE LINK
             </button>
@@ -130,101 +132,14 @@ export default function App() {
               ))}
               {members.length > 5 ? <span className="av more">+{members.length - 5}</span> : null}
             </div>
-          </div>
-        </header>
+          </header>
 
         <main className="content">
-          {!ctx ? (
-            <div className="loading">
-              <div className="spinner" />
-              OPENING THE BOARD‚Ä¶
-            </div>
-          ) : page === 'home' ? (
-            <Home ctx={ctx} go={go} />
-          ) : page === 'homework' ? (
-            <Homework ctx={ctx} />
-          ) : page === 'announcements' ? (
-            <Announcements ctx={ctx} />
-          ) : page === 'community' ? (
-            <Community ctx={ctx} />
-          ) : page === 'calendar' ? (
-            <Calendar ctx={ctx} />
-          ) : page === 'members' ? (
-            <Members ctx={ctx} />
-          ) : page === 'files' ? (
-            <Files ctx={ctx} />
-          ) : (
-            <Archive ctx={ctx} />
-          )}
-        </main>
-      </div>
-
-      <nav className="bottom-nav" aria-label="Main">
-        {NAV.slice(0, 5).map((n) => (
-          <button
-            key={n.id}
-            type="button"
-            className={`bn-item ${page === n.id ? 'on' : ''}`}
-            onClick={() => go(n.id)}
-          >
-            <span>{n.icon}</span>
-            {n.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          className={`bn-item ${['members', 'files', 'archive'].includes(page) || moreOpen ? 'on' : ''}`}
-          onClick={() => setMoreOpen((v) => !v)}
-        >
-          <span>‚ò∞</span>
-          More
-        </button>
-      </nav>
-
-      {moreOpen ? (
-        <div className="more-sheet" role="menu">
-          {NAV.filter((n) => ['members', 'files', 'archive'].includes(n.id)).map((n) => (
-            <button key={n.id} type="button" className={`nav-item ${page === n.id ? 'on' : ''}`} onClick={() => go(n.id)}>
-              <span className="nav-ico">{n.icon}</span>
-              {n.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      {toast ? <div className="toast">{toast}</div> : null}
-
-      {askName ? (
-        <div className="gate" role="dialog" aria-modal="true" aria-label="Your name">
-          <form
-            className="gate-card"
-            onSubmit={(e) => {
-              e.preventDefault()
-              commitName(nameDraft)
-            }}
-          >
-            <div className="gate-emoji">üëã</div>
-            <h2>WHO ARE YOU?</h2>
-            <p>Your name shows on everything you post here.</p>
-            <input
-              autoFocus
-              value={nameDraft}
-              onChange={(e) => setNameDraft(e.target.value)}
-              placeholder="YOUR NAME"
-              maxLength={40}
-              aria-label="Your name"
-            />
-            <button type="submit" disabled={!nameDraft.trim()}>
-              JOIN THE BOARD
-            </button>
-            {name ? (
-              <button type="button" className="ghost" onClick={() => setAskName(false)}>
-                CANCEL
-              </button>
-            ) : null}
-          </form>
-        </div>
-      ) : null}
-    </div>
-  )
-}
+        {xtx ? <>
+          mofpit
+        ) : (
+          <printer script-section only<
+          
+        <div printE link_d="ctxis"/>
+        <??>
+            )                                                                                                                                                                                                                                                                                                                                                                                                                                        !•µ¡Ω…–ÅÏÅ’Õïôôïç–∞Å’ÕïM—Ö—îÅÙÅô…Ω¥Äù…ïÖç–ú)•µ¡Ω…–ÅÏÅ’Õï]Ω…≠Õ¡ÖçîÅÙÅô…Ω¥Äú∏Ω’Õï]Ω…≠Õ¡Öçîú)•µ¡Ω…–Å—Â¡îÅÏÅ—‡ÅÙÅô…Ω¥Äú∏Ω’§ú)•µ¡Ω…–ÅÏÅŸÖ—Ö»ÅÙÅô…Ω¥Äú∏Ω’§ú)•µ¡Ω…–ÅÏÅ%πÕ—Ö±±	’——Ω∏ÅÙÅô…Ω¥Äú∏Ω%πÕ—Ö±±	’——Ω∏ú
