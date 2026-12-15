@@ -91,6 +91,7 @@ export interface ArchiveRec {
 export interface Workspace {
   id: string
   name: string
+  notes: string
   homework: Homework[]
   announcements: Announcement[]
   posts: Post[]
