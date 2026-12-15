@@ -1,0 +1,16 @@
+/* Chat and announcement images: shrink to fit, show the whole image, never crop. */
+.ann-img,
+.post-img {
+  width: auto;
+  max-width: min(100%, 520px);
+  max-height: 260px;
+  object-fit: contain;
+  background: #faf6ee;
+}
+.thumb.wide {
+  width: auto;
+  max-width: min(100%, 520px);
+  max-height: 180px;
+  object-fit: contain;
+  background: #faf6ee;
+}
