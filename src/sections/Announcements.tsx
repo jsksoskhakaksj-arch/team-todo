@@ -1,0 +1,220 @@
+import { useState } from 'react'
+import type { Ctx } from '../ui'
+import { Avatar, Empty, SectionHead } from '../ui'
+import { fullTime, PRIORITY_LABEL, REACTIONS, relTime, type AnnPriority, type Announcement } from '../types'
+
+export function Announcements({ ctx }: { ctx: Ctx }) {
+  const { board, act, me, upload } = ctx
+  const [title, setTitle] = useState('')
+  const [desc, setDesc] = useState('')
+  const [priority, setPriority] = useState<AnnPriority>('normal')
+  const [image, setImage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+
+  const pickImage = async (file?: File) => {
+    if (!file) return
+    if (file.size > 2.5 * 1024 * 1024) return setErr('Image is too large (max 2.5 MB).')
+    setBusy(true)
+    setErr('')
+    try {
+      const r = await upload(file)
+      setImage(r.url)
+    } catch {
+      setErr('Upload failed. Check your connection and try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!title.trim()) return
+    act('ann.add', { title, desc, priority, image })
+    setTitle('')
+    setDesc('')
+    setPriority('normal')
+    setImage('')
+  }
+
+  const list = [...board.announcements].sort(
+    (a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt - a.createdAt,
+  )
+
+  return (
+    <div>
+      <SectionHead title="📢 Announcements" sub="News for the whole team. Pinned posts stay on top." />
+
+      <form className="card form-card" onSubmit={submit}>
+        <div className="form-grid">
+          <label className="f-title">
+            <span>TITLE *</span>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What is the news?" maxLength={140} />
+          </label>
+          <label>
+            <span>PRIORITY</span>
+            <select value={priority} onChange={(e) => setPriority(e.target.value as AnnPriority)}>
+              {(['normal', 'important', 'urgent'] as AnnPriority[]).map((p) => (
+                <option key={p} value={p}>
+                  {PRIORITY_LABEL[p]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="f-full">
+            <span>MESSAGE</span>
+            <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={2} placeholder="Write the details…" maxLength={2000} />
+          </label>
+        </div>
+        <div className="form-foot">
+          <label className="btn file-btn">
+            {image ? '🖼 CHANGE IMAGE' : '🖼 ADD IMAGE'}
+            <input type="file" accept="image/*" onChange={(e) => pickImage(e.target.files?.[0])} hidden />
+          </label>
+          {image ? <img className="thumb" src={image} alt="Announcement attachment" /> : null}
+          {busy ? <small className="muted">Uploading…</small> : null}
+          {err ? <small className="err">{err}</small> : null}
+          <button type="submit" className="btn primary" disabled={!title.trim()}>
+            PUBLISH
+          </button>
+        </div>
+      </form>
+
+      {list.length === 0 ? (
+        <Empty icon="📭" title="No announcements yet" text="Publish the first one above." />
+      ) : (
+        <div className="stack">
+          {list.map((a) => (
+            <AnnCard key={a.id} a={a} ctx={ctx} me={me} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
+  const { act } = ctx
+  const [comment, setComment] = useState('')
+  const [editing, setEditing] = useState(false)
+  const [t, setT] = useState(a.title)
+  const [d, setD] = useState(a.desc)
+
+  return (
+    <article className={`card ann-card prio-${a.priority} ${a.pinned ? 'pinned' : ''}`}>
+      <div className="ann-head">
+        <Avatar name={a.author} size={32} />
+        <div className="grow">
+          <div className="row-inline">
+            <strong>{a.author}</strong>
+            <small>{relTime(a.createdAt)}</small>
+            {a.pinned ? <span className="tag pin">📌 PINNED</span> : null}
+            <span className={`prio-tag ${a.priority}`}>{PRIORITY_LABEL[a.priority]}</span>
+          </div>
+          {!editing ? (
+            <>
+              <h3>{a.title}</h3>
+              {a.desc ? <p className="ann-desc">{a.desc}</p> : null}
+            </>
+          ) : null}
+        </div>
+      </div>
+
+      {editing ? (
+        <form
+          className="inline-edit"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (t.trim()) act('ann.update', { id: a.id, title: t, desc: d })
+            setEditing(false)
+          }}
+        >
+          <input value={t} onChange={(e) => setT(e.target.value)} maxLength={140} />
+          <textarea rows={2} value={d} onChange={(e) => setD(e.target.value)} maxLength={2000} />
+          <div className="form-foot">
+            <button type="button" className="btn" onClick={() => setEditing(false)}>
+              CANCEL
+            </button>
+            <button type="submit" className="btn primary">
+              SAVE
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {a.image ? <img className="ann-img" src={a.image} alt="" loading="lazy" /> : null}
+
+      <div className="react-row">
+        {REACTIONS.map((emoji) => {
+          const who = a.reactions?.[emoji] || []
+          const mine = who.includes(me)
+          return (
+            <button
+              key={emoji}
+              type="button"
+              className={`react ${mine ? 'on' : ''}`}
+              onClick={() => act('ann.react', { id: a.id, emoji })}
+              title={who.join(', ') || 'React'}
+            >
+              {emoji} {who.length > 0 ? who.length : ''}
+            </button>
+          )
+        })}
+        <span className="spacer" />
+        <button type="button" className="icon-btn" onClick={() => act('ann.update', { id: a.id, pinned: !a.pinned })} title={a.pinned ? 'Unpin' : 'Pin to top'}>
+          📌
+        </button>
+        <button type="button" className="icon-btn" onClick={() => setEditing((v) => !v)} title="Edit">
+          ✎
+        </button>
+        <button type="button" className="icon-btn" onClick={() => act('ann.archive', { id: a.id })} title="Archive">
+          🗄
+        </button>
+        <button
+          type="button"
+          className="icon-btn danger"
+          title="Delete"
+          onClick={() => {
+            if (window.confirm('Delete this announcement permanently?')) act('ann.delete', { id: a.id })
+          }}
+        >
+          🗑
+        </button>
+      </div>
+
+      <div className="comments">
+        {(a.comments || []).length > 0 ? (
+          <ul>
+            {a.comments.map((c) => (
+              <li key={c.id}>
+                <Avatar name={c.author} size={22} />
+                <div>
+                  <strong>{c.author}</strong>
+                  <small>{relTime(c.createdAt)}</small>
+                  <p>{c.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <form
+          className="comment-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!comment.trim()) return
+            act('ann.comment', { id: a.id, text: comment })
+            setComment('')
+          }}
+        >
+          <Avatar name={me} size={22} />
+          <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment…" maxLength={600} />
+          <button type="submit" className="btn primary small" disabled={!comment.trim()}>
+            SEND
+          </button>
+        </form>
+        {a.comments?.length ? <small className="muted">{a.comments.length} comment{a.comments.length > 1 ? 's' : ''}</small> : null}
+      </div>
+      <span className="sr-only">{fullTime(a.createdAt)}</span>
+    </article>
+  )
+}
