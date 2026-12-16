@@ -15,6 +15,7 @@ export interface Homework {
   desc: string
   assignee: string
   author: string
+  authorId?: string
   due: string
   createdAt: number
   done: boolean
@@ -37,6 +38,7 @@ export interface Announcement {
   title: string
   desc: string
   author: string
+  authorId?: string
   priority: AnnPriority
   pinned: boolean
   image?: string
@@ -45,16 +47,48 @@ export interface Announcement {
   reactions: Record<string, string[]>
 }
 
+export interface Attachment {
+  url: string
+  name: string
+  size: number
+  type: string
+}
+
+export type PostCat = 'work' | 'fun'
+
 export interface Post {
   id: string
   author: string
+  authorId?: string
   text: string
+  cat?: PostCat
   image?: string
+  files?: Attachment[]
   createdAt: number
   pinned: boolean
   likes: string[]
   comments: Comment[]
   editedAt?: number
+}
+
+export interface ChatMessage {
+  id: string
+  author: string
+  authorId?: string
+  to: string
+  text: string
+  image?: string
+  files?: Attachment[]
+  createdAt: number
+}
+
+export interface Profile {
+  name: string
+  bio: string
+  avatar?: string
+  color?: string
+  privacy: { showPosts: boolean }
+  updatedAt: number
 }
 
 export interface EventItem {
@@ -75,6 +109,7 @@ export interface FileItem {
   type: string
   folder: string
   author: string
+  authorId?: string
   createdAt: number
 }
 
@@ -98,12 +133,25 @@ export interface Workspace {
   events: EventItem[]
   files: FileItem[]
   archive: ArchiveRec[]
+  profiles: Record<string, Profile>
+  chat: ChatMessage[]
   createdAt: number
 }
 
 export type HwStatus = 'done' | 'burning' | 'overdue' | 'soon' | 'active'
 
 export const REACTIONS = ['👍', '❤️', '🔥', '😂', '🎉']
+export const POST_CATS: Record<PostCat, string> = { work: '📚 งาน', fun: '🎮 เล่น' }
+
+/** True when the current user owns an item. Old items fall back to the name. */
+export function isMine(item: { author?: string; authorId?: string }, me: string, userId: string) {
+  if (!item) return false
+  return item.authorId ? item.authorId === userId : item.author === me
+}
+
+export function profileOf(board: Workspace, name: string): Profile | null {
+  return board.profiles?.[name.toLowerCase()] || null
+}
 export const PRIORITY_LABEL: Record<AnnPriority, string> = {
   normal: 'NORMAL',
   important: 'IMPORTANT',

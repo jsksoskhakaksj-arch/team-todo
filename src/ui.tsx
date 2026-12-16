@@ -13,11 +13,25 @@ export interface Ctx {
   board: Workspace
   members: Member[]
   me: string
+  userId: string
   act: (kind: string, data?: Record<string, unknown>) => void
   upload: (f: File) => Promise<{ url: string; name: string; size: number; type: string }>
+  openProfile: (name: string) => void
+  openNameGate: () => void
 }
 
-export function Avatar({ name, size = 30 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 30, src }: { name: string; size?: number; src?: string }) {
+  if (src) {
+    return (
+      <img
+        className="av av-img"
+        src={src}
+        alt={name}
+        title={name}
+        style={{ width: size, height: size }}
+      />
+    )
+  }
   return (
     <span
       className="av"

@@ -110,5 +110,5 @@ export function useWorkspace(name: string) {
     [boardId],
   )
 
-  return { boardId, board, members, status, act, upload, toast, setToast }
+  return { boardId, board, members, status, act, upload, toast, setToast, userId: selfId.current }
 }

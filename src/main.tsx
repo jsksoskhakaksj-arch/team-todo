@@ -6,6 +6,7 @@ import './board.css'
 import './sections.css'
 import './image-fix.css'
 import './install.css'
+import './social.css'
 
 // Register the service worker so the board can be installed to the home screen / desktop.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
