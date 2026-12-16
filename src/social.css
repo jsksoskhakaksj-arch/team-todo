@@ -431,6 +431,61 @@ label.file-btn {
 .chat-input-row .btn.file-btn {
   padding: 8px 10px;
 }
+.chat-input-row .rec-btn.on {
+  background: #ffe1dc;
+  border-color: #ff9c90;
+  color: #c62f1c;
+  animation: recPulse 1.1s ease-in-out infinite;
+}
+@keyframes recPulse {
+  50% {
+    box-shadow: 0 0 0 5px rgba(255, 107, 87, 0.18);
+  }
+}
+.rec-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: #fff4f1;
+  border: 1px solid #ffc9c2;
+  border-radius: 12px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #b02a1a;
+}
+.rec-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e5484d;
+  animation: recPulse 1s ease-in-out infinite;
+}
+.voice-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.voice-preview audio,
+.voice-msg audio {
+  max-width: 100%;
+  height: 36px;
+  min-width: 200px;
+}
+.voice-msg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.voice-dl {
+  color: var(--ink-soft);
+  font-size: 14px;
+  text-decoration: none;
+}
 
 /* profiles */
 .profile-card {
