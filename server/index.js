@@ -124,6 +124,8 @@ function newBoard(id) {
     events: [],
     files: [],
     archive: [],
+    profiles: {},
+    chat: [],
     createdAt: Date.now(),
   }
 }
@@ -155,6 +157,8 @@ function normalize(b) {
     events: Array.isArray(b.events) ? b.events : [],
     files: Array.isArray(b.files) ? b.files : [],
     archive: Array.isArray(b.archive) ? b.archive : [],
+    profiles: b.profiles && typeof b.profiles === 'object' && !Array.isArray(b.profiles) ? b.profiles : {},
+    chat: Array.isArray(b.chat) ? b.chat.slice(-500) : [],
   }
 }
 
@@ -206,6 +210,25 @@ const uid = () => crypto.randomUUID().slice(0, 8)
 const str = (v, max = 400) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 const dateStr = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '')
 const fileUrl = (v) => (typeof v === 'string' && v.startsWith('/api/file/') ? v.slice(0, 200) : '')
+// Images may be uploaded files or GIF/image links (https only).
+const mediaUrl = (v) => {
+  if (typeof v !== 'string') return ''
+  if (v.startsWith('/api/file/')) return v.slice(0, 200)
+  if (v.length <= 400 && /^https:\/\/[^\s"'<>]+$/i.test(v)) return v
+  return ''
+}
+const attachmentList = (v) =>
+  Array.isArray(v)
+    ? v
+        .slice(0, 6)
+        .map((f) => ({
+          url: fileUrl(f && f.url),
+          name: str(f && f.name, 160) || 'file',
+          size: Number(f && f.size) || 0,
+          type: str(f && f.type, 80) || 'application/octet-stream',
+        }))
+        .filter((f) => f.url)
+    : []
 const pick = (p, list, fallback) => (list.includes(p) ? p : fallback)
 const REACTIONS = ['👍', '❤️', '🔥', '😂', '🎉']
 
@@ -249,10 +272,15 @@ function burnHomework(board, item, me) {
 
 /* ---------- operations ---------- */
 
-function applyOp(board, me, kind, d) {
+function applyOp(board, user, kind, d) {
   d = d && typeof d === 'object' ? d : {}
+  const me = (user && user.name) || 'GUEST'
+  const meId = (user && user.id) || ''
   const list = (k) => board[k]
   const find = (k, id) => list(k).find((x) => x.id === id)
+  // Only the owner may change or remove their own posts. Older items without
+  // an authorId fall back to the author name.
+  const owns = (item) => !!item && (item.authorId ? item.authorId === meId : item.author === me)
 
   switch (kind) {
     case 'notes.update': {
@@ -271,6 +299,7 @@ function applyOp(board, me, kind, d) {
         desc: str(d.desc, 600),
         assignee: str(d.assignee, 40),
         author: me,
+        authorId: meId,
         due: dateStr(d.due),
         createdAt: Date.now(),
         done: false,
@@ -280,6 +309,9 @@ function applyOp(board, me, kind, d) {
     case 'hw.update': {
       const h = find('homework', d.id)
       if (!h) return false
+      // Anyone may tick homework done; only the owner may edit the rest.
+      const otherKeys = Object.keys(d).filter((k) => k !== 'id' && k !== 'done')
+      if (otherKeys.length > 0 && !owns(h)) return false
       if ('title' in d) h.title = str(d.title, 120) || h.title
       if ('subject' in d) h.subject = str(d.subject, 40)
       if ('desc' in d) h.desc = str(d.desc, 600)
@@ -294,7 +326,7 @@ function applyOp(board, me, kind, d) {
     }
     case 'hw.delete': {
       const i = board.homework.findIndex((x) => x.id === d.id)
-      if (i === -1) return false
+      if (i === -1 || !owns(board.homework[i])) return false
       board.homework.splice(i, 1)
       return true
     }
@@ -305,7 +337,7 @@ function applyOp(board, me, kind, d) {
     }
     case 'hw.archive': {
       const i = board.homework.findIndex((x) => x.id === d.id)
-      if (i === -1) return false
+      if (i === -1 || !owns(board.homework[i])) return false
       const [h] = board.homework.splice(i, 1)
       archiveItem(board, 'homework', h, 'manual')
       return true
@@ -331,9 +363,10 @@ function applyOp(board, me, kind, d) {
         title,
         desc: str(d.desc, 2000),
         author: me,
+        authorId: meId,
         priority: pick(d.priority, ['normal', 'important', 'urgent'], 'normal'),
         pinned: false,
-        image: fileUrl(d.image),
+        image: mediaUrl(d.image),
         createdAt: Date.now(),
         comments: [],
         reactions: {},
@@ -342,7 +375,7 @@ function applyOp(board, me, kind, d) {
     }
     case 'ann.update': {
       const a = find('announcements', d.id)
-      if (!a) return false
+      if (!a || !owns(a)) return false
       if ('title' in d) a.title = str(d.title, 140) || a.title
       if ('desc' in d) a.desc = str(d.desc, 2000)
       if ('priority' in d) a.priority = pick(d.priority, ['normal', 'important', 'urgent'], a.priority)
@@ -350,12 +383,14 @@ function applyOp(board, me, kind, d) {
       return true
     }
     case 'ann.delete': {
+      const a = find('announcements', d.id)
+      if (!a || !owns(a)) return false
       board.announcements = board.announcements.filter((x) => x.id !== d.id)
       return true
     }
     case 'ann.archive': {
       const i = board.announcements.findIndex((x) => x.id === d.id)
-      if (i === -1) return false
+      if (i === -1 || !owns(board.announcements[i])) return false
       const [a] = board.announcements.splice(i, 1)
       archiveItem(board, 'announcement', a, 'manual')
       return true
@@ -379,12 +414,17 @@ function applyOp(board, me, kind, d) {
 
     case 'post.add': {
       const text = str(d.text, 1200)
-      if (!text && !fileUrl(d.image)) return false
+      const image = mediaUrl(d.image)
+      const files = attachmentList(d.files)
+      if (!text && !image && files.length === 0) return false
       list('posts').unshift({
         id: uid(),
         author: me,
+        authorId: meId,
         text,
-        image: fileUrl(d.image),
+        cat: pick(d.cat, ['work', 'fun'], 'fun'),
+        image,
+        files,
         createdAt: Date.now(),
         pinned: false,
         likes: [],
@@ -394,9 +434,10 @@ function applyOp(board, me, kind, d) {
     }
     case 'post.update': {
       const p = find('posts', d.id)
-      if (!p) return false
+      if (!p || !owns(p)) return false
       if ('text' in d) p.text = str(d.text, 1200)
       if ('pinned' in d) p.pinned = !!d.pinned
+      if ('cat' in d) p.cat = pick(d.cat, ['work', 'fun'], p.cat || 'fun')
       p.editedAt = Date.now()
       return true
     }
@@ -416,12 +457,14 @@ function applyOp(board, me, kind, d) {
       return true
     }
     case 'post.delete': {
+      const p = find('posts', d.id)
+      if (!p || !owns(p)) return false
       board.posts = board.posts.filter((x) => x.id !== d.id)
       return true
     }
     case 'post.archive': {
       const i = board.posts.findIndex((x) => x.id === d.id)
-      if (i === -1) return false
+      if (i === -1 || !owns(board.posts[i])) return false
       const [p] = board.posts.splice(i, 1)
       archiveItem(board, 'post', p, 'manual')
       return true
@@ -438,11 +481,14 @@ function applyOp(board, me, kind, d) {
         time: str(d.time, 5),
         desc: str(d.desc, 400),
         author: me,
+        authorId: meId,
         createdAt: Date.now(),
       })
       return true
     }
     case 'event.delete': {
+      const e = find('events', d.id)
+      if (!e || !owns(e)) return false
       board.events = board.events.filter((x) => x.id !== d.id)
       return true
     }
@@ -458,12 +504,67 @@ function applyOp(board, me, kind, d) {
         type: str(d.type, 80),
         folder: str(d.folder, 40) || 'GENERAL',
         author: me,
+        authorId: meId,
         createdAt: Date.now(),
       })
       return true
     }
+    case 'file.update': {
+      const f = find('files', d.id)
+      if (!f || !owns(f)) return false
+      if ('folder' in d) f.folder = str(d.folder, 40) || 'GENERAL'
+      if ('name' in d) f.name = str(d.name, 160) || f.name
+      return true
+    }
     case 'file.delete': {
+      const f = find('files', d.id)
+      if (!f || !owns(f)) return false
       board.files = board.files.filter((x) => x.id !== d.id)
+      return true
+    }
+
+    case 'profile.update': {
+      // A user can only change their own profile.
+      const key = me.toLowerCase()
+      const prev = board.profiles[key] || {}
+      const avatar = 'avatar' in d ? mediaUrl(d.avatar) : prev.avatar || ''
+      board.profiles[key] = {
+        name: me,
+        bio: 'bio' in d ? str(d.bio, 300) : prev.bio || '',
+        avatar,
+        color: 'color' in d ? pick(d.color, PALETTE, prev.color || colorFor(me)) : prev.color || colorFor(me),
+        privacy: {
+          showPosts: 'showPosts' in d ? !!d.showPosts : prev.privacy ? prev.privacy.showPosts !== false : true,
+        },
+        updatedAt: Date.now(),
+      }
+      return true
+    }
+
+    case 'chat.send': {
+      const text = str(d.text, 800)
+      const image = mediaUrl(d.image)
+      const files = attachmentList(d.files)
+      if (!text && !image && files.length === 0) return false
+      const to = str(d.to, 40)
+      board.chat = board.chat || []
+      board.chat.push({
+        id: uid(),
+        author: me,
+        authorId: meId,
+        to: to === me ? '' : to,
+        text,
+        image,
+        files,
+        createdAt: Date.now(),
+      })
+      if (board.chat.length > 500) board.chat = board.chat.slice(-500)
+      return true
+    }
+    case 'chat.delete': {
+      const m = find('chat', d.id)
+      if (!m || !owns(m)) return false
+      board.chat = board.chat.filter((x) => x.id !== d.id)
       return true
     }
 
@@ -539,6 +640,11 @@ app.get('/api/file/:board/:id', async (req, res) => {
   }
 })
 
+// Never cache the app shell or built assets, so a new deploy shows at once.
+app.use((_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store')
+  next()
+})
 app.use(express.static(path.join(ROOT, 'dist')))
 
 const server = createServer(app)
@@ -610,7 +716,7 @@ wss.on('connection', (ws) => {
 
     if (msg.t === 'op') {
       const board = await ensureBoard(boardId)
-      const changed = applyOp(board, ws.user?.name || 'GUEST', msg.kind, msg.data)
+      const changed = applyOp(board, ws.user || { id: '', name: 'GUEST' }, msg.kind, msg.data)
       if (changed) {
         persist(boardId)
         broadcast(boardId, { t: 'state', board })
@@ -641,6 +747,7 @@ const heartbeat = setInterval(() => {
 wss.on('close', () => clearInterval(heartbeat))
 
 app.get('*', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store')
   const index = path.join(ROOT, 'dist', 'index.html')
   if (fs.existsSync(index)) res.sendFile(index)
   else res.status(404).send('Run "npm run build" first.')
