@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, SectionHead } from '../ui'
-import { profileOf, relTime } from '../types'
+import { profileOf, relTime, userIdOf } from '../types'
 
 interface Person {
   name: string
@@ -80,14 +80,16 @@ export function Members({ ctx }: { ctx: Ctx }) {
             title={`View ${p.name}'s profile`}
           >
             <div className="member-top">
-              <Avatar name={p.name} size={54} src={profileOf(board, p.name)?.avatar} />
+              <Avatar name={p.name} size={54} src={profileOf(board, p.name, userIdOf(ctx, p.name))?.avatar} />
               <div className="grow">
                 <h3>
                   {p.name}
                   {p.name === me ? <span className="tag you">YOU</span> : null}
                 </h3>
                 <small>{p.online ? '🟢 Online now' : '⚪ Offline'}</small>
-                {profileOf(board, p.name)?.bio ? <p className="member-bio">{profileOf(board, p.name)!.bio}</p> : null}
+                {profileOf(board, p.name, userIdOf(ctx, p.name))?.bio ? (
+                  <p className="member-bio">{profileOf(board, p.name, userIdOf(ctx, p.name))!.bio}</p>
+                ) : null}
               </div>
             </div>
             <div className="member-stats">

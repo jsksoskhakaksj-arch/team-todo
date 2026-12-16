@@ -26,6 +26,7 @@ export interface Homework {
 export interface Comment {
   id: string
   author: string
+  authorId?: string
   text: string
   parent?: string
   createdAt: number
@@ -84,6 +85,7 @@ export interface ChatMessage {
 
 export interface Profile {
   name: string
+  userId?: string
   bio: string
   avatar?: string
   color?: string
@@ -149,8 +151,29 @@ export function isMine(item: { author?: string; authorId?: string }, me: string,
   return item.authorId ? item.authorId === userId : item.author === me
 }
 
-export function profileOf(board: Workspace, name: string): Profile | null {
-  return board.profiles?.[name.toLowerCase()] || null
+export function profileOf(board: Workspace, name: string, userId?: string): Profile | null {
+  const p = board.profiles || {}
+  if (userId && p[userId]) return p[userId]
+  // Profiles are stored by user id. Old records were stored by name.
+  const exact = Object.values(p).find((v) => v.name === name && (!userId || !v.userId || v.userId === userId))
+  if (exact) return exact
+  const legacy = p[name.toLowerCase()]
+  if (legacy && (!userId || !legacy.userId || legacy.userId === userId)) return legacy
+  return null
+}
+
+/** Find the user id that belongs to a name (presence, items, then profiles). */
+export function userIdOf(ctx: { board: Workspace; members: Member[]; me: string; userId: string }, name: string): string {
+  if (name === ctx.me) return ctx.userId
+  const m = ctx.members.find((x) => x.name === name)
+  if (m) return m.id
+  const lists = [ctx.board.posts, ctx.board.announcements, ctx.board.files, ctx.board.homework, ctx.board.events, ctx.board.chat]
+  for (const list of lists as { author?: string; authorId?: string }[][]) {
+    const hit = (list || []).find((x) => x && x.author === name && x.authorId)
+    if (hit && hit.authorId) return hit.authorId
+  }
+  const prof = Object.values(ctx.board.profiles || {}).find((v) => v.name === name && v.userId)
+  return prof?.userId || ''
 }
 export const PRIORITY_LABEL: Record<AnnPriority, string> = {
   normal: 'NORMAL',

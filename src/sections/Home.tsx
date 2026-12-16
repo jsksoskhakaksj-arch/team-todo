@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Empty } from '../ui'
-import { formatDue, hwStatus, relTime } from '../types'
+import { formatDue, hwStatus, profileOf, relTime } from '../types'
 
 export function Home({ ctx, go }: { ctx: Ctx; go: (id: any) => void }) {
   const { board, members, me } = ctx
@@ -125,7 +125,7 @@ export function Home({ ctx, go }: { ctx: Ctx; go: (id: any) => void }) {
           ) : (
             <div className="home-post">
               <div className="row-inline">
-                <Avatar name={latestPost.author} size={26} src={board.profiles?.[latestPost.author.toLowerCase()]?.avatar} />
+                <Avatar name={latestPost.author} size={26} src={profileOf(board, latestPost.author, latestPost.authorId)?.avatar} />
                 <strong>{latestPost.author}</strong>
                 <small>{relTime(latestPost.createdAt)}</small>
               </div>
