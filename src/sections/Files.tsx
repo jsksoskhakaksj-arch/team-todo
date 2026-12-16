@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Empty, SectionHead } from '../ui'
-import { fmtSize, fullTime, relTime } from '../types'
+import { ZoomImage } from '../ImageBox'
+import { fmtSize, fullTime, isMine, relTime } from '../types'
 
 export function Files({ ctx }: { ctx: Ctx }) {
-  const { board, act, me, upload } = ctx
+  const { board, act, me, upload, userId } = ctx
   const [folder, setFolder] = useState('GENERAL')
   const [newFolder, setNewFolder] = useState('')
   const [q, setQ] = useState('')
@@ -107,15 +108,16 @@ export function Files({ ctx }: { ctx: Ctx }) {
       ) : (
         <div className="file-grid">
           {list.map((f) => {
-            const isImg = (f.type || '').startsWith('image/')
+            const isImg = (f.type || '').startsWith('image/') || (f.type || '') === 'image/gif'
+            const mine = isMine(f, me, userId)
             return (
               <article key={f.id} className="card file-card">
                 {isImg ? (
-                  <a href={f.url} target="_blank" rel="noreferrer" className="file-thumb">
-                    <img src={f.url} alt={f.name} loading="lazy" />
-                  </a>
+                  <div className="file-thumb">
+                    <ZoomImage src={f.url} className="file-img" alt={f.name} />
+                  </div>
                 ) : (
-                  <div className="file-ico">{f.type.includes('pdf') ? '📕' : f.name.match(/\.(xlsx?|csv)$/i) ? '📊' : f.name.match(/\.(zip|rar)$/i) ? '🗜️' : '📄'}</div>
+                  <div className="file-ico">{f.type.includes('pdf') ? '📕' : f.type.includes('sheet') || f.name.match(/\.(xlsx?|csv)$/i) ? '📊' : f.name.match(/\.(zip|rar)$/i) ? '🗜️' : '📄'}</div>
                 )}
                 <div className="grow">
                   <a className="file-name" href={f.url} target="_blank" rel="noreferrer" download={f.name}>
@@ -124,21 +126,39 @@ export function Files({ ctx }: { ctx: Ctx }) {
                   <small>
                     {fmtSize(f.size)} · 📁 {f.folder} · {f.author} · {relTime(f.createdAt)}
                   </small>
+                  {mine ? (
+                    <label className="move-row">
+                      <span>📁 ย้ายไปโฟลเดอร์</span>
+                      <select
+                        value={f.folder || 'GENERAL'}
+                        onChange={(e) => act('file.update', { id: f.id, folder: e.target.value })}
+                        aria-label={`Move ${f.name} to folder`}
+                      >
+                        {folders.map((fo) => (
+                          <option key={fo} value={fo}>
+                            {fo}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
                 </div>
                 <div className="file-actions">
                   <a className="icon-btn" href={f.url} target="_blank" rel="noreferrer" title="Open">
                     ↗
                   </a>
-                  <button
-                    type="button"
-                    className="icon-btn danger"
-                    title="Delete"
-                    onClick={() => {
-                      if (window.confirm(`Remove "${f.name}" from the library?`)) act('file.delete', { id: f.id })
-                    }}
-                  >
-                    🗑
-                  </button>
+                  {mine ? (
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      title="Delete"
+                      onClick={() => {
+                        if (window.confirm(`Remove "${f.name}" from the library?`)) act('file.delete', { id: f.id })
+                      }}
+                    >
+                      🗑
+                    </button>
+                  ) : null}
                 </div>
                 <small className="sr-only">{fullTime(f.createdAt)}</small>
               </article>
