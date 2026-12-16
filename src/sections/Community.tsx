@@ -5,7 +5,7 @@ import { ZoomImage } from '../ImageBox'
 import { fmtSize, fullTime, isMine, POST_CATS, profileOf, relTime, type Attachment, type Post, type PostCat } from '../types'
 
 const MAX_FILE = 8 * 1024 * 1024
-const avOf = (ctx: Ctx, name: string) => profileOf(ctx.board, name)?.avatar
+const avOf = (ctx: Ctx, name: string, userId?: string) => profileOf(ctx.board, name, userId)?.avatar
 
 export function Community({ ctx }: { ctx: Ctx }) {
   const { board, act, me, upload, openProfile } = ctx
@@ -100,7 +100,7 @@ export function Community({ ctx }: { ctx: Ctx }) {
 
       <form className="card composer" onSubmit={post}>
         <div className="row-inline">
-          <Avatar name={me} size={34} src={avOf(ctx, me)} />
+          <Avatar name={me} size={34} src={avOf(ctx, me, ctx.userId)} />
           <strong>{me}</strong>
           <small>sharing with the team</small>
         </div>
@@ -278,7 +278,7 @@ function PostCard({
     <article className={`card post-card cat-${cat} ${p.pinned ? 'pinned' : ''}`}>
       <div className="post-head">
         <button type="button" className="avatar-btn" onClick={() => openProfile(p.author)} title={`View ${p.author}'s profile`}>
-          <Avatar name={p.author} size={36} src={avOf(ctx, p.author)} />
+          <Avatar name={p.author} size={36} src={avOf(ctx, p.author, p.authorId)} />
         </button>
         <div className="grow">
           <div className="row-inline">
@@ -388,7 +388,7 @@ function PostCard({
           <ul>
             {shown.map((c) => (
               <li key={c.id} className="c-item">
-                <Avatar name={c.author} size={22} src={avOf(ctx, c.author)} />
+                <Avatar name={c.author} size={22} src={avOf(ctx, c.author, c.authorId)} />
                 <div className="grow">
                   <strong>{c.author}</strong>
                   <small>{relTime(c.createdAt)}</small>
@@ -398,7 +398,7 @@ function PostCard({
                   </button>
                   {repliesOf(c.id).map((r) => (
                     <div key={r.id} className="reply">
-                      <Avatar name={r.author} size={18} src={avOf(ctx, r.author)} />
+                      <Avatar name={r.author} size={18} src={avOf(ctx, r.author, r.authorId)} />
                       <div>
                         <strong>{r.author}</strong> <small>{relTime(r.createdAt)}</small>
                         <p>{r.text}</p>
@@ -418,7 +418,7 @@ function PostCard({
       )}
 
       <form className="comment-form" onSubmit={send}>
-        <Avatar name={me} size={22} src={avOf(ctx, me)} />
+        <Avatar name={me} size={22} src={avOf(ctx, me, ctx.userId)} />
         {replyTo ? (
           <span className="replying">
             Replying to {replyTo.author}
