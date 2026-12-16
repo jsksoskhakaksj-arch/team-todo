@@ -82,7 +82,7 @@ export function Chat({ ctx }: { ctx: Ctx }) {
 
   const pickImage = async (file?: File) => {
     if (!file) return
-    if (file.size > 30 * 1024 * 1024) return setErr('Image is too large.')
+    if (file.size > 25 * 1024 * 1024) return setErr('Image is too large (max 25 MB).')
     setBusy(true)
     setErr('')
     try {
@@ -110,8 +110,8 @@ export function Chat({ ctx }: { ctx: Ctx }) {
     try {
       const next = [...files]
       for (const file of Array.from(list).slice(0, 3)) {
-        if (file.size > 8 * 1024 * 1024) {
-          setErr(`“${file.name}” is too large (max 8 MB).`)
+        if (file.size > 25 * 1024 * 1024) {
+          setErr(`“${file.name}” is too large (max 25 MB).`)
           continue
         }
         if (next.length >= 3) break
