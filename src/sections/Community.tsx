@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
-import { fmtSize, fullTime, isMine, POST_CATS, relTime, type Attachment, type Post, type PostCat } from '../types'
+import { fmtSize, fullTime, isMine, POST_CATS, profileOf, relTime, type Attachment, type Post, type PostCat } from '../types'
+
+const MAX_FILE = 8 * 1024 * 1024
+const avOf = (ctx: Ctx, name: string) => profileOf(ctx.board, name)?.avatar
 
 export function Community({ ctx }: { ctx: Ctx }) {
   const { board, act, me, upload, openProfile } = ctx
@@ -18,7 +21,7 @@ export function Community({ ctx }: { ctx: Ctx }) {
 
   const pickImage = async (file?: File) => {
     if (!file) return
-    if (file.size > 2.5 * 1024 * 1024) return setErr('Image is too large (max 2.5 MB).')
+    if (file.size > 30 * 1024 * 1024) return setErr('Image is too large.')
     setBusy(true)
     setErr('')
     try {
@@ -46,8 +49,8 @@ export function Community({ ctx }: { ctx: Ctx }) {
     try {
       const next = [...files]
       for (const file of Array.from(list).slice(0, 4)) {
-        if (file.size > 2.5 * 1024 * 1024) {
-          setErr(`“${file.name}” is too large (max 2.5 MB).`)
+        if (file.size > MAX_FILE) {
+          setErr(`“${file.name}” is too large (max 8 MB).`)
           continue
         }
         if (next.length >= 4) break
@@ -97,7 +100,7 @@ export function Community({ ctx }: { ctx: Ctx }) {
 
       <form className="card composer" onSubmit={post}>
         <div className="row-inline">
-          <Avatar name={me} size={34} />
+          <Avatar name={me} size={34} src={avOf(ctx, me)} />
           <strong>{me}</strong>
           <small>sharing with the team</small>
         </div>
@@ -155,11 +158,12 @@ export function Community({ ctx }: { ctx: Ctx }) {
             <input
               type="file"
               accept="image/*,image/gif"
+              className="sr-file"
               onChange={(e) => {
-                pickImage(e.target.files?.[0])
+                const f = e.target.files?.[0]
+                pickImage(f)
                 e.target.value = ''
               }}
-              hidden
             />
           </label>
           <label className="btn file-btn">
@@ -167,11 +171,12 @@ export function Community({ ctx }: { ctx: Ctx }) {
             <input
               type="file"
               multiple
+              className="sr-file"
               onChange={(e) => {
-                pickFiles(e.target.files)
+                const list = e.target.files
+                pickFiles(list)
                 e.target.value = ''
               }}
-              hidden
             />
           </label>
           {files.length > 0 || image ? (
@@ -273,7 +278,7 @@ function PostCard({
     <article className={`card post-card cat-${cat} ${p.pinned ? 'pinned' : ''}`}>
       <div className="post-head">
         <button type="button" className="avatar-btn" onClick={() => openProfile(p.author)} title={`View ${p.author}'s profile`}>
-          <Avatar name={p.author} size={36} />
+          <Avatar name={p.author} size={36} src={avOf(ctx, p.author)} />
         </button>
         <div className="grow">
           <div className="row-inline">
@@ -383,7 +388,7 @@ function PostCard({
           <ul>
             {shown.map((c) => (
               <li key={c.id} className="c-item">
-                <Avatar name={c.author} size={22} />
+                <Avatar name={c.author} size={22} src={avOf(ctx, c.author)} />
                 <div className="grow">
                   <strong>{c.author}</strong>
                   <small>{relTime(c.createdAt)}</small>
@@ -393,7 +398,7 @@ function PostCard({
                   </button>
                   {repliesOf(c.id).map((r) => (
                     <div key={r.id} className="reply">
-                      <Avatar name={r.author} size={18} />
+                      <Avatar name={r.author} size={18} src={avOf(ctx, r.author)} />
                       <div>
                         <strong>{r.author}</strong> <small>{relTime(r.createdAt)}</small>
                         <p>{r.text}</p>
@@ -413,7 +418,7 @@ function PostCard({
       )}
 
       <form className="comment-form" onSubmit={send}>
-        <Avatar name={me} size={22} />
+        <Avatar name={me} size={22} src={avOf(ctx, me)} />
         {replyTo ? (
           <span className="replying">
             Replying to {replyTo.author}
