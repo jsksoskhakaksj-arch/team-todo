@@ -80,6 +80,7 @@ export interface ChatMessage {
   text: string
   image?: string
   files?: Attachment[]
+  audio?: Attachment | null
   createdAt: number
 }
 
