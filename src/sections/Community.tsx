@@ -1,12 +1,17 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Empty, SectionHead } from '../ui'
-import { fullTime, relTime, type Post } from '../types'
+import { ZoomImage } from '../ImageBox'
+import { fmtSize, fullTime, isMine, POST_CATS, relTime, type Attachment, type Post, type PostCat } from '../types'
 
 export function Community({ ctx }: { ctx: Ctx }) {
-  const { board, act, me, upload } = ctx
+  const { board, act, me, upload, openProfile } = ctx
   const [text, setText] = useState('')
   const [image, setImage] = useState('')
+  const [gifUrl, setGifUrl] = useState('')
+  const [files, setFiles] = useState<Attachment[]>([])
+  const [cat, setCat] = useState<PostCat>('fun')
+  const [tab, setTab] = useState<'all' | PostCat>('all')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [q, setQ] = useState('')
@@ -26,12 +31,45 @@ export function Community({ ctx }: { ctx: Ctx }) {
     }
   }
 
+  const addGifUrl = () => {
+    const url = gifUrl.trim()
+    if (!/^https:\/\/[^\s]+$/i.test(url)) return setErr('Paste a full https:// GIF link.')
+    setErr('')
+    setImage(url)
+    setGifUrl('')
+  }
+
+  const pickFiles = async (list: FileList | null) => {
+    if (!list || list.length === 0) return
+    setErr('')
+    setBusy(true)
+    try {
+      const next = [...files]
+      for (const file of Array.from(list).slice(0, 4)) {
+        if (file.size > 2.5 * 1024 * 1024) {
+          setErr(`“${file.name}” is too large (max 2.5 MB).`)
+          continue
+        }
+        if (next.length >= 4) break
+        const r = await upload(file)
+        next.push({ url: r.url, name: r.name, size: r.size, type: r.type })
+      }
+      setFiles(next)
+    } catch {
+      setErr('Upload failed. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const post = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!text.trim() && !image) return
-    act('post.add', { text, image })
+    if (!text.trim() && !image && files.length === 0) return
+    act('post.add', { text, image, cat, files })
     setText('')
     setImage('')
+    setFiles([])
+    setErr('')
   }
 
   const list = useMemo(() => {
@@ -39,13 +77,17 @@ export function Community({ ctx }: { ctx: Ctx }) {
     return [...board.posts]
       .filter(
         (p) =>
-          !needle ||
-          p.text.toLowerCase().includes(needle) ||
-          p.author.toLowerCase().includes(needle) ||
-          p.comments.some((c) => c.text.toLowerCase().includes(needle)),
+          (tab === 'all' || (p.cat || 'fun') === tab) &&
+          (!needle ||
+            p.text.toLowerCase().includes(needle) ||
+            p.author.toLowerCase().includes(needle) ||
+            p.comments.some((c) => c.text.toLowerCase().includes(needle))),
       )
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt - a.createdAt)
-  }, [board.posts, q])
+  }, [board.posts, q, tab])
+
+  const count = (c: 'all' | PostCat) =>
+    c === 'all' ? board.posts.length : board.posts.filter((p) => (p.cat || 'fun') === c).length
 
   return (
     <div>
@@ -59,6 +101,21 @@ export function Community({ ctx }: { ctx: Ctx }) {
           <strong>{me}</strong>
           <small>sharing with the team</small>
         </div>
+
+        <div className="cat-pick" role="group" aria-label="Post type">
+          {(['fun', 'work'] as PostCat[]).map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`cat-btn ${cat === c ? 'on' : ''}`}
+              onClick={() => setCat(c)}
+            >
+              {POST_CATS[c]}
+            </button>
+          ))}
+          <small className="muted">เลือกประเภทโพสต์ก่อนกด POST</small>
+        </div>
+
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -67,24 +124,98 @@ export function Community({ ctx }: { ctx: Ctx }) {
           maxLength={1200}
           aria-label="New post"
         />
-        {image ? <img className="thumb wide" src={image} alt="Attachment preview" /> : null}
+        {image ? (
+          <div className="attach-preview">
+            <img className="thumb wide" src={image} alt="Attachment preview" />
+            <button type="button" className="btn small" onClick={() => setImage('')}>
+              REMOVE IMAGE
+            </button>
+          </div>
+        ) : null}
+        {files.length > 0 ? (
+          <ul className="attach-list">
+            {files.map((f) => (
+              <li key={f.url}>
+                📎 {f.name} <small>{fmtSize(f.size)}</small>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  title="Remove file"
+                  onClick={() => setFiles(files.filter((x) => x.url !== f.url))}
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <div className="form-foot">
           <label className="btn file-btn">
-            🖼 PHOTO
-            <input type="file" accept="image/*" onChange={(e) => pickImage(e.target.files?.[0])} hidden />
+            🖼 PHOTO / GIF
+            <input
+              type="file"
+              accept="image/*,image/gif"
+              onChange={(e) => {
+                pickImage(e.target.files?.[0])
+                e.target.value = ''
+              }}
+              hidden
+            />
           </label>
-          {image ? (
-            <button type="button" className="btn" onClick={() => setImage('')}>
-              REMOVE PHOTO
+          <label className="btn file-btn">
+            📎 FILE
+            <input
+              type="file"
+              multiple
+              onChange={(e) => {
+                pickFiles(e.target.files)
+                e.target.value = ''
+              }}
+              hidden
+            />
+          </label>
+          {files.length > 0 || image ? (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setImage('')
+                setFiles([])
+              }}
+            >
+              CLEAR
             </button>
           ) : null}
           {busy ? <small className="muted">Uploading…</small> : null}
           {err ? <small className="err">{err}</small> : null}
-          <button type="submit" className="btn primary" disabled={busy || (!text.trim() && !image)}>
+          <button type="submit" className="btn primary" disabled={busy || (!text.trim() && !image && files.length === 0)}>
             POST
           </button>
         </div>
+        <div className="row-inline gif-row">
+          <input
+            value={gifUrl}
+            onChange={(e) => setGifUrl(e.target.value)}
+            placeholder="🔗 วางลิงก์ GIF (https://…) แล้วกด ADD GIF"
+            aria-label="GIF link"
+          />
+          <button type="button" className="btn small" onClick={addGifUrl} disabled={!gifUrl.trim()}>
+            ADD GIF
+          </button>
+        </div>
       </form>
+
+      <div className="folder-tabs">
+        <button type="button" className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>
+          ✨ ALL ({count('all')})
+        </button>
+        <button type="button" className={tab === 'fun' ? 'on' : ''} onClick={() => setTab('fun')}>
+          {POST_CATS.fun} ({count('fun')})
+        </button>
+        <button type="button" className={tab === 'work' ? 'on' : ''} onClick={() => setTab('work')}>
+          {POST_CATS.work} ({count('work')})
+        </button>
+      </div>
 
       {list.length === 0 ? (
         <Empty
@@ -95,7 +226,7 @@ export function Community({ ctx }: { ctx: Ctx }) {
       ) : (
         <div className="stack">
           {list.map((p) => (
-            <PostCard key={p.id} p={p} ctx={ctx} me={me} />
+            <PostCard key={p.id} p={p} ctx={ctx} me={me} openProfile={openProfile} />
           ))}
         </div>
       )}
@@ -103,18 +234,32 @@ export function Community({ ctx }: { ctx: Ctx }) {
   )
 }
 
-function PostCard({ p, ctx, me }: { p: Post; ctx: Ctx; me: string }) {
-  const { act } = ctx
+function PostCard({
+  p,
+  ctx,
+  me,
+  openProfile,
+}: {
+  p: Post
+  ctx: Ctx
+  me: string
+  openProfile: (name: string) => void
+}) {
+  const { act, userId } = ctx
+  const mine = isMine(p, me, userId)
+  const cat = p.cat || 'fun'
   const [comment, setComment] = useState('')
   const [replyTo, setReplyTo] = useState<{ id: string; author: string } | null>(null)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(p.text)
+  const [draftCat, setDraftCat] = useState<PostCat>(cat)
   const [showAll, setShowAll] = useState(false)
 
   const liked = p.likes.includes(me)
   const top = p.comments.filter((c) => !c.parent)
   const shown = showAll ? top : top.slice(0, 3)
   const repliesOf = (id: string) => p.comments.filter((c) => c.parent === id)
+  const hidden = p.comments.length - shown.length - top.slice(0, 3).reduce((n, c) => n + repliesOf(c.id).length, 0)
 
   const send = (e: React.FormEvent) => {
     e.preventDefault()
@@ -125,20 +270,27 @@ function PostCard({ p, ctx, me }: { p: Post; ctx: Ctx; me: string }) {
   }
 
   return (
-    <article className={`card post-card ${p.pinned ? 'pinned' : ''}`}>
+    <article className={`card post-card cat-${cat} ${p.pinned ? 'pinned' : ''}`}>
       <div className="post-head">
-        <Avatar name={p.author} size={36} />
+        <button type="button" className="avatar-btn" onClick={() => openProfile(p.author)} title={`View ${p.author}'s profile`}>
+          <Avatar name={p.author} size={36} />
+        </button>
         <div className="grow">
           <div className="row-inline">
-            <strong>{p.author}</strong>
+            <button type="button" className="name-btn" onClick={() => openProfile(p.author)}>
+              <strong>{p.author}</strong>
+            </button>
             <small title={fullTime(p.createdAt)}>{relTime(p.createdAt)}</small>
             {p.editedAt ? <small className="muted">· edited</small> : null}
+            <span className={`tag cat ${cat}`}>{POST_CATS[cat]}</span>
             {p.pinned ? <span className="tag pin">📌 PINNED</span> : null}
           </div>
         </div>
-        <button type="button" className="icon-btn" title={p.pinned ? 'Unpin' : 'Pin'} onClick={() => act('post.update', { id: p.id, pinned: !p.pinned })}>
-          📌
-        </button>
+        {mine ? (
+          <button type="button" className="icon-btn" title={p.pinned ? 'Unpin' : 'Pin'} onClick={() => act('post.update', { id: p.id, pinned: !p.pinned })}>
+            📌
+          </button>
+        ) : null}
       </div>
 
       {editing ? (
@@ -146,10 +298,17 @@ function PostCard({ p, ctx, me }: { p: Post; ctx: Ctx; me: string }) {
           className="inline-edit"
           onSubmit={(e) => {
             e.preventDefault()
-            if (draft.trim()) act('post.update', { id: p.id, text: draft })
+            if (draft.trim() || p.image) act('post.update', { id: p.id, text: draft, cat: draftCat })
             setEditing(false)
           }}
         >
+          <div className="cat-pick">
+            {(['fun', 'work'] as PostCat[]).map((c) => (
+              <button key={c} type="button" className={`cat-btn ${draftCat === c ? 'on' : ''}`} onClick={() => setDraftCat(c)}>
+                {POST_CATS[c]}
+              </button>
+            ))}
+          </div>
           <textarea rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={1200} />
           <div className="form-foot">
             <button type="button" className="btn" onClick={() => setEditing(false)}>
@@ -164,7 +323,20 @@ function PostCard({ p, ctx, me }: { p: Post; ctx: Ctx; me: string }) {
         p.text && <p className="post-text">{p.text}</p>
       )}
 
-      {p.image ? <img className="post-img" src={p.image} alt="" loading="lazy" /> : null}
+      {p.image ? <ZoomImage src={p.image} className="post-img" alt="Post image" /> : null}
+
+      {p.files && p.files.length > 0 ? (
+        <ul className="attach-list">
+          {p.files.map((f) => (
+            <li key={f.url}>
+              <a href={f.url} target="_blank" rel="noreferrer" download={f.name}>
+                📎 {f.name}
+              </a>
+              <small>{fmtSize(f.size)}</small>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <div className="react-row">
         <button type="button" className={`react ${liked ? 'on' : ''}`} onClick={() => act('post.like', { id: p.id })}>
@@ -182,22 +354,28 @@ function PostCard({ p, ctx, me }: { p: Post; ctx: Ctx; me: string }) {
           💬 {p.comments.length > 0 ? p.comments.length : ''}
         </button>
         <span className="spacer" />
-        <button type="button" className="icon-btn" onClick={() => { setDraft(p.text); setEditing((v) => !v) }} title="Edit">
-          ✎
-        </button>
-        <button type="button" className="icon-btn" onClick={() => act('post.archive', { id: p.id })} title="Archive">
-          🗄
-        </button>
-        <button
-          type="button"
-          className="icon-btn danger"
-          title="Delete"
-          onClick={() => {
-            if (window.confirm('Delete this post permanently?')) act('post.delete', { id: p.id })
-          }}
-        >
-          🗑
-        </button>
+        {mine ? (
+          <>
+            <button type="button" className="icon-btn" onClick={() => { setDraft(p.text); setDraftCat(cat); setEditing((v) => !v) }} title="Edit">
+              ✎
+            </button>
+            <button type="button" className="icon-btn" onClick={() => act('post.archive', { id: p.id })} title="Archive">
+              🗄
+            </button>
+            <button
+              type="button"
+              className="icon-btn danger"
+              title="Delete"
+              onClick={() => {
+                if (window.confirm('Delete this post permanently?')) act('post.delete', { id: p.id })
+              }}
+            >
+              🗑
+            </button>
+          </>
+        ) : (
+          <small className="muted owner-note">🔒 แก้ได้เฉพาะเจ้าของโพสต์</small>
+        )}
       </div>
 
       {(top.length > 0 || shown.length > 0) && (
@@ -226,9 +404,9 @@ function PostCard({ p, ctx, me }: { p: Post; ctx: Ctx; me: string }) {
               </li>
             ))}
           </ul>
-          {!showAll && top.length > 3 ? (
+          {!showAll && hidden > 0 ? (
             <button type="button" className="link" onClick={() => setShowAll(true)}>
-              Show {top.length - 3} more comment{top.length - 3 > 1 ? 's' : ''}
+              Show {hidden} more comment{hidden > 1 ? 's' : ''}
             </button>
           ) : null}
         </div>
