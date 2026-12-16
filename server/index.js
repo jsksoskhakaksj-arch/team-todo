@@ -547,7 +547,9 @@ function applyOp(board, user, kind, d) {
       const text = str(d.text, 800)
       const image = mediaUrl(d.image)
       const files = attachmentList(d.files)
-      if (!text && !image && files.length === 0) return false
+      const voice = attachmentList(d.audio ? [d.audio] : [])[0] || null
+      const audio = voice && voice.type.startsWith('audio/') ? voice : null
+      if (!text && !image && files.length === 0 && !audio) return false
       const to = str(d.to, 40)
       board.chat = board.chat || []
       board.chat.push({
@@ -558,6 +560,7 @@ function applyOp(board, user, kind, d) {
         text,
         image,
         files,
+        audio,
         createdAt: Date.now(),
       })
       if (board.chat.length > 500) board.chat = board.chat.slice(-500)
@@ -626,10 +629,32 @@ app.get('/api/file/:board/:id', async (req, res) => {
     if (pool) {
       const r = await pool.query('select name, type, data from blobs where id = $1 and board = $2', [id, b])
       if (!r.rows[0]) return res.status(404).send('not found')
+      const buf = r.rows[0].data
       res.setHeader('Content-Type', r.rows[0].type)
       res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(r.rows[0].name)}"`)
       res.setHeader('Cache-Control', 'public, max-age=31536000')
-      return res.send(r.rows[0].data)
+      res.setHeader('Accept-Ranges', 'bytes')
+      // Range support lets audio/video players seek inside a stored file.
+      const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''))
+      if (m && Buffer.isBuffer(buf) && buf.length) {
+        const len = buf.length
+        let start = m[1] ? parseInt(m[1], 10) : 0
+        let end = m[2] ? parseInt(m[2], 10) : len - 1
+        if (!m[1] && m[2]) {
+          start = Math.max(0, len - parseInt(m[2], 10))
+          end = len - 1
+        }
+        if (start > end || start >= len) {
+          res.status(416).setHeader('Content-Range', `bytes */${len}`)
+          return res.end()
+        }
+        end = Math.min(end, len - 1)
+        res.status(206)
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${len}`)
+        res.setHeader('Content-Length', String(end - start + 1))
+        return res.send(buf.slice(start, end + 1))
+      }
+      return res.send(buf)
     }
     const file = path.join(BLOB_DIR, b, id)
     if (!fs.existsSync(file)) return res.status(404).send('not found')
@@ -640,6 +665,7 @@ app.get('/api/file/:board/:id', async (req, res) => {
     res.setHeader('Content-Type', meta.type)
     res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(meta.name)}"`)
     res.setHeader('Cache-Control', 'public, max-age=31536000')
+    res.setHeader('Accept-Ranges', 'bytes')
     return res.sendFile(file)
   } catch (err) {
     res.status(500).send('error')
