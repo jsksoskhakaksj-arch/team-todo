@@ -263,7 +263,7 @@ function Bubble({
 }) {
   const { act, userId } = ctx
   const mine = isMine(m, me, userId)
-  const av = profileOf(ctx.board, m.author)?.avatar
+  const av = profileOf(ctx.board, m.author, m.authorId)?.avatar
   return (
     <div className={`bubble-row ${mine ? 'mine' : ''}`}>
       {!mine ? (

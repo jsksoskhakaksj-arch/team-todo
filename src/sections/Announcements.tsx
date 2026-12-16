@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
-import { fullTime, isMine, PRIORITY_LABEL, REACTIONS, relTime, type AnnPriority, type Announcement } from '../types'
+import { fullTime, isMine, PRIORITY_LABEL, profileOf, REACTIONS, relTime, type AnnPriority, type Announcement } from '../types'
 
 export function Announcements({ ctx }: { ctx: Ctx }) {
   const { board, act, me, upload } = ctx
@@ -115,7 +115,7 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
     <article className={`card ann-card prio-${a.priority} ${a.pinned ? 'pinned' : ''}`}>
       <div className="ann-head">
         <button type="button" className="avatar-btn" onClick={() => openProfile(a.author)} title={`View ${a.author}'s profile`}>
-          <Avatar name={a.author} size={32} src={ctx.board.profiles?.[a.author.toLowerCase()]?.avatar} />
+          <Avatar name={a.author} size={32} src={profileOf(ctx.board, a.author, a.authorId)?.avatar} />
         </button>
         <div className="grow">
           <div className="row-inline">
@@ -208,7 +208,7 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
           <ul>
             {a.comments.map((c) => (
               <li key={c.id}>
-                <Avatar name={c.author} size={22} src={ctx.board.profiles?.[c.author.toLowerCase()]?.avatar} />
+                <Avatar name={c.author} size={22} src={profileOf(ctx.board, c.author, c.authorId)?.avatar} />
                 <div>
                   <strong>{c.author}</strong>
                   <small>{relTime(c.createdAt)}</small>
@@ -227,7 +227,7 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
             setComment('')
           }}
         >
-          <Avatar name={me} size={22} src={ctx.board.profiles?.[me.toLowerCase()]?.avatar} />
+          <Avatar name={me} size={22} src={profileOf(ctx.board, me, ctx.userId)?.avatar} />
           <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment…" maxLength={600} />
           <button type="submit" className="btn primary small" disabled={!comment.trim()}>
             SEND
