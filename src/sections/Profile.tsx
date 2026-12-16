@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Empty, PALETTE, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
-import { isMine, POST_CATS, profileOf, relTime, type Post } from '../types'
+import { isMine, POST_CATS, profileOf, relTime, userIdOf, type Post } from '../types'
 
 function useProfileData(ctx: Ctx, name: string) {
   const { board } = ctx
-  const profile = profileOf(board, name)
+  const uid = userIdOf(ctx, name)
+  const profile = profileOf(board, name, uid)
   const self = name === ctx.me
   const showPosts = self || !profile || profile.privacy?.showPosts !== false
   const posts = useMemo(
@@ -24,12 +25,12 @@ function useProfileData(ctx: Ctx, name: string) {
       comments,
     }
   }, [board, name, posts.length])
-  return { profile, self, showPosts, posts, stats }
+  return { profile, self, showPosts, posts, stats, uid }
 }
 
 function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
-  const { profile, self, stats } = useProfileData(ctx, name)
-  const online = ctx.members.some((m) => m.name === name)
+  const { profile, self, stats, uid } = useProfileData(ctx, name)
+  const online = ctx.members.some((m) => (uid ? m.id === uid : m.name === name))
   return (
     <div className="profile-head">
       <div className="profile-ava-wrap">

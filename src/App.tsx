@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useWorkspace } from './useWorkspace'
 import type { Ctx } from './ui'
 import { Avatar } from './ui'
+import { profileOf } from './types'
 import { InstallButton } from './InstallButton'
 import { Home } from './sections/Home'
 import { Homework } from './sections/Homework'
@@ -126,7 +127,7 @@ export default function App() {
         </nav>
         <div className="side-foot">
           <button type="button" className="me-btn" onClick={() => go('profile')}>
-            <Avatar name={name || '?'} size={28} src={board?.profiles?.[name.toLowerCase()]?.avatar} />
+            <Avatar name={name || '?'} size={28} src={board ? profileOf(board, name, userId)?.avatar : undefined} />
             <span>
               <small>YOU · PROFILE</small>
               {name || 'SET NAME'}
@@ -151,7 +152,7 @@ export default function App() {
             </button>
             <div className="online-stack" title="Online now">
               {members.slice(0, 5).map((m) => (
-                <Avatar key={m.id} name={m.name} size={28} src={board?.profiles?.[m.name.toLowerCase()]?.avatar} />
+                <Avatar key={m.id} name={m.name} size={28} src={board ? profileOf(board, m.name, m.id)?.avatar : undefined} />
               ))}
               {members.length > 5 ? <span className="av more">+{members.length - 5}</span> : null}
             </div>
