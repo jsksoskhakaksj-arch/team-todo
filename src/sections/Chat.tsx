@@ -4,6 +4,15 @@ import { Avatar, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { fmtSize, fullTime, isMine, profileOf, relTime, type Attachment, type ChatMessage } from '../types'
 
+const MAX_VOICE_SEC = 120
+const VOICE_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+
+function voiceExt(type: string) {
+  if (type.includes('mp4')) return 'm4a'
+  if (type.includes('ogg')) return 'ogg'
+  return 'webm'
+}
+
 export function Chat({ ctx }: { ctx: Ctx }) {
   const { board, members, me, act, upload, openProfile } = ctx
   const [peer, setPeer] = useState<string>('') // '' = team chat, name = direct chat
@@ -11,10 +20,20 @@ export function Chat({ ctx }: { ctx: Ctx }) {
   const [image, setImage] = useState('')
   const [gifUrl, setGifUrl] = useState('')
   const [files, setFiles] = useState<Attachment[]>([])
+  const [audio, setAudio] = useState<Attachment | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [q, setQ] = useState('')
+  const [recording, setRecording] = useState(false)
+  const [recSec, setRecSec] = useState(0)
   const endRef = useRef<HTMLDivElement | null>(null)
+  const recRef = useRef<MediaRecorder | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const chunksRef = useRef<Blob[]>([])
+  const timerRef = useRef<number | undefined>(undefined)
+  const startedRef = useRef(0)
+  const discardRef = useRef(false)
+  const unmountedRef = useRef(false)
 
   const people = useMemo(() => {
     const names = new Set<string>()
@@ -44,6 +63,22 @@ export function Chat({ ctx }: { ctx: Ctx }) {
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
   }, [messages.length, peer])
+
+  // Stop the microphone and timers when the chat unmounts.
+  useEffect(() => {
+    return () => {
+      unmountedRef.current = true
+      discardRef.current = true
+      const rec = recRef.current
+      try {
+        if (rec && rec.state !== 'inactive') rec.stop()
+      } catch {}
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
+      if (timerRef.current) window.clearInterval(timerRef.current)
+      timerRef.current = undefined
+    }
+  }, [])
 
   const pickImage = async (file?: File) => {
     if (!file) return
@@ -91,17 +126,112 @@ export function Chat({ ctx }: { ctx: Ctx }) {
     }
   }
 
+  const stopMic = () => {
+    streamRef.current?.getTracks().forEach((t) => t.stop())
+    streamRef.current = null
+    if (timerRef.current) window.clearInterval(timerRef.current)
+    timerRef.current = undefined
+  }
+
+  const stopRecording = () => {
+    const rec = recRef.current
+    try {
+      if (rec && rec.state !== 'inactive') rec.stop()
+    } catch {}
+  }
+
+  const cancelRecording = () => {
+    discardRef.current = true
+    chunksRef.current = []
+    stopRecording()
+  }
+
+  const startRecording = async () => {
+    if (recording || busy) return
+    setErr('')
+    if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setErr('Voice recording is not supported in this browser.')
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      streamRef.current = stream
+      const mimeType = VOICE_TYPES.find((t) => {
+        try {
+          return MediaRecorder.isTypeSupported(t)
+        } catch {
+          return false
+        }
+      })
+      const rec = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream)
+      recRef.current = rec
+      chunksRef.current = []
+      discardRef.current = false
+      rec.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0 && !discardRef.current) chunksRef.current.push(ev.data)
+      }
+      rec.onstop = async () => {
+        stopMic()
+        if (unmountedRef.current) return
+        setRecording(false)
+        const discard = discardRef.current
+        discardRef.current = false
+        const chunks = chunksRef.current
+        chunksRef.current = []
+        if (discard) return
+        const type = String(rec.mimeType || mimeType || 'audio/webm').split(';')[0] || 'audio/webm'
+        const blob = new Blob(chunks, { type })
+        if (blob.size < 300) {
+          setErr('Recording was too short. Try again.')
+          return
+        }
+        if (blob.size > 9 * 1024 * 1024) {
+          setErr('Voice message is too large. Record a shorter one.')
+          return
+        }
+        setBusy(true)
+        try {
+          const file = new File([blob], `voice-${Date.now()}.${voiceExt(type)}`, { type })
+          const r = await upload(file)
+          if (!unmountedRef.current) {
+            setAudio({ url: r.url, name: r.name, size: r.size, type: r.type })
+          }
+        } catch {
+          setErr('Upload failed. Try again.')
+        } finally {
+          if (!unmountedRef.current) setBusy(false)
+        }
+      }
+      rec.start()
+      startedRef.current = Date.now()
+      setRecSec(0)
+      setRecording(true)
+      timerRef.current = window.setInterval(() => {
+        const s = Math.floor((Date.now() - startedRef.current) / 1000)
+        setRecSec(s)
+        if (s >= MAX_VOICE_SEC) stopRecording()
+      }, 500)
+    } catch {
+      stopMic()
+      setRecording(false)
+      setErr('Cannot use the microphone. Allow microphone access and try again.')
+    }
+  }
+
   const send = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!text.trim() && !image && files.length === 0) return
-    act('chat.send', { to: peer, text, image, files })
+    if (recording) return
+    if (!text.trim() && !image && files.length === 0 && !audio) return
+    act('chat.send', { to: peer, text, image, files, audio })
     setText('')
     setImage('')
     setFiles([])
+    setAudio(null)
     setErr('')
   }
 
   const peerProfile = peer ? profileOf(board, peer) : null
+  const hasContent = !!text.trim() || !!image || files.length > 0 || !!audio
 
   return (
     <div>
@@ -190,7 +320,41 @@ export function Chat({ ctx }: { ctx: Ctx }) {
                 ))}
               </ul>
             ) : null}
+            {audio ? (
+              <div className="voice-preview">
+                <audio controls src={audio.url} />
+                <small className="muted">{fmtSize(audio.size)}</small>
+                <button type="button" className="btn small" onClick={() => setAudio(null)}>
+                  REMOVE VOICE
+                </button>
+              </div>
+            ) : null}
+            {recording ? (
+              <div className="rec-bar">
+                <span className="rec-dot" />
+                <span>
+                  กำลังอัดเสียง… {String(Math.floor(recSec / 60)).padStart(2, '0')}:{String(recSec % 60).padStart(2, '0')}
+                </span>
+                <span className="spacer" />
+                <button type="button" className="btn small" onClick={cancelRecording}>
+                  CANCEL
+                </button>
+                <button type="button" className="btn small primary" onClick={stopRecording}>
+                  ⏹ STOP
+                </button>
+              </div>
+            ) : null}
             <div className="chat-input-row">
+              <button
+                type="button"
+                className={`btn file-btn rec-btn ${recording ? 'on' : ''}`}
+                title={recording ? 'Stop recording' : 'Record voice message'}
+                aria-label={recording ? 'Stop recording' : 'Record voice message'}
+                onClick={recording ? stopRecording : startRecording}
+                disabled={busy}
+              >
+                {recording ? '⏹' : '🎤'}
+              </button>
               <label className="btn file-btn" title="Send photo or GIF">
                 🖼
                 <input
@@ -224,7 +388,7 @@ export function Chat({ ctx }: { ctx: Ctx }) {
                 maxLength={800}
                 aria-label="Chat message"
               />
-              <button type="submit" className="btn primary" disabled={busy || (!text.trim() && !image && files.length === 0)}>
+              <button type="submit" className="btn primary" disabled={busy || recording || !hasContent}>
                 SEND
               </button>
             </div>
@@ -289,6 +453,14 @@ function Bubble({
         {m.to && mine ? <small className="muted">ถึง {m.to}</small> : null}
         {m.text ? <p>{m.text}</p> : null}
         {m.image ? <ZoomImage src={m.image} className="post-img chat-img" alt="Chat image" /> : null}
+        {m.audio ? (
+          <div className="voice-msg">
+            <audio controls preload="metadata" src={m.audio.url} />
+            <a className="voice-dl" href={m.audio.url} download={m.audio.name} title="Download voice message" aria-label="Download voice message">
+              ⬇
+            </a>
+          </div>
+        ) : null}
         {m.files && m.files.length > 0 ? (
           <ul className="attach-list">
             {m.files.map((f) => (
