@@ -11,17 +11,25 @@ import { Calendar } from './sections/Calendar'
 import { Members } from './sections/Members'
 import { Files } from './sections/Files'
 import { Archive } from './sections/Archive'
+import { Chat } from './sections/Chat'
+import { ProfileModal, ProfilePage } from './sections/Profile'
 
 const NAV = [
   { id: 'home', label: 'Home', icon: '🏠' },
   { id: 'homework', label: 'Homework', icon: '📌' },
   { id: 'announcements', label: 'Announcements', icon: '📢' },
   { id: 'community', label: 'Community', icon: '💬' },
+  { id: 'chat', label: 'Chat', icon: '💭' },
   { id: 'calendar', label: 'Calendar', icon: '📅' },
+  { id: 'profile', label: 'Profile', icon: '👤' },
   { id: 'members', label: 'Members', icon: '👥' },
   { id: 'files', label: 'Files', icon: '📁' },
   { id: 'archive', label: 'Archive', icon: '🗄️' },
 ] as const
+
+const PRIMARY = NAV.slice(0, 5)
+const MORE = NAV.slice(5)
+const MORE_IDS: string[] = MORE.map((n) => n.id)
 
 type PageId = (typeof NAV)[number]['id']
 
@@ -36,7 +44,8 @@ export default function App() {
   const [nameDraft, setNameDraft] = useState('')
   const [page, setPage] = useState<PageId>(pageFromHash)
   const [moreOpen, setMoreOpen] = useState(false)
-  const { boardId, board, members, status, act, upload, toast } = useWorkspace(name)
+  const [profileName, setProfileName] = useState<string | null>(null)
+  const { boardId, board, members, status, act, upload, toast, userId } = useWorkspace(name)
 
   useEffect(() => {
     if (!new URLSearchParams(location.search).get('b')) {
@@ -76,7 +85,21 @@ export default function App() {
     }
   }
 
-  const ctx: Ctx | null = board ? { board, members, me: name, act, upload } : null
+  const ctx: Ctx | null = board
+    ? {
+        board,
+        members,
+        me: name,
+        userId,
+        act,
+        upload,
+        openProfile: (who: string) => setProfileName(who),
+        openNameGate: () => {
+          setNameDraft(name)
+          setAskName(true)
+        },
+      }
+    : null
 
   return (
     <div className="app">
@@ -102,10 +125,10 @@ export default function App() {
           ))}
         </nav>
         <div className="side-foot">
-          <button type="button" className="me-btn" onClick={() => { setNameDraft(name); setAskName(true) }}>
-            <Avatar name={name || '?'} size={28} />
+          <button type="button" className="me-btn" onClick={() => go('profile')}>
+            <Avatar name={name || '?'} size={28} src={board?.profiles?.[name.toLowerCase()]?.avatar} />
             <span>
-              <small>YOU</small>
+              <small>YOU · PROFILE</small>
               {name || 'SET NAME'}
             </span>
           </button>
@@ -149,6 +172,10 @@ export default function App() {
             <Announcements ctx={ctx} />
           ) : page === 'community' ? (
             <Community ctx={ctx} />
+          ) : page === 'chat' ? (
+            <Chat ctx={ctx} />
+          ) : page === 'profile' ? (
+            <ProfilePage ctx={ctx} />
           ) : page === 'calendar' ? (
             <Calendar ctx={ctx} />
           ) : page === 'members' ? (
@@ -162,7 +189,7 @@ export default function App() {
       </div>
 
       <nav className="bottom-nav" aria-label="Main">
-        {NAV.slice(0, 5).map((n) => (
+        {PRIMARY.map((n) => (
           <button
             key={n.id}
             type="button"
@@ -175,7 +202,7 @@ export default function App() {
         ))}
         <button
           type="button"
-          className={`bn-item ${['members', 'files', 'archive'].includes(page) || moreOpen ? 'on' : ''}`}
+          className={`bn-item ${MORE_IDS.includes(page) || moreOpen ? 'on' : ''}`}
           onClick={() => setMoreOpen((v) => !v)}
         >
           <span>☰</span>
@@ -185,7 +212,7 @@ export default function App() {
 
       {moreOpen ? (
         <div className="more-sheet" role="menu">
-          {NAV.filter((n) => ['members', 'files', 'archive'].includes(n.id)).map((n) => (
+          {MORE.map((n) => (
             <button key={n.id} type="button" className={`nav-item ${page === n.id ? 'on' : ''}`} onClick={() => go(n.id)}>
               <span className="nav-ico">{n.icon}</span>
               {n.label}
@@ -193,6 +220,8 @@ export default function App() {
           ))}
         </div>
       ) : null}
+
+      {profileName && ctx ? <ProfileModal ctx={ctx} name={profileName} onClose={() => setProfileName(null)} /> : null}
 
       {toast ? <div className="toast">{toast}</div> : null}
 
