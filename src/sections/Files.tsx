@@ -26,8 +26,8 @@ export function Files({ ctx }: { ctx: Ctx }) {
     const target = (newFolder.trim() || folder).toUpperCase().slice(0, 40)
     try {
       for (const file of Array.from(files).slice(0, 5)) {
-        if (file.size > 2.5 * 1024 * 1024) {
-          setErr(`“${file.name}” is too large (max 2.5 MB).`)
+        if (file.size > 8 * 1024 * 1024) {
+          setErr(`“${file.name}” is too large (max 8 MB).`)
           continue
         }
         const r = await upload(file)
@@ -79,15 +79,16 @@ export function Files({ ctx }: { ctx: Ctx }) {
             <input
               type="file"
               multiple
+              className="sr-file"
               disabled={busy}
               onChange={(e) => {
-                addFiles(e.target.files)
+                const list = e.target.files
+                addFiles(list)
                 e.target.value = ''
               }}
-              hidden
             />
           </label>
-          <small className="muted">Up to 5 files at a time, max 2.5 MB each. Uploaded as {me}.</small>
+          <small className="muted">Up to 5 files at a time, max 8 MB each. Photos are resized automatically. Uploaded as {me}.</small>
           {err ? <small className="err">{err}</small> : null}
         </div>
       </section>

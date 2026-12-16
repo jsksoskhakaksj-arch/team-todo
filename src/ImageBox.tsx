@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 /** Show an image that fits the card. Click to open it large. GIFs keep moving. */
 export function ZoomImage({
@@ -33,29 +34,40 @@ export function ZoomImage({
         <img className={className} src={src} alt={alt} loading="lazy" />
         <span className="img-hint">🔍</span>
       </button>
-      {open ? (
-        <div
-          className="lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Image preview"
-          onClick={() => setOpen(false)}
-        >
-          <button type="button" className="lightbox-close" aria-label="Close image" onClick={() => setOpen(false)}>
-            ✕
-          </button>
-          <img src={src} alt={alt} onClick={(e) => e.stopPropagation()} />
-          <a
-            className="lightbox-open"
-            href={src}
-            target="_blank"
-            rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
-          >
-            Open in new tab ↗
-          </a>
-        </div>
-      ) : null}
+      {open
+        ? createPortal(
+            <div
+              className="lightbox"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Image preview"
+              onClick={() => setOpen(false)}
+            >
+              <button
+                type="button"
+                className="lightbox-close"
+                aria-label="Close image"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setOpen(false)
+                }}
+              >
+                ✕
+              </button>
+              <img src={src} alt={alt} onClick={(e) => e.stopPropagation()} />
+              <a
+                className="lightbox-open"
+                href={src}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+              >
+                Open in new tab ↗
+              </a>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   )
 }

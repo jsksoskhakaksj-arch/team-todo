@@ -171,7 +171,7 @@ export function Calendar({ ctx }: { ctx: Ctx }) {
                     >
                       <span className="cal-num">{d.getDate()}</span>
                       {list.slice(0, 2).map((it) => (
-                        <span key={it.key} className={`cal-dot ${it.kind}`} title={it.title}>
+                        <span key={it.key} className={`cal-dot ${it.kind}`} title={`${it.title} · ${it.author}`}>
                           {it.icon} {it.title}
                         </span>
                       ))}
@@ -233,7 +233,7 @@ export function Calendar({ ctx }: { ctx: Ctx }) {
                   </strong>
                   <small>
                     {it.kind}
-                    {it.time ? ` · ${it.time}` : ''} · by {it.author}
+                    {it.time ? ` · ${it.time}` : ''} · 👤 {it.author}
                   </small>
                   <p>{it.detail}</p>
                 </div>
@@ -278,7 +278,10 @@ export function Calendar({ ctx }: { ctx: Ctx }) {
                 {board.events.map((e) => (
                   <li key={e.id}>
                     <span className="pill active">{e.date.slice(5)}</span>
-                    <span className="mini-title">{e.title}</span>
+                    <span className="mini-title">
+                      {e.title}
+                      <small className="ev-author">👤 {e.author}</small>
+                    </span>
                     <button type="button" className="icon-btn danger" onClick={() => act('event.delete', { id: e.id })} aria-label="Delete event">
                       🗑
                     </button>
@@ -298,6 +301,7 @@ function ItemChip({ it, onClick }: { it: CalItem; onClick: () => void }) {
     <button type="button" className={`cal-chip ${it.kind}`} onClick={onClick}>
       <span>
         {it.icon} {it.title}
+        <small className="chip-author"> · 👤 {it.author}</small>
       </span>
       {it.time ? <small>{it.time}</small> : null}
     </button>

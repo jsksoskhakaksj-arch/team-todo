@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ConnStatus, Member, Workspace } from './types'
+import { shrinkImage } from './compress'
 
 function boardIdFromUrl() {
   const p = new URLSearchParams(location.search).get('b')
@@ -94,13 +95,16 @@ export function useWorkspace(name: string) {
   }, [])
 
   const upload = useCallback(
-    async (file: File) => {
+    async (input: File, maxSide = 1600) => {
+      // Shrink phone photos first so mobile uploads stay small and fast.
+      const file = await shrinkImage(input, maxSide)
+      const type = file.type || 'application/octet-stream'
       const res = await fetch(`/api/upload?b=${boardId}`, {
         method: 'POST',
         headers: {
-          'content-type': file.type || 'application/octet-stream',
-          'x-name': encodeURIComponent(file.name),
-          'x-type': file.type || 'application/octet-stream',
+          'content-type': type,
+          'x-name': encodeURIComponent(file.name || 'file'),
+          'x-type': encodeURIComponent(type),
         },
         body: file,
       })

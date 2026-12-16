@@ -15,7 +15,7 @@ export interface Ctx {
   me: string
   userId: string
   act: (kind: string, data?: Record<string, unknown>) => void
-  upload: (f: File) => Promise<{ url: string; name: string; size: number; type: string }>
+  upload: (f: File, maxSide?: number) => Promise<{ url: string; name: string; size: number; type: string }>
   openProfile: (name: string) => void
   openNameGate: () => void
 }
