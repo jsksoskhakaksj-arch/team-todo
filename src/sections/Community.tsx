@@ -4,7 +4,7 @@ import { Avatar, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { fmtSize, fullTime, isMine, POST_CATS, profileOf, relTime, type Attachment, type Post, type PostCat } from '../types'
 
-const MAX_FILE = 8 * 1024 * 1024
+const MAX_FILE = 25 * 1024 * 1024
 const avOf = (ctx: Ctx, name: string, userId?: string) => profileOf(ctx.board, name, userId)?.avatar
 
 export function Community({ ctx }: { ctx: Ctx }) {
@@ -21,7 +21,7 @@ export function Community({ ctx }: { ctx: Ctx }) {
 
   const pickImage = async (file?: File) => {
     if (!file) return
-    if (file.size > 30 * 1024 * 1024) return setErr('Image is too large.')
+    if (file.size > 25 * 1024 * 1024) return setErr('Image is too large (max 25 MB).')
     setBusy(true)
     setErr('')
     try {
@@ -50,7 +50,7 @@ export function Community({ ctx }: { ctx: Ctx }) {
       const next = [...files]
       for (const file of Array.from(list).slice(0, 4)) {
         if (file.size > MAX_FILE) {
-          setErr(`“${file.name}” is too large (max 8 MB).`)
+          setErr(`“${file.name}” is too large (max 25 MB).`)
           continue
         }
         if (next.length >= 4) break
