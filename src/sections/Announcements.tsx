@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Empty, SectionHead } from '../ui'
-import { fullTime, PRIORITY_LABEL, REACTIONS, relTime, type AnnPriority, type Announcement } from '../types'
+import { ZoomImage } from '../ImageBox'
+import { fullTime, isMine, PRIORITY_LABEL, REACTIONS, relTime, type AnnPriority, type Announcement } from '../types'
 
 export function Announcements({ ctx }: { ctx: Ctx }) {
   const { board, act, me, upload } = ctx
@@ -94,7 +95,8 @@ export function Announcements({ ctx }: { ctx: Ctx }) {
 }
 
 function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
-  const { act } = ctx
+  const { act, openProfile } = ctx
+  const mine = isMine(a, me, ctx.userId)
   const [comment, setComment] = useState('')
   const [editing, setEditing] = useState(false)
   const [t, setT] = useState(a.title)
@@ -103,10 +105,14 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
   return (
     <article className={`card ann-card prio-${a.priority} ${a.pinned ? 'pinned' : ''}`}>
       <div className="ann-head">
-        <Avatar name={a.author} size={32} />
+        <button type="button" className="avatar-btn" onClick={() => openProfile(a.author)} title={`View ${a.author}'s profile`}>
+          <Avatar name={a.author} size={32} />
+        </button>
         <div className="grow">
           <div className="row-inline">
-            <strong>{a.author}</strong>
+            <button type="button" className="name-btn" onClick={() => openProfile(a.author)}>
+              <strong>{a.author}</strong>
+            </button>
             <small>{relTime(a.createdAt)}</small>
             {a.pinned ? <span className="tag pin">📌 PINNED</span> : null}
             <span className={`prio-tag ${a.priority}`}>{PRIORITY_LABEL[a.priority]}</span>
@@ -142,17 +148,17 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
         </form>
       ) : null}
 
-      {a.image ? <img className="ann-img" src={a.image} alt="" loading="lazy" /> : null}
+      {a.image ? <ZoomImage src={a.image} className="ann-img" alt="Announcement image" /> : null}
 
       <div className="react-row">
         {REACTIONS.map((emoji) => {
           const who = a.reactions?.[emoji] || []
-          const mine = who.includes(me)
+          const mineReact = who.includes(me)
           return (
             <button
               key={emoji}
               type="button"
-              className={`react ${mine ? 'on' : ''}`}
+              className={`react ${mineReact ? 'on' : ''}`}
               onClick={() => act('ann.react', { id: a.id, emoji })}
               title={who.join(', ') || 'React'}
             >
@@ -161,25 +167,31 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
           )
         })}
         <span className="spacer" />
-        <button type="button" className="icon-btn" onClick={() => act('ann.update', { id: a.id, pinned: !a.pinned })} title={a.pinned ? 'Unpin' : 'Pin to top'}>
-          📌
-        </button>
-        <button type="button" className="icon-btn" onClick={() => setEditing((v) => !v)} title="Edit">
-          ✎
-        </button>
-        <button type="button" className="icon-btn" onClick={() => act('ann.archive', { id: a.id })} title="Archive">
-          🗄
-        </button>
-        <button
-          type="button"
-          className="icon-btn danger"
-          title="Delete"
-          onClick={() => {
-            if (window.confirm('Delete this announcement permanently?')) act('ann.delete', { id: a.id })
-          }}
-        >
-          🗑
-        </button>
+        {mine ? (
+          <>
+            <button type="button" className="icon-btn" onClick={() => act('ann.update', { id: a.id, pinned: !a.pinned })} title={a.pinned ? 'Unpin' : 'Pin to top'}>
+              📌
+            </button>
+            <button type="button" className="icon-btn" onClick={() => setEditing((v) => !v)} title="Edit">
+              ✎
+            </button>
+            <button type="button" className="icon-btn" onClick={() => act('ann.archive', { id: a.id })} title="Archive">
+              🗄
+            </button>
+            <button
+              type="button"
+              className="icon-btn danger"
+              title="Delete"
+              onClick={() => {
+                if (window.confirm('Delete this announcement permanently?')) act('ann.delete', { id: a.id })
+              }}
+            >
+              🗑
+            </button>
+          </>
+        ) : (
+          <small className="muted owner-note">🔒 แก้ได้เฉพาะเจ้าของ</small>
+        )}
       </div>
 
       <div className="comments">
