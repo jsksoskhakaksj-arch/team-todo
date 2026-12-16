@@ -106,12 +106,14 @@ function ProfileEditor({ ctx, name }: { ctx: Ctx; name: string }) {
 
   const pickAvatar = async (file?: File) => {
     if (!file) return
-    if (file.size > 2.5 * 1024 * 1024) return setMsg('รูปใหญ่เกิน 2.5 MB')
     setBusy(true)
     setMsg('')
     try {
-      const r = await upload(file)
+      // Shrink to a small square-friendly size, then save it right away.
+      const r = await upload(file, 512)
       setAvatar(r.url)
+      act('profile.update', { avatar: r.url })
+      setMsg('เปลี่ยนรูปโปรไฟล์แล้ว')
     } catch {
       setMsg('อัปโหลดไม่สำเร็จ ลองใหม่')
     } finally {
@@ -135,12 +137,13 @@ function ProfileEditor({ ctx, name }: { ctx: Ctx; name: string }) {
           <input
             type="file"
             accept="image/*"
+            className="sr-file"
             disabled={busy}
             onChange={(e) => {
-              pickAvatar(e.target.files?.[0])
+              const f = e.target.files?.[0]
+              pickAvatar(f)
               e.target.value = ''
             }}
-            hidden
           />
         </label>
         {avatar ? (

@@ -151,7 +151,7 @@ export default function App() {
             </button>
             <div className="online-stack" title="Online now">
               {members.slice(0, 5).map((m) => (
-                <Avatar key={m.id} name={m.name} size={28} />
+                <Avatar key={m.id} name={m.name} size={28} src={board?.profiles?.[m.name.toLowerCase()]?.avatar} />
               ))}
               {members.length > 5 ? <span className="av more">+{members.length - 5}</span> : null}
             </div>
