@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Empty, SectionHead } from '../ui'
-import { formatDue, hwStatus, relTime, todayStr, type Homework as Hw } from '../types'
+import { formatDue, hwStatus, isMine, relTime, todayStr, type Homework as Hw } from '../types'
 
 const NOTE_COLORS = ['#fff4b8', '#ffd9e2', '#c9f2e0', '#cfe3ff', '#ffe2bd', '#e6d6ff']
 const noteColor = (s: string) => {
@@ -132,6 +132,7 @@ export function Homework({ ctx }: { ctx: Ctx }) {
                 key={h.id}
                 hw={h}
                 index={i}
+                mine={isMine(h, me, ctx.userId)}
                 onEdit={() => setEditing(h)}
                 onDone={() => act('hw.update', { id: h.id, done: !h.done })}
                 onArchive={() => act('hw.archive', { id: h.id })}
@@ -161,6 +162,7 @@ export function Homework({ ctx }: { ctx: Ctx }) {
 function NoteCard({
   hw,
   index,
+  mine,
   onEdit,
   onDone,
   onArchive,
@@ -168,6 +170,7 @@ function NoteCard({
 }: {
   hw: Hw
   index: number
+  mine: boolean
   onEdit: () => void
   onDone: () => void
   onArchive: () => void
@@ -221,15 +224,19 @@ function NoteCard({
         <button type="button" className="chip-btn" onClick={onDone} disabled={burning}>
           {hw.done ? '↺ REOPEN' : '✓ DONE'}
         </button>
-        <button type="button" className="chip-btn" onClick={onEdit} disabled={burning}>
-          ✎ EDIT
-        </button>
-        <button type="button" className="chip-btn" onClick={onArchive} disabled={burning} title="Move to archive">
-          🗄
-        </button>
-        <button type="button" className="chip-btn danger" onClick={onDelete} disabled={burning} title="Delete">
-          🗑
-        </button>
+        {mine ? (
+          <>
+            <button type="button" className="chip-btn" onClick={onEdit} disabled={burning}>
+              ✎ EDIT
+            </button>
+            <button type="button" className="chip-btn" onClick={onArchive} disabled={burning} title="Move to archive">
+              🗄
+            </button>
+            <button type="button" className="chip-btn danger" onClick={onDelete} disabled={burning} title="Delete">
+              🗑
+            </button>
+          </>
+        ) : null}
       </div>
 
       {burning ? (
