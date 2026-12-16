@@ -15,7 +15,7 @@ export function Announcements({ ctx }: { ctx: Ctx }) {
 
   const pickImage = async (file?: File) => {
     if (!file) return
-    if (file.size > 2.5 * 1024 * 1024) return setErr('Image is too large (max 2.5 MB).')
+    if (file.size > 30 * 1024 * 1024) return setErr('Image is too large.')
     setBusy(true)
     setErr('')
     try {
@@ -70,7 +70,16 @@ export function Announcements({ ctx }: { ctx: Ctx }) {
         <div className="form-foot">
           <label className="btn file-btn">
             {image ? '🖼 CHANGE IMAGE' : '🖼 ADD IMAGE'}
-            <input type="file" accept="image/*" onChange={(e) => pickImage(e.target.files?.[0])} hidden />
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-file"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                pickImage(f)
+                e.target.value = ''
+              }}
+            />
           </label>
           {image ? <img className="thumb" src={image} alt="Announcement attachment" /> : null}
           {busy ? <small className="muted">Uploading…</small> : null}
@@ -106,7 +115,7 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
     <article className={`card ann-card prio-${a.priority} ${a.pinned ? 'pinned' : ''}`}>
       <div className="ann-head">
         <button type="button" className="avatar-btn" onClick={() => openProfile(a.author)} title={`View ${a.author}'s profile`}>
-          <Avatar name={a.author} size={32} />
+          <Avatar name={a.author} size={32} src={ctx.board.profiles?.[a.author.toLowerCase()]?.avatar} />
         </button>
         <div className="grow">
           <div className="row-inline">
@@ -199,7 +208,7 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
           <ul>
             {a.comments.map((c) => (
               <li key={c.id}>
-                <Avatar name={c.author} size={22} />
+                <Avatar name={c.author} size={22} src={ctx.board.profiles?.[c.author.toLowerCase()]?.avatar} />
                 <div>
                   <strong>{c.author}</strong>
                   <small>{relTime(c.createdAt)}</small>
@@ -218,7 +227,7 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
             setComment('')
           }}
         >
-          <Avatar name={me} size={22} />
+          <Avatar name={me} size={22} src={ctx.board.profiles?.[me.toLowerCase()]?.avatar} />
           <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment…" maxLength={600} />
           <button type="submit" className="btn primary small" disabled={!comment.trim()}>
             SEND
