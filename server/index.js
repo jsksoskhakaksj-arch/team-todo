@@ -589,7 +589,7 @@ app.get('/api/health', (_req, res) =>
   res.json({ ok: true, storage: pool ? 'postgres' : 'file', boards: Object.keys(boards).length }),
 )
 
-app.post('/api/upload', express.raw({ type: '*/*', limit: '10mb' }), async (req, res) => {
+app.post('/api/upload', express.raw({ type: '*/*', limit: '25mb' }), async (req, res) => {
   const boardId = str(req.query.b, 40).replace(/[^a-zA-Z0-9_-]/g, '') || 'team'
   const buf = Buffer.isBuffer(req.body) ? req.body : null
   if (!buf || !buf.length) return res.status(400).json({ error: 'empty file' })

@@ -15,7 +15,7 @@ export function Announcements({ ctx }: { ctx: Ctx }) {
 
   const pickImage = async (file?: File) => {
     if (!file) return
-    if (file.size > 30 * 1024 * 1024) return setErr('Image is too large.')
+    if (file.size > 25 * 1024 * 1024) return setErr('Image is too large (max 25 MB).')
     setBusy(true)
     setErr('')
     try {
