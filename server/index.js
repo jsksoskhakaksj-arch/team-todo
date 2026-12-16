@@ -408,7 +408,7 @@ function applyOp(board, user, kind, d) {
       const text = str(d.text, 600)
       if (!a || !text) return false
       a.comments = a.comments || []
-      a.comments.push({ id: uid(), author: me, text, createdAt: Date.now() })
+      a.comments.push({ id: uid(), author: me, authorId: meId, text, createdAt: Date.now() })
       return true
     }
 
@@ -453,7 +453,7 @@ function applyOp(board, user, kind, d) {
       const text = str(d.text, 600)
       if (!p || !text) return false
       p.comments = p.comments || []
-      p.comments.push({ id: uid(), author: me, text, parent: str(d.parent, 12), createdAt: Date.now() })
+      p.comments.push({ id: uid(), author: me, authorId: meId, text, parent: str(d.parent, 12), createdAt: Date.now() })
       return true
     }
     case 'post.delete': {
@@ -524,12 +524,14 @@ function applyOp(board, user, kind, d) {
     }
 
     case 'profile.update': {
-      // A user can only change their own profile.
-      const key = me.toLowerCase()
-      const prev = board.profiles[key] || {}
+      // A user can only change their own profile. Each account has its own
+      // record, keyed by user id, so two people with the same name stay apart.
+      const key = meId || me.toLowerCase()
+      const prev = board.profiles[key] || board.profiles[me.toLowerCase()] || {}
       const avatar = 'avatar' in d ? mediaUrl(d.avatar) : prev.avatar || ''
       board.profiles[key] = {
         name: me,
+        userId: meId,
         bio: 'bio' in d ? str(d.bio, 300) : prev.bio || '',
         avatar,
         color: 'color' in d ? pick(d.color, PALETTE, prev.color || colorFor(me)) : prev.color || colorFor(me),
@@ -712,6 +714,14 @@ wss.on('connection', (ws) => {
       ws.user = { id: str(msg.userId, 40) || uid(), name, color: colorFor(name), joinedAt: Date.now() }
       roomOf(id).set(ws, ws.user)
       const board = await ensureBoard(id)
+      // Old profiles were stored under the lower-case name. Copy that record
+      // into this user's own slot once, so same-name accounts do not share it.
+      const legacyKey = name.toLowerCase()
+      const legacy = board.profiles && board.profiles[legacyKey]
+      if (ws.user.id && legacy && !legacy.userId && !board.profiles[ws.user.id]) {
+        board.profiles[ws.user.id] = { ...legacy, name, userId: ws.user.id }
+        persist(id)
+      }
       send(ws, { t: 'state', board })
       broadcast(id, presencePayload(id))
       return
