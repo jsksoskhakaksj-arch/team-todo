@@ -47,7 +47,7 @@ export function Chat({ ctx }: { ctx: Ctx }) {
 
   const pickImage = async (file?: File) => {
     if (!file) return
-    if (file.size > 2.5 * 1024 * 1024) return setErr('Image is too large (max 2.5 MB).')
+    if (file.size > 30 * 1024 * 1024) return setErr('Image is too large.')
     setBusy(true)
     setErr('')
     try {
@@ -75,8 +75,8 @@ export function Chat({ ctx }: { ctx: Ctx }) {
     try {
       const next = [...files]
       for (const file of Array.from(list).slice(0, 3)) {
-        if (file.size > 2.5 * 1024 * 1024) {
-          setErr(`“${file.name}” is too large (max 2.5 MB).`)
+        if (file.size > 8 * 1024 * 1024) {
+          setErr(`“${file.name}” is too large (max 8 MB).`)
           continue
         }
         if (next.length >= 3) break
@@ -196,11 +196,12 @@ export function Chat({ ctx }: { ctx: Ctx }) {
                 <input
                   type="file"
                   accept="image/*,image/gif"
+                  className="sr-file"
                   onChange={(e) => {
-                    pickImage(e.target.files?.[0])
+                    const f = e.target.files?.[0]
+                    pickImage(f)
                     e.target.value = ''
                   }}
-                  hidden
                 />
               </label>
               <label className="btn file-btn" title="Send file">
@@ -208,11 +209,12 @@ export function Chat({ ctx }: { ctx: Ctx }) {
                 <input
                   type="file"
                   multiple
+                  className="sr-file"
                   onChange={(e) => {
-                    pickFiles(e.target.files)
+                    const list = e.target.files
+                    pickFiles(list)
                     e.target.value = ''
                   }}
-                  hidden
                 />
               </label>
               <input
