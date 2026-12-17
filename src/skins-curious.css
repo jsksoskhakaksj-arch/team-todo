@@ -1,0 +1,739 @@
+/* =========================================================
+   SKIN: Curious Editorial
+   Warm paper · tall condensed ink type · tiny orange accents
+   (matches the "Curious by Nature" poster reference)
+   Loaded after skins.css; scoped to html[data-skin='curious'].
+   ========================================================= */
+:root[data-skin='curious'] {
+  --bg: #efe9da;
+  --paper: #f4eee0;
+  --card: #f8f3e7;
+  --ink: #1b1917;
+  --ink-soft: #7a7266;
+  --line: #d8d0bd;
+  --coral: #d97a45;
+  --coral-deep: #b95f2f;
+  --yellow: #e9c79f;
+  --mint: #6f7d5a;
+  --sky: #55667a;
+  --violet: #8a5a3c;
+  --side: #f4eee0;
+  --side-soft: #7a7266;
+  --radius: 2px;
+  --shadow: none;
+  --edge: 1px solid #1b1917;
+  --hard: none;
+  color-scheme: light;
+}
+
+[data-skin='curious'] body {
+  font-family: 'Lora', Georgia, 'Times New Roman', serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+[data-skin='curious'] ::selection {
+  background: var(--yellow);
+  color: var(--ink);
+}
+[data-skin='curious'] .app {
+  background: var(--bg);
+}
+[data-skin='curious'] h1,
+[data-skin='curious'] h2 {
+  font-family: 'Anton', 'Archivo', Impact, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+/* ---- sidebar ---- */
+[data-skin='curious'] .sidebar {
+  background: var(--paper);
+  color: var(--ink);
+  border-right: var(--edge);
+}
+[data-skin='curious'] .brand-mark {
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 0;
+  transform: none;
+  font-size: 18px;
+}
+[data-skin='curious'] .brand strong {
+  font-family: 'Anton', 'Archivo', Impact, sans-serif;
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+[data-skin='curious'] .brand small {
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+[data-skin='curious'] .nav-item {
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  border-radius: 0;
+  padding: 10px 10px;
+}
+[data-skin='curious'] .nav-item:hover {
+  background: #e8e1cf;
+  color: var(--ink);
+}
+[data-skin='curious'] .nav-item.on {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
+}
+[data-skin='curious'] .nav-ico {
+  filter: grayscale(0.35);
+}
+[data-skin='curious'] .side-foot {
+  border-top: 1px solid var(--ink);
+}
+[data-skin='curious'] .skin-btn {
+  border: var(--edge);
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink);
+  opacity: 1;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+[data-skin='curious'] .skin-btn:hover {
+  background: var(--yellow);
+}
+[data-skin='curious'] .skin-btn small {
+  opacity: 1;
+  color: var(--ink-soft);
+  letter-spacing: 0.16em;
+}
+[data-skin='curious'] .skin-btn strong {
+  font-weight: 400;
+}
+[data-skin='curious'] .me-btn {
+  color: var(--ink);
+  border-radius: 0;
+}
+[data-skin='curious'] .me-btn:hover {
+  background: #e8e1cf;
+}
+[data-skin='curious'] .me-btn small {
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* ---- avatars ---- */
+[data-skin='curious'] .av-img {
+  border: 1px solid var(--ink);
+}
+[data-skin='curious'] .av.more {
+  background: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--ink);
+}
+
+/* ---- topbar ---- */
+[data-skin='curious'] .topbar {
+  background: var(--paper);
+  border-bottom: var(--edge);
+  backdrop-filter: none;
+}
+[data-skin='curious'] .top-title strong {
+  font-family: 'Anton', 'Archivo', Impact, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+[data-skin='curious'] .conn {
+  background: transparent;
+  border: var(--edge);
+  border-radius: 0;
+  color: var(--ink);
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+[data-skin='curious'] .share-btn,
+[data-skin='curious'] .install-btn {
+  background: var(--ink);
+  color: var(--paper);
+  border: var(--edge);
+  border-radius: 0;
+  box-shadow: none;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+[data-skin='curious'] .share-btn:hover,
+[data-skin='curious'] .install-btn:hover {
+  background: var(--coral-deep);
+}
+[data-skin='curious'] .online-stack .av {
+  border-color: var(--paper);
+}
+
+/* ---- buttons ---- */
+[data-skin='curious'] .btn {
+  background: transparent;
+  border: var(--edge);
+  border-radius: 0;
+  color: var(--ink);
+  box-shadow: none;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+[data-skin='curious'] .btn:hover {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
+}
+[data-skin='curious'] .btn:active {
+  transform: none;
+}
+[data-skin='curious'] .btn.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+[data-skin='curious'] .btn.primary:hover {
+  background: var(--coral-deep);
+  color: var(--paper);
+}
+[data-skin='curious'] .btn.danger {
+  background: transparent;
+  border-color: var(--ink);
+  color: #a3401f;
+}
+[data-skin='curious'] .btn.danger:hover {
+  background: #f0d2c1;
+  color: #6d2a12;
+}
+[data-skin='curious'] .link {
+  color: var(--coral-deep);
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+[data-skin='curious'] .icon-btn {
+  color: var(--ink-soft);
+  border-radius: 0;
+}
+[data-skin='curious'] .icon-btn:hover {
+  background: var(--yellow);
+  color: var(--ink);
+}
+[data-skin='curious'] .icon-btn.danger:hover {
+  background: #f0d2c1;
+  color: #a3401f;
+}
+
+/* ---- cards ---- */
+[data-skin='curious'] .card,
+[data-skin='curious'] .stat-card,
+[data-skin='curious'] .post-card,
+[data-skin='curious'] .ann-card,
+[data-skin='curious'] .member-card,
+[data-skin='curious'] .file-card,
+[data-skin='curious'] .cal-card,
+[data-skin='curious'] .archive-card,
+[data-skin='curious'] .profile-card,
+[data-skin='curious'] .form-card,
+[data-skin='curious'] .archive-card.burned {
+  background: var(--card);
+  border: var(--edge);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+[data-skin='curious'] .stat-card:hover {
+  transform: none;
+  box-shadow: none;
+  background: #fffdf7;
+}
+[data-skin='curious'] .stat-ico {
+  font-size: 18px;
+  filter: sepia(0.5) saturate(0.8);
+}
+[data-skin='curious'] .stat-card strong {
+  font-family: 'Anton', 'Archivo', Impact, sans-serif;
+  font-weight: 400;
+  font-size: 36px;
+  letter-spacing: 0.02em;
+}
+[data-skin='curious'] .stat-card small {
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+[data-skin='curious'] .sec-head h2 {
+  font-size: 24px;
+  letter-spacing: 0.02em;
+}
+[data-skin='curious'] .card-head h3 {
+  font-family: 'Anton', 'Archivo', Impact, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ---- forms ---- */
+[data-skin='curious'] input,
+[data-skin='curious'] textarea,
+[data-skin='curious'] select,
+[data-skin='curious'] .search,
+[data-skin='curious'] .notes-box {
+  background: #fbf7ec;
+  border: var(--edge);
+  border-radius: 0;
+  color: var(--ink);
+  box-shadow: none;
+}
+[data-skin='curious'] input::placeholder,
+[data-skin='curious'] textarea::placeholder {
+  color: #a29885;
+}
+[data-skin='curious'] input:focus,
+[data-skin='curious'] textarea:focus,
+[data-skin='curious'] select:focus,
+[data-skin='curious'] .search:focus,
+[data-skin='curious'] .notes-box:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--coral);
+  background: #fffdf7;
+}
+[data-skin='curious'] .form-grid label > span,
+[data-skin='curious'] .form-card > label > span,
+[data-skin='curious'] .modal-card label > span {
+  color: var(--ink-soft);
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ---- segmented controls, tabs, categories ---- */
+[data-skin='curious'] .seg {
+  background: var(--card);
+  border: var(--edge);
+  border-radius: 0;
+}
+[data-skin='curious'] .seg button {
+  color: var(--ink-soft);
+  border-radius: 0;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+[data-skin='curious'] .seg button.on {
+  background: var(--ink);
+  color: var(--paper);
+}
+[data-skin='curious'] .cat-btn,
+[data-skin='curious'] .folder-tabs button {
+  background: var(--card);
+  border: var(--edge);
+  border-radius: 0;
+  color: var(--ink-soft);
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+[data-skin='curious'] .cat-btn.on,
+[data-skin='curious'] .folder-tabs button.on {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+/* ---- tags and pills ---- */
+[data-skin='curious'] .tag,
+[data-skin='curious'] .prio-tag,
+[data-skin='curious'] .pill {
+  border: var(--edge);
+  border-radius: 2px;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+[data-skin='curious'] .prio-tag.normal,
+[data-skin='curious'] .pill.active {
+  background: #e6dfcd;
+  color: var(--ink);
+}
+[data-skin='curious'] .prio-tag.important,
+[data-skin='curious'] .pill.soon,
+[data-skin='curious'] .tag.pin,
+[data-skin='curious'] .tag.announcement {
+  background: var(--yellow);
+  color: var(--ink);
+}
+[data-skin='curious'] .prio-tag.urgent,
+[data-skin='curious'] .pill.overdue,
+[data-skin='curious'] .tag.burned {
+  background: #e8b28e;
+  color: #5a2a10;
+}
+[data-skin='curious'] .tag.done,
+[data-skin='curious'] .pill.done,
+[data-skin='curious'] .tag.you {
+  background: #d5dcc6;
+  color: #33402a;
+}
+[data-skin='curious'] .tag.homework {
+  background: #ecd3ad;
+  color: #5a3a14;
+}
+[data-skin='curious'] .tag.post {
+  background: #e3d3c0;
+  color: #5a3a14;
+}
+
+/* ---- empty state ---- */
+[data-skin='curious'] .empty {
+  background: transparent;
+  border: 1px dashed var(--ink);
+  border-radius: 0;
+  color: var(--ink-soft);
+}
+[data-skin='curious'] .empty strong {
+  color: var(--ink);
+}
+
+/* ---- home hero: poster cover ---- */
+[data-skin='curious'] .hero {
+  background: var(--card);
+  border: var(--edge);
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--ink);
+  padding: 34px 30px;
+}
+[data-skin='curious'] .hero::before {
+  display: none;
+}
+[data-skin='curious'] .hero-hi {
+  color: var(--ink-soft);
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+}
+[data-skin='curious'] .hero-hi::before {
+  content: '// ';
+  color: var(--coral);
+}
+[data-skin='curious'] .hero h1 {
+  font-family: 'Anton', 'Archivo', Impact, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: clamp(40px, 5.4vw, 68px);
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+}
+[data-skin='curious'] .hero h1 span {
+  color: var(--coral);
+}
+[data-skin='curious'] .hero-sub {
+  color: var(--ink-soft);
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 14px;
+  max-width: 430px;
+}
+[data-skin='curious'] .hero-actions .btn {
+  background: transparent;
+  color: var(--ink);
+  border: var(--edge);
+  box-shadow: none;
+}
+[data-skin='curious'] .hero-actions .btn:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+[data-skin='curious'] .hero-actions .btn.primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+[data-skin='curious'] .hero-actions .btn.primary:hover {
+  background: var(--coral-deep);
+  color: var(--paper);
+}
+[data-skin='curious'] .hero-note {
+  color: var(--ink);
+  border: var(--edge);
+  border-radius: 0;
+  box-shadow: none;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  animation: none;
+}
+[data-skin='curious'] .hero-note.n1 {
+  background: var(--yellow);
+}
+[data-skin='curious'] .hero-note.n2 {
+  background: #f0d2c1;
+}
+[data-skin='curious'] .hero-note.n3 {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ---- home lists ---- */
+[data-skin='curious'] .mini-list li {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+[data-skin='curious'] .mini-list li:hover {
+  background: #f1e9d4;
+  border-color: var(--ink);
+}
+[data-skin='curious'] .home-ann p,
+[data-skin='curious'] .home-post p {
+  color: var(--ink-soft);
+}
+
+/* ---- homework sticky board ---- */
+[data-skin='curious'] .board-wrap {
+  background: var(--paper);
+  border: var(--edge);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-skin='curious'] .string {
+  background: var(--ink);
+}
+[data-skin='curious'] .note {
+  border: var(--edge);
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 rgba(27, 25, 23, 0.25);
+}
+[data-skin='curious'] .clip {
+  background: linear-gradient(180deg, var(--coral), #9a4c24);
+  border: 1px solid var(--ink);
+}
+[data-skin='curious'] .clip::after {
+  background: #f3e2d3;
+}
+[data-skin='curious'] .chip-btn {
+  background: rgba(251, 247, 236, 0.9);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+[data-skin='curious'] .chip-btn:hover {
+  background: var(--yellow);
+}
+
+/* ---- calendar ---- */
+[data-skin='curious'] .cal-day {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+[data-skin='curious'] .cal-day:hover {
+  background: #f1e9d4;
+  border-color: var(--ink);
+}
+[data-skin='curious'] .cal-day.today .cal-num {
+  background: var(--coral);
+  color: #fff;
+}
+[data-skin='curious'] .cal-day.sel {
+  border-color: var(--ink);
+  background: #f1e9d4;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+[data-skin='curious'] .week-day {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+[data-skin='curious'] .week-day.today {
+  background: #f3ead6;
+  box-shadow: inset 3px 0 0 var(--coral);
+}
+
+/* ---- chat ---- */
+[data-skin='curious'] .chat-room,
+[data-skin='curious'] .chat-people {
+  background: var(--card);
+  border: var(--edge);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+[data-skin='curious'] .chat-tab:hover {
+  background: #f1e9d4;
+}
+[data-skin='curious'] .chat-tab.on {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
+}
+[data-skin='curious'] .bubble {
+  background: var(--card);
+  border: var(--edge);
+  border-radius: 2px;
+  box-shadow: none;
+}
+[data-skin='curious'] .bubble-row.mine .bubble {
+  background: #ecd3ad;
+  border-color: var(--ink);
+  border-radius: 2px;
+}
+
+/* ---- modals and name gate ---- */
+[data-skin='curious'] .modal {
+  background: rgba(27, 25, 23, 0.55);
+}
+[data-skin='curious'] .modal-card,
+[data-skin='curious'] .gate-card {
+  background: var(--card);
+  border: var(--edge);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-skin='curious'] .gate-card button[type='submit'] {
+  background: var(--ink);
+  border: var(--edge);
+  border-radius: 0;
+  box-shadow: none;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+[data-skin='curious'] .gate-card button[type='submit']:hover {
+  background: var(--coral-deep);
+}
+[data-skin='curious'] .gate-card .ghost {
+  color: var(--ink-soft);
+}
+
+/* ---- mobile nav, more sheet, toast ---- */
+[data-skin='curious'] .bottom-nav {
+  background: var(--paper);
+  border-top: var(--edge);
+  color: var(--ink);
+}
+[data-skin='curious'] .bn-item {
+  color: var(--ink-soft);
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+[data-skin='curious'] .bn-item.on {
+  color: var(--coral-deep);
+  background: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 2px 0 var(--coral);
+}
+[data-skin='curious'] .more-sheet {
+  background: var(--card);
+  border: var(--edge);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-skin='curious'] .more-sheet .nav-item {
+  color: var(--ink);
+}
+[data-skin='curious'] .more-sheet .nav-item:hover {
+  background: var(--yellow);
+}
+[data-skin='curious'] .more-sheet .nav-item.on {
+  background: var(--ink);
+  color: var(--paper);
+}
+[data-skin='curious'] .toast {
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 0;
+  border: var(--edge);
+  box-shadow: none;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---- skin picker in this skin ---- */
+[data-skin='curious'] .skin-panel {
+  border: var(--edge);
+  border-radius: 0;
+  box-shadow: 0 24px 60px rgba(27, 25, 23, 0.3);
+}
+[data-skin='curious'] .skin-panel-head h2 {
+  font-size: 22px;
+}
+[data-skin='curious'] .skin-panel-head p {
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+[data-skin='curious'] .skin-opt {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+[data-skin='curious'] .skin-opt:hover {
+  box-shadow: none;
+  border-color: var(--ink);
+  transform: none;
+}
+[data-skin='curious'] .skin-opt.on {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--coral);
+}
+[data-skin='curious'] .skin-opt-text strong {
+  font-family: 'Anton', 'Archivo', Impact, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+[data-skin='curious'] .skin-opt-text small {
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 9px;
+}
+[data-skin='curious'] .skin-check {
+  border-radius: 2px;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 8px;
+  font-weight: 400;
+}
+[data-skin='curious'] .skin-opt.on .skin-check {
+  background: var(--ink);
+  color: var(--paper);
+}
