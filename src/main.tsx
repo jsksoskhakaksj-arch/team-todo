@@ -8,6 +8,7 @@ import './image-fix.css'
 import './install.css'
 import './social.css'
 import './skins.css'
+import './skins-curious.css'
 import { applySkin, readSkin } from './skins'
 
 // Apply the saved skin before the first paint.
