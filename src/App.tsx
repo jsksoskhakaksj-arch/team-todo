@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useWorkspace } from './useWorkspace'
+import { useNotifications, type Notif } from './notifications'
+import { NotifBell } from './Notifications'
 import type { Ctx } from './ui'
 import { Avatar } from './ui'
 import { profileOf } from './types'
@@ -49,8 +51,29 @@ export default function App() {
   const [profileName, setProfileName] = useState<string | null>(null)
   const [skin, setSkin] = useSkin()
   const [skinOpen, setSkinOpen] = useState(false)
+  const [chatPeer, setChatPeer] = useState('')
   const activeSkin = SKINS.find((s) => s.id === skin) || SKINS[0]
-  const { boardId, board, members, status, act, upload, toast, userId } = useWorkspace(name)
+  const { boardId, board, members, status, act, upload, toast, setToast, userId } = useWorkspace(name)
+  const toastTimer = useRef<number | undefined>(undefined)
+  const flash = useCallback(
+    (msg: string) => {
+      setToast(msg)
+      window.clearTimeout(toastTimer.current)
+      toastTimer.current = window.setTimeout(() => setToast(''), 2600)
+    },
+    [setToast],
+  )
+  const notify = useNotifications({
+    boardId,
+    board,
+    me: name,
+    userId,
+    onNew: (n) => {
+      const icon = n.kind === 'post' ? '📝' : '💬'
+      const label = n.kind === 'post' ? 'NEW POST' : n.peer ? 'DM' : 'NEW MESSAGE'
+      flash(`${icon} ${label} · ${n.author}: ${n.text.slice(0, 44)}`)
+    },
+  })
 
   useEffect(() => {
     if (!new URLSearchParams(location.search).get('b')) {
@@ -66,7 +89,8 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  const go = (id: PageId) => {
+  const go = (id: PageId, opts?: { peer?: string }) => {
+    if (id === 'chat') setChatPeer(opts?.peer || '')
     setPage(id)
     setMoreOpen(false)
     if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id)
@@ -79,6 +103,12 @@ export default function App() {
     localStorage.setItem('todo-name', clean)
     setName(clean)
     setAskName(false)
+  }
+
+  const openNotif = (n: Notif) => {
+    notify.markRead(n.id)
+    if (n.kind === 'message') go('chat', { peer: n.peer || '' })
+    else go('community')
   }
 
   const share = async () => {
@@ -167,6 +197,16 @@ export default function App() {
               ))}
               {members.length > 5 ? <span className="av more">+{members.length - 5}</span> : null}
             </div>
+            <NotifBell
+              list={notify.list}
+              unread={notify.unread}
+              desktopOn={notify.desktopOn}
+              permission={notify.permission}
+              onToggleDesktop={notify.toggleDesktop}
+              onOpen={openNotif}
+              onMarkAll={notify.markAllRead}
+              onClear={notify.clearAll}
+            />
           </div>
         </header>
 
@@ -185,7 +225,7 @@ export default function App() {
           ) : page === 'community' ? (
             <Community ctx={ctx} />
           ) : page === 'chat' ? (
-            <Chat ctx={ctx} />
+            <Chat ctx={ctx} initialPeer={chatPeer} />
           ) : page === 'profile' ? (
             <ProfilePage ctx={ctx} />
           ) : page === 'calendar' ? (
