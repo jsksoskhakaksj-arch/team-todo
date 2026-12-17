@@ -4,6 +4,7 @@ import type { Ctx } from './ui'
 import { Avatar } from './ui'
 import { profileOf } from './types'
 import { InstallButton } from './InstallButton'
+import { SKINS, SkinPicker, useSkin } from './skins'
 import { Home } from './sections/Home'
 import { Homework } from './sections/Homework'
 import { Announcements } from './sections/Announcements'
@@ -46,6 +47,9 @@ export default function App() {
   const [page, setPage] = useState<PageId>(pageFromHash)
   const [moreOpen, setMoreOpen] = useState(false)
   const [profileName, setProfileName] = useState<string | null>(null)
+  const [skin, setSkin] = useSkin()
+  const [skinOpen, setSkinOpen] = useState(false)
+  const activeSkin = SKINS.find((s) => s.id === skin) || SKINS[0]
   const { boardId, board, members, status, act, upload, toast, userId } = useWorkspace(name)
 
   useEffect(() => {
@@ -126,6 +130,13 @@ export default function App() {
           ))}
         </nav>
         <div className="side-foot">
+          <button type="button" className="skin-btn" onClick={() => setSkinOpen(true)}>
+            <span>🎨</span>
+            <span>
+              <small>SKIN</small>
+              <strong>{activeSkin.name}</strong>
+            </span>
+          </button>
           <button type="button" className="me-btn" onClick={() => go('profile')}>
             <Avatar name={name || '?'} size={28} src={board ? profileOf(board, name, userId)?.avatar : undefined} />
             <span>
@@ -219,8 +230,29 @@ export default function App() {
               {n.label}
             </button>
           ))}
+          <button
+            type="button"
+            className="nav-item"
+            onClick={() => {
+              setMoreOpen(false)
+              setSkinOpen(true)
+            }}
+          >
+            <span className="nav-ico">🎨</span>
+            Skin · {activeSkin.name}
+          </button>
         </div>
       ) : null}
+
+      <SkinPicker
+        open={skinOpen}
+        current={skin}
+        onPick={(id) => {
+          setSkin(id)
+          setSkinOpen(false)
+        }}
+        onClose={() => setSkinOpen(false)}
+      />
 
       {profileName && ctx ? <ProfileModal ctx={ctx} name={profileName} onClose={() => setProfileName(null)} /> : null}
 
