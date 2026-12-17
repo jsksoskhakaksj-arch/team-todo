@@ -13,9 +13,9 @@ function voiceExt(type: string) {
   return 'webm'
 }
 
-export function Chat({ ctx }: { ctx: Ctx }) {
+export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string }) {
   const { board, members, me, act, upload, openProfile } = ctx
-  const [peer, setPeer] = useState<string>('') // '' = team chat, name = direct chat
+  const [peer, setPeer] = useState<string>(initialPeer) // '' = team chat, name = direct chat
   const [text, setText] = useState('')
   const [image, setImage] = useState('')
   const [gifUrl, setGifUrl] = useState('')
@@ -59,6 +59,11 @@ export function Chat({ ctx }: { ctx: Ctx }) {
       (m) => (m.author === me && m.to === peer) || (m.author === peer && m.to === me),
     )
   }, [board.chat, peer, me])
+
+  // A notification can open this chat straight into a direct conversation.
+  useEffect(() => {
+    setPeer(initialPeer)
+  }, [initialPeer])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
