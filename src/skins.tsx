@@ -12,20 +12,21 @@ export interface Skin {
 // Add a new skin here, then add its CSS block in skins.css.
 export const SKINS: Skin[] = [
   {
-    id: 'library',
-    name: 'Library Press',
-    tagline: 'Cream paper, ink outlines, orange and yellow accents.',
-    swatches: ['#f3ead8', '#e9631f', '#f6c72e', '#1c1611'],
-  },
-  {
     id: 'classic',
     name: 'Classic Bulletin',
     tagline: 'Soft pastel cards with a purple sidebar.',
     swatches: ['#faf5ec', '#2d2a4a', '#ff6b57', '#ffc94d'],
   },
+  {
+    id: 'library',
+    name: 'Library Press',
+    tagline: 'Cream paper, ink outlines, orange and yellow accents.',
+    swatches: ['#f3ead8', '#e9631f', '#f6c72e', '#1c1611'],
+  },
 ]
 
-export const DEFAULT_SKIN: SkinId = 'library'
+// Classic Bulletin is the base CSS; users can pick another skin in the picker.
+export const DEFAULT_SKIN: SkinId = 'classic'
 const STORAGE_KEY = 'todo-skin'
 
 export function readSkin(): SkinId {
