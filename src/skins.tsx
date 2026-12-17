@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useState } from 'react'
+
+export type SkinId = 'library' | 'classic'
+
+export interface Skin {
+  id: SkinId
+  name: string
+  tagline: string
+  swatches: [string, string, string, string]
+}
+
+// Add a new skin here, then add its CSS block in skins.css.
+export const SKINS: Skin[] = [
+  {
+    id: 'library',
+    name: 'Library Press',
+    tagline: 'Cream paper, ink outlines, orange and yellow accents.',
+    swatches: ['#f3ead8', '#e9631f', '#f6c72e', '#1c1611'],
+  },
+  {
+    id: 'classic',
+    name: 'Classic Bulletin',
+    tagline: 'Soft pastel cards with a purple sidebar.',
+    swatches: ['#faf5ec', '#2d2a4a', '#ff6b57', '#ffc94d'],
+  },
+]
+
+export const DEFAULT_SKIN: SkinId = 'library'
+const STORAGE_KEY = 'todo-skin'
+
+export function readSkin(): SkinId {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved && SKINS.some((s) => s.id === saved)) return saved as SkinId
+  } catch {
+    /* private mode: fall back to the default skin */
+  }
+  return DEFAULT_SKIN
+}
+
+export function applySkin(id: SkinId) {
+  const html = document.documentElement
+  if (id === 'classic') html.removeAttribute('data-skin')
+  else html.dataset.skin = id
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) meta.setAttribute('content', id === 'library' ? '#efe6d3' : '#faf5ec')
+}
+
+export function useSkin() {
+  const [skin, setSkinState] = useState<SkinId>(readSkin)
+
+  useEffect(() => {
+    applySkin(skin)
+  }, [skin])
+
+  const setSkin = useCallback((id: SkinId) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, id)
+    } catch {
+      /* keep the skin for this session even if storage is blocked */
+    }
+    setSkinState(id)
+  }, [])
+
+  return [skin, setSkin] as const
+}
+
+export function SkinPicker({
+  open,
+  current,
+  onPick,
+  onClose,
+}: {
+  open: boolean
+  current: SkinId
+  onPick: (id: SkinId) => void
+  onClose: () => void
+}) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open) return null
+
+  return (
+    <div
+      className="skin-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Choose a skin"
+      onClick={onClose}
+    >
+      <div className="skin-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="skin-panel-head">
+          <div>
+            <h2>CHOOSE A SKIN</h2>
+            <p>Changes the look of the whole board. Saved on this device.</p>
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </div>
+        <div className="skin-list">
+          {SKINS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={`skin-opt ${s.id === current ? 'on' : ''}`}
+              aria-pressed={s.id === current}
+              onClick={() => onPick(s.id)}
+            >
+              <span className="skin-preview" aria-hidden="true">
+                <i style={{ background: s.swatches[0] }} />
+                <i style={{ background: s.swatches[1] }} />
+                <i style={{ background: s.swatches[2] }} />
+                <i style={{ background: s.swatches[3] }} />
+              </span>
+              <span className="skin-opt-text">
+                <strong>{s.name}</strong>
+                <small>{s.tagline}</small>
+              </span>
+              <span className="skin-check">{s.id === current ? 'ACTIVE' : 'USE'}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
