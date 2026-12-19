@@ -2,7 +2,7 @@ import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import type { NotificationsApi } from '../notifications'
 
-export const APP_VERSION = 'UP 5.1'
+export const APP_VERSION = 'UP 5.2'
 
 interface Release {
   ver: string
@@ -13,6 +13,15 @@ interface Release {
 
 /** Full update history, from the first version to the latest. */
 export const RELEASES: Release[] = [
+  {
+    ver: 'UP 5.2',
+    date: '19 ธ.ค. 2026',
+    title: 'แจ้งเตือนเข้ามือถือ + ทำแล้วเฉพาะคน',
+    items: [
+      'แจ้งเตือนแบบพุชเข้ามือถือ/คอมได้แม้ปิดแอป (กดอนุญาตในแอป; บน iPhone ต้องติดตั้งแอปไว้ที่หน้าจอโฮมก่อน)',
+      'กด “ทำแล้ว” แล้วงานจะถูกขีดเฉพาะของคนที่กด คนอื่นจะยังเห็นงานปกติ แต่เห็นชื่อคนที่ทำแล้วและกดดูโปรไฟล์ได้',
+    ],
+  },
   {
     ver: 'UP 5.1',
     date: '19 ธ.ค. 2026',
