@@ -11,6 +11,8 @@ import './social.css'
 import './skins.css'
 import './skins-curious.css'
 import './skins-ronin.css'
+import './skins-ronin-2.css'
+import './skins-ronin-3.css'
 import { applySkin, readSkin } from './skins'
 
 // Apply the saved skin before the first paint.
