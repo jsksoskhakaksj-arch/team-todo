@@ -19,6 +19,10 @@ export interface Homework {
   due: string
   createdAt: number
   done: boolean
+  doneBy?: string
+  /** User ids of members who pressed "ทำแล้ว" for this homework. */
+  completedBy?: string[]
+  completedAt?: Record<string, number>
   burningAt?: number
   updatedAt?: number
 }
@@ -81,6 +85,8 @@ export interface ChatMessage {
   image?: string
   files?: Attachment[]
   audio?: Attachment | null
+  /** User ids of other members who have read this message. */
+  readBy?: string[]
   createdAt: number
 }
 
@@ -126,6 +132,14 @@ export interface ArchiveRec {
   archivedBy: string
 }
 
+export interface BoardMember {
+  id: string
+  name: string
+  color?: string
+  joinedAt: number
+  lastSeen?: number
+}
+
 export interface Workspace {
   id: string
   name: string
@@ -138,6 +152,10 @@ export interface Workspace {
   archive: ArchiveRec[]
   profiles: Record<string, Profile>
   chat: ChatMessage[]
+  /** User id of the person who opened this board link first. */
+  ownerId?: string
+  /** Everyone who has joined this board at least once. */
+  members?: BoardMember[]
   createdAt: number
 }
 
@@ -168,6 +186,9 @@ export function userIdOf(ctx: { board: Workspace; members: Member[]; me: string;
   if (name === ctx.me) return ctx.userId
   const m = ctx.members.find((x) => x.name === name)
   if (m) return m.id
+  // Members who joined before and are offline now still keep their id on the board.
+  const saved = (ctx.board.members || []).find((x) => x.name === name)
+  if (saved) return saved.id
   const lists = [ctx.board.posts, ctx.board.announcements, ctx.board.files, ctx.board.homework, ctx.board.events, ctx.board.chat]
   for (const list of lists as { author?: string; authorId?: string }[][]) {
     const hit = (list || []).find((x) => x && x.author === name && x.authorId)
@@ -197,6 +218,19 @@ export function dateStr(v: Date) {
   const m = String(v.getMonth() + 1).padStart(2, '0')
   const day = String(v.getDate()).padStart(2, '0')
   return `${v.getFullYear()}-${m}-${day}`
+}
+
+/** Done by this user: new per-user list, or the old single doneBy name. */
+export function isHwDoneBy(h: Homework, me: string, userId: string) {
+  const list = h.completedBy || []
+  if (userId && list.includes(userId)) return true
+  if (list.includes(me)) return true
+  return Boolean(h.done && h.doneBy && h.doneBy === me && list.length === 0)
+}
+
+/** True when anyone has marked the homework as done. */
+export function isHwDone(h: Homework) {
+  return Boolean(h.done) || (h.completedBy || []).length > 0
 }
 
 /** End of the due day, local time. Empty due = no deadline. */

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export type SkinId = 'library' | 'classic' | 'curious'
+export type SkinId = 'library' | 'classic' | 'curious' | 'ronin'
 
 export interface Skin {
   id: SkinId
@@ -29,6 +29,12 @@ export const SKINS: Skin[] = [
     tagline: 'Warm paper, tall ink display type, small orange accents.',
     swatches: ['#efe9da', '#1b1917', '#d97a45', '#e9c79f'],
   },
+  {
+    id: 'ronin',
+    name: 'Ronin Red',
+    tagline: 'Red poster field, black ink slabs, bone paper and a horned samurai.',
+    swatches: ['#d9271c', '#0b0a09', '#ece7d9', '#8f8878'],
+  },
 ]
 
 // Classic Bulletin is the base CSS; users can pick another skin in the picker.
@@ -50,7 +56,7 @@ export function applySkin(id: SkinId) {
   if (id === 'classic') html.removeAttribute('data-skin')
   else html.dataset.skin = id
   const meta = document.querySelector('meta[name="theme-color"]')
-  const theme: Record<SkinId, string> = { classic: '#faf5ec', library: '#efe6d3', curious: '#efe9da' }
+  const theme: Record<SkinId, string> = { classic: '#faf5ec', library: '#efe6d3', curious: '#efe9da', ronin: '#d9271c' }
   if (meta) meta.setAttribute('content', theme[id] || '#faf5ec')
 }
 

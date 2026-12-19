@@ -18,6 +18,8 @@ export interface Ctx {
   upload: (f: File, maxSide?: number) => Promise<{ url: string; name: string; size: number; type: string }>
   openProfile: (name: string) => void
   openNameGate: () => void
+  /** True for the person who opened this board link first. */
+  isOwner: boolean
 }
 
 export function Avatar({ name, size = 30, src }: { name: string; size?: number; src?: string }) {
