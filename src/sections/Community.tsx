@@ -14,7 +14,7 @@ export function Community({ ctx }: { ctx: Ctx }) {
   const [gifUrl, setGifUrl] = useState('')
   const [files, setFiles] = useState<Attachment[]>([])
   const [cat, setCat] = useState<PostCat>('fun')
-  const [tab, setTab] = useState<'all' | PostCat>('all')
+  const [tab, setTab] = useState<'all' | 'pinned' | PostCat>('all')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [q, setQ] = useState('')
@@ -78,23 +78,35 @@ export function Community({ ctx }: { ctx: Ctx }) {
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase()
     return [...board.posts]
-      .filter(
-        (p) =>
-          (tab === 'all' || (p.cat || 'fun') === tab) &&
-          (!needle ||
-            p.text.toLowerCase().includes(needle) ||
-            p.author.toLowerCase().includes(needle) ||
-            p.comments.some((c) => c.text.toLowerCase().includes(needle))),
-      )
-      .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt - a.createdAt)
+      .filter((p) => {
+        // Pinned posts live only in the Pinned tab, never in All / งาน / เล่น.
+        if (tab === 'pinned') {
+          if (!p.pinned) return false
+        } else {
+          if (p.pinned) return false
+          if (tab !== 'all' && (p.cat || 'fun') !== tab) return false
+        }
+        return (
+          !needle ||
+          p.text.toLowerCase().includes(needle) ||
+          p.author.toLowerCase().includes(needle) ||
+          p.comments.some((c) => c.text.toLowerCase().includes(needle))
+        )
+      })
+      // Newest post always first.
+      .sort((a, b) => b.createdAt - a.createdAt)
   }, [board.posts, q, tab])
 
-  const count = (c: 'all' | PostCat) =>
-    c === 'all' ? board.posts.length : board.posts.filter((p) => (p.cat || 'fun') === c).length
+  const count = (c: 'all' | 'pinned' | PostCat) => {
+    const normal = board.posts.filter((p) => !p.pinned)
+    if (c === 'all') return normal.length
+    if (c === 'pinned') return board.posts.filter((p) => p.pinned).length
+    return normal.filter((p) => (p.cat || 'fun') === c).length
+  }
 
   return (
     <div>
-      <SectionHead title="💬 Community" sub="An open space for the team. Post anything — it stays here.">
+      <SectionHead title="💬 Community" sub="An open space for the team. Newest posts come first. Only the link owner can pin.">
         <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Search posts…" />
       </SectionHead>
 
@@ -214,6 +226,9 @@ export function Community({ ctx }: { ctx: Ctx }) {
         <button type="button" className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>
           ✨ ALL ({count('all')})
         </button>
+        <button type="button" className={`pin-tab ${tab === 'pinned' ? 'on' : ''}`} onClick={() => setTab('pinned')}>
+          📌 ปักหมุด ({count('pinned')})
+        </button>
         <button type="button" className={tab === 'fun' ? 'on' : ''} onClick={() => setTab('fun')}>
           {POST_CATS.fun} ({count('fun')})
         </button>
@@ -224,9 +239,21 @@ export function Community({ ctx }: { ctx: Ctx }) {
 
       {list.length === 0 ? (
         <Empty
-          icon={q ? '🔍' : '🫧'}
-          title={q ? 'No posts match your search' : 'No posts yet'}
-          text={q ? 'Try another word.' : 'Be the first to say something.'}
+          icon={q ? '🔍' : tab === 'pinned' ? '📌' : '🫧'}
+          title={
+            q
+              ? 'No posts match your search'
+              : tab === 'pinned'
+                ? 'No pinned posts'
+                : 'No posts yet'
+          }
+          text={
+            q
+              ? 'Try another word.'
+              : tab === 'pinned'
+                ? 'Only the link owner can pin a post. Pinned posts show here, not in All.'
+                : 'Be the first to say something.'
+          }
         />
       ) : (
         <div className="stack">
@@ -250,7 +277,7 @@ function PostCard({
   me: string
   openProfile: (name: string) => void
 }) {
-  const { act, userId } = ctx
+  const { act, userId, isOwner } = ctx
   const mine = isMine(p, me, userId)
   const cat = p.cat || 'fun'
   const [comment, setComment] = useState('')
@@ -291,8 +318,15 @@ function PostCard({
             {p.pinned ? <span className="tag pin">📌 PINNED</span> : null}
           </div>
         </div>
-        {mine ? (
-          <button type="button" className="icon-btn" title={p.pinned ? 'Unpin' : 'Pin'} onClick={() => act('post.update', { id: p.id, pinned: !p.pinned })}>
+        {isOwner ? (
+          <button
+            type="button"
+            className={`icon-btn pin-btn ${p.pinned ? 'on' : ''}`}
+            title={p.pinned ? 'Unpin post (link owner)' : 'Pin post (link owner only)'}
+            aria-label={p.pinned ? 'Unpin post' : 'Pin post'}
+            aria-pressed={p.pinned}
+            onClick={() => act('post.update', { id: p.id, pinned: !p.pinned })}
+          >
             📌
           </button>
         ) : null}
