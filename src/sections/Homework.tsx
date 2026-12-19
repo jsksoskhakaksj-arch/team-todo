@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
-import { Empty, SectionHead } from '../ui'
-import { formatDue, hwStatus, isHwDone, isHwDoneBy, isMine, relTime, todayStr, type Homework as Hw } from '../types'
+import { Avatar, Empty, SectionHead } from '../ui'
+import { formatDue, hwStatus, isHwDoneBy, isMine, profileOf, relTime, todayStr, type Homework as Hw } from '../types'
 
 const NOTE_COLORS = ['#fff4b8', '#ffd9e2', '#c9f2e0', '#cfe3ff', '#ffe2bd', '#e6d6ff']
 const noteColor = (s: string) => {
@@ -52,9 +52,10 @@ export function Homework({ ctx }: { ctx: Ctx }) {
     setShowForm(false)
   }
 
+  // Notes I marked "ทำแล้ว" move to the end for me only.
   const notes = [...board.homework].sort((a, b) => {
-    const ad = Number(isHwDone(a))
-    const bd = Number(isHwDone(b))
+    const ad = Number(isHwDoneBy(a, me, ctx.userId))
+    const bd = Number(isHwDoneBy(b, me, ctx.userId))
     if (ad !== bd) return ad - bd
     return (a.due || '9999').localeCompare(b.due || '9999')
   })
@@ -132,11 +133,9 @@ export function Homework({ ctx }: { ctx: Ctx }) {
             {[...live, ...burning].map((h, i) => (
               <NoteCard
                 key={h.id}
+                ctx={ctx}
                 hw={h}
                 index={i}
-                mine={isMine(h, me, ctx.userId)}
-                doneByMe={isHwDoneBy(h, me, ctx.userId)}
-                doneNames={doneNamesOf(ctx, h)}
                 onEdit={() => setEditing(h)}
                 onDone={() => {
                   // Old single-done records: the person who ticked it can untick.
@@ -170,48 +169,57 @@ export function Homework({ ctx }: { ctx: Ctx }) {
   )
 }
 
-/** Names of everyone who marked this homework as done. */
-function doneNamesOf(ctx: Ctx, hw: Hw) {
-  const ids = hw.completedBy || []
-  const names: string[] = []
-  for (const id of ids) {
+/** People who marked this homework as done, with their profile for the tap link. */
+function donePeopleOf(ctx: Ctx, hw: Hw) {
+  const out: { key: string; id: string; name: string }[] = []
+  const seen = new Set<string>()
+  const add = (id: string, name: string) => {
+    const key = (id || name).toLowerCase()
+    if (!name || seen.has(key)) return
+    seen.add(key)
+    out.push({ key, id, name })
+  }
+  for (const id of hw.completedBy || []) {
     if (id === ctx.userId) {
-      names.push(ctx.me)
+      add(id, ctx.me)
       continue
     }
     const fromBoard = (ctx.board.members || []).find((m) => m.id === id)
     const fromOnline = ctx.members.find((m) => m.id === id)
     const fromProfile = Object.values(ctx.board.profiles || {}).find((p) => p.userId === id)
-    names.push(fromBoard?.name || fromOnline?.name || fromProfile?.name || id)
+    add(id, fromBoard?.name || fromOnline?.name || fromProfile?.name || '')
   }
   // Old records stored a single name in doneBy.
-  if (hw.done && hw.doneBy && ids.length === 0 && !names.includes(hw.doneBy)) names.push(hw.doneBy)
-  return [...new Set(names)]
+  if (hw.done && hw.doneBy && (hw.completedBy || []).length === 0) {
+    const member = (ctx.board.members || []).find((m) => m.name === hw.doneBy)
+    add(member?.id || '', hw.doneBy)
+  }
+  return out
 }
 
 function NoteCard({
+  ctx,
   hw,
   index,
-  mine,
-  doneByMe,
-  doneNames,
   onEdit,
   onDone,
   onArchive,
   onDelete,
 }: {
+  ctx: Ctx
   hw: Hw
   index: number
-  mine: boolean
-  doneByMe: boolean
-  doneNames: string[]
   onEdit: () => void
   onDone: () => void
   onArchive: () => void
   onDelete: () => void
 }) {
-  const anyDone = isHwDone(hw)
-  const st = anyDone ? 'done' : hwStatus(hw)
+  const mine = isMine(hw, ctx.me, ctx.userId)
+  const doneByMe = isHwDoneBy(hw, ctx.me, ctx.userId)
+  const donePeople = donePeopleOf(ctx, hw)
+  // Only the person who pressed "ทำแล้ว" sees the note crossed out.
+  const rawStatus = hwStatus(hw)
+  const st = doneByMe ? 'done' : rawStatus === 'done' ? 'active' : rawStatus
   const rot = ((index * 37) % 9) - 4
   const bg = noteColor(hw.subject || hw.title)
   const burning = Boolean(hw.burningAt)
@@ -236,10 +244,22 @@ function NoteCard({
       </div>
       <h3 className="note-title">{hw.title}</h3>
       {hw.desc ? <p className="note-desc">{hw.desc}</p> : null}
-      {doneNames.length > 0 ? (
-        <div className="note-done-row" title={doneNames.join(', ')}>
-          ✅ ทำแล้ว: {doneNames.slice(0, 3).join(', ')}
-          {doneNames.length > 3 ? ` +${doneNames.length - 3}` : ''}
+      {donePeople.length > 0 ? (
+        <div className="note-done-row">
+          <span className="note-done-label">✅ ทำแล้ว:</span>
+          {donePeople.slice(0, 3).map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              className="done-person"
+              onClick={() => ctx.openProfile(p.name)}
+              title={`ดูโปรไฟล์ ${p.name}`}
+            >
+              <Avatar name={p.name} size={16} src={profileOf(ctx.board, p.name, p.id)?.avatar} />
+              <span>{p.name}</span>
+            </button>
+          ))}
+          {donePeople.length > 3 ? <span className="done-more">+{donePeople.length - 3}</span> : null}
         </div>
       ) : null}
       <dl className="note-meta">
@@ -262,7 +282,13 @@ function NoteCard({
       </dl>
 
       <div className="note-actions">
-        <button type="button" className={`chip-btn done-btn ${doneByMe ? 'on' : ''}`} onClick={onDone} disabled={burning}>
+        <button
+          type="button"
+          className={`chip-btn done-btn ${doneByMe ? 'on' : ''}`}
+          onClick={onDone}
+          disabled={burning}
+          title={doneByMe ? 'ยกเลิกว่าทำแล้ว (เฉพาะของฉัน)' : 'ขีดงานนี้ว่า ทำแล้ว เฉพาะของฉัน'}
+        >
           {doneByMe ? '✓ ทำแล้ว · ยกเลิก' : '✓ ทำแล้ว'}
         </button>
         {mine ? (
