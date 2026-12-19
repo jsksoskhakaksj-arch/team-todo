@@ -1,6 +1,7 @@
 /* Team Bulletin Board service worker.
-   Keeps the app shell available offline. Live data (/api, /ws) is never cached. */
-const CACHE = 'bulletin-v5'
+   Keeps the app shell available offline and shows phone push notifications.
+   Live data (/api, /ws) is never cached. */
+const CACHE = 'bulletin-v6'
 const SHELL = ['/', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png']
 
 self.addEventListener('install', (event) => {
@@ -51,5 +52,45 @@ self.addEventListener('fetch', (event) => {
         .catch(() => hit)
       return hit || network
     }),
+  )
+})
+
+/* ---------- phone / desktop push notifications ---------- */
+
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = { title: 'Team Bulletin Board', body: event.data ? event.data.text() : '' }
+  }
+  const title = data.title || 'Team Bulletin Board'
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || '',
+      icon: data.icon || '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: data.tag || 'bulletin',
+      renotify: true,
+      data: { url: data.url || '/' },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = new URL(event.notification.data?.url || '/', self.location.origin).href
+  event.waitUntil(
+    (async () => {
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      for (const client of clients) {
+        if (client.url.startsWith(self.location.origin)) {
+          await client.focus()
+          client.postMessage({ t: 'open-notif', url: target })
+          return
+        }
+      }
+      await self.clients.openWindow(target)
+    })(),
   )
 })

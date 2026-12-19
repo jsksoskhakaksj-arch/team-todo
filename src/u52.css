@@ -1,0 +1,93 @@
+/* ---------- UP 5.2: per-user done links, push hint ---------- */
+
+/* Done names on a homework note are profile links. */
+.note-done-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 4px 7px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.note-done-label {
+  white-space: nowrap;
+}
+.done-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 5px 1px 2px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  color: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.done-person:hover {
+  background: #fff;
+}
+.done-person:active {
+  transform: scale(0.97);
+}
+.done-person .av {
+  flex: none;
+}
+.done-person span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 110px;
+}
+.done-more {
+  white-space: nowrap;
+}
+
+/* iPhone / unsupported browser hint on the notifications page. */
+.notif-page-hint.notif-ios-hint {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 201, 77, 0.24);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* Ronin Red skin */
+[data-skin='ronin'] .note-done-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  white-space: normal;
+}
+[data-skin='ronin'] .note-done-label {
+  white-space: nowrap;
+}
+[data-skin='ronin'] .done-person {
+  background: transparent;
+  color: var(--bone);
+  border: 1px solid rgba(236, 231, 217, 0.5);
+  border-radius: 0;
+  padding: 1px 5px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-decoration: underline;
+}
+[data-skin='ronin'] .done-person:hover {
+  background: var(--red);
+}
+[data-skin='ronin'] .notif-page-hint.notif-ios-hint {
+  background: var(--ink);
+  color: var(--bone);
+  border-radius: 0;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+}
