@@ -1,0 +1,568 @@
+/* =========================================================
+   SKIN: Ronin Red
+   Red poster field · black ink slabs · bone paper · horned samurai
+   (matches the "THE RONIN / SEVEN SHADOWS" poster reference)
+   Loaded after skins.css; scoped to html[data-skin='ronin'].
+   ========================================================= */
+:root[data-skin='ronin'] {
+  --bg: #d9271c;
+  --paper: #0b0a09;
+  --card: #ece7d9;
+  --bone: #ece7d9;
+  --red: #d9271c;
+  --red-deep: #a6150d;
+  --ink: #0b0a09;
+  --ink-soft: #4d473b;
+  --line: #0b0a09;
+  --coral: #0b0a09;
+  --coral-deep: #a6150d;
+  --yellow: #ece7d9;
+  --mint: #2f7f67;
+  --sky: #3d5f8f;
+  --violet: #7a1b14;
+  --side: #0b0a09;
+  --side-soft: #b8b1a0;
+  --radius: 2px;
+  --shadow: 4px 4px 0 #0b0a09;
+  --edge: 2px solid #0b0a09;
+  --hard: 4px 4px 0 #0b0a09;
+  color-scheme: light;
+}
+
+[data-skin='ronin'] body {
+  font-family: 'Barlow Condensed', 'Archivo', 'Segoe UI', system-ui, sans-serif;
+  font-size: 15px;
+  background: var(--red);
+  color: var(--ink);
+}
+[data-skin='ronin'] ::selection {
+  background: var(--ink);
+  color: var(--bone);
+}
+[data-skin='ronin'] .app {
+  background: var(--red);
+}
+/* The red field carries a faint black halftone, like a printed poster. */
+[data-skin='ronin'] .main {
+  background-color: var(--red);
+  background-image: radial-gradient(rgba(11, 10, 9, 0.17) 1px, transparent 1.35px);
+  background-size: 7px 7px;
+}
+[data-skin='ronin'] h1,
+[data-skin='ronin'] h2,
+[data-skin='ronin'] .sec-head h2,
+[data-skin='ronin'] .card-head h3 {
+  font-family: 'Anton', 'Barlow Condensed', Impact, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.015em;
+}
+[data-skin='ronin'] .content {
+  animation: none;
+}
+
+/* ---- sidebar: a black slab with red active marks ---- */
+[data-skin='ronin'] .sidebar {
+  background: var(--ink);
+  color: var(--bone);
+  border-right: 3px solid var(--ink);
+}
+[data-skin='ronin'] .brand {
+  border-bottom: 2px solid rgba(236, 231, 217, 0.22);
+  padding-bottom: 14px;
+  margin-bottom: 10px;
+}
+[data-skin='ronin'] .brand-mark {
+  background: var(--red);
+  color: var(--bone);
+  border: 2px solid var(--bone);
+  border-radius: 0;
+  transform: none;
+  font-size: 18px;
+}
+[data-skin='ronin'] .brand strong {
+  font-family: 'Anton', Impact, sans-serif;
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--bone);
+}
+[data-skin='ronin'] .brand small {
+  font-family: 'Barlow Condensed', 'Archivo', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ff9c94;
+}
+[data-skin='ronin'] .nav-item {
+  font-family: 'Barlow Condensed', 'Archivo', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--side-soft);
+  border-radius: 0;
+  border-left: 3px solid transparent;
+  padding: 9px 10px;
+}
+[data-skin='ronin'] .nav-item:hover {
+  background: rgba(236, 231, 217, 0.1);
+  color: var(--bone);
+}
+[data-skin='ronin'] .nav-item.on {
+  background: var(--red);
+  color: var(--bone);
+  box-shadow: none;
+  border-left-color: var(--bone);
+}
+[data-skin='ronin'] .nav-ico {
+  filter: grayscale(1) contrast(1.2);
+}
+[data-skin='ronin'] .nav-badge {
+  background: var(--red);
+  color: var(--bone);
+  border: 1.5px solid var(--bone);
+  border-radius: 0;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800;
+}
+[data-skin='ronin'] .nav-item.on .nav-badge {
+  background: var(--bone);
+  color: var(--red);
+  border-color: var(--ink);
+}
+[data-skin='ronin'] .side-foot {
+  border-top: 2px solid rgba(236, 231, 217, 0.22);
+}
+[data-skin='ronin'] .skin-btn {
+  color: var(--bone);
+  opacity: 1;
+  border: 2px solid var(--bone);
+  border-radius: 0;
+  background: transparent;
+  font-family: 'Barlow Condensed', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 14px;
+}
+[data-skin='ronin'] .skin-btn:hover {
+  background: var(--red);
+  border-color: var(--bone);
+}
+[data-skin='ronin'] .skin-btn small {
+  opacity: 1;
+  color: #ff9c94;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+}
+[data-skin='ronin'] .skin-btn strong {
+  font-weight: 700;
+}
+[data-skin='ronin'] .me-btn {
+  color: var(--bone);
+  border-radius: 0;
+}
+[data-skin='ronin'] .me-btn:hover {
+  background: rgba(236, 231, 217, 0.1);
+}
+[data-skin='ronin'] .me-btn small {
+  color: #ff9c94;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+[data-skin='ronin'] .me-btn span {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ---- avatars ---- */
+[data-skin='ronin'] .av {
+  border-radius: 2px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800;
+}
+[data-skin='ronin'] .av-img {
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+}
+[data-skin='ronin'] .av.more {
+  background: var(--ink);
+  color: var(--bone);
+  border: 2px solid var(--ink);
+}
+[data-skin='ronin'] .online-stack .av {
+  border-color: var(--red);
+}
+
+/* ---- topbar ---- */
+[data-skin='ronin'] .topbar {
+  background: var(--red);
+  border-bottom: 3px solid var(--ink);
+  backdrop-filter: none;
+  box-shadow: 0 3px 0 rgba(11, 10, 9, 0.25);
+}
+[data-skin='ronin'] .top-title strong {
+  font-family: 'Anton', Impact, sans-serif;
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+[data-skin='ronin'] .conn {
+  background: var(--bone);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  color: var(--ink);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+[data-skin='ronin'] .conn.live .pip {
+  background: var(--red);
+  border-radius: 0;
+  animation: none;
+}
+[data-skin='ronin'] .conn.connecting .pip,
+[data-skin='ronin'] .conn.offline .pip {
+  background: var(--ink);
+  border-radius: 0;
+}
+[data-skin='ronin'] .share-btn,
+[data-skin='ronin'] .install-btn {
+  background: var(--bone);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--ink);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  padding: 8px 9px;
+  white-space: nowrap;
+}
+[data-skin='ronin'] .share-btn:hover,
+[data-skin='ronin'] .install-btn:hover {
+  background: #fff;
+}
+[data-skin='ronin'] .share-btn:active,
+[data-skin='ronin'] .install-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+/* ---- buttons ---- */
+[data-skin='ronin'] .btn {
+  background: var(--bone);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+[data-skin='ronin'] .btn:hover {
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+[data-skin='ronin'] .btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+[data-skin='ronin'] .btn.primary {
+  background: var(--red);
+  border-color: var(--ink);
+  color: var(--bone);
+}
+[data-skin='ronin'] .btn.primary:hover {
+  background: var(--red-deep);
+  color: var(--bone);
+}
+[data-skin='ronin'] .btn.danger {
+  background: var(--bone);
+  border-color: var(--ink);
+  color: var(--red-deep);
+}
+[data-skin='ronin'] .btn.danger:hover {
+  background: #f2c9c5;
+  color: #7c0f09;
+}
+[data-skin='ronin'] .link {
+  color: var(--ink);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+[data-skin='ronin'] .link:hover {
+  color: var(--red-deep);
+}
+[data-skin='ronin'] .icon-btn {
+  color: var(--ink);
+  border-radius: 0;
+  font-size: 14px;
+}
+[data-skin='ronin'] .icon-btn:hover {
+  background: var(--ink);
+  color: var(--bone);
+}
+[data-skin='ronin'] .icon-btn.danger:hover {
+  background: var(--red);
+  color: var(--bone);
+}
+[data-skin='ronin'] .pin-btn.on {
+  background: var(--red);
+  color: var(--bone);
+  box-shadow: none;
+}
+[data-skin='ronin'] .icon-btn.pin-btn.on:hover {
+  background: var(--ink);
+  color: var(--bone);
+}
+
+/* ---- cards: bone paper with hard black ink shadows ---- */
+[data-skin='ronin'] .card,
+[data-skin='ronin'] .stat-card,
+[data-skin='ronin'] .post-card,
+[data-skin='ronin'] .ann-card,
+[data-skin='ronin'] .member-card,
+[data-skin='ronin'] .file-card,
+[data-skin='ronin'] .cal-card,
+[data-skin='ronin'] .archive-card,
+[data-skin='ronin'] .profile-card,
+[data-skin='ronin'] .form-card,
+[data-skin='ronin'] .archive-card.burned,
+[data-skin='ronin'] .composer {
+  background: var(--card);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: var(--hard);
+}
+[data-skin='ronin'] .sec-head h2 {
+  font-size: clamp(30px, 3.4vw, 42px);
+  line-height: 0.98;
+  color: var(--ink);
+}
+[data-skin='ronin'] .sec-head p {
+  color: #200d0a;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+[data-skin='ronin'] .card-head h3 {
+  font-size: 20px;
+}
+[data-skin='ronin'] .card-head .link {
+  color: var(--ink);
+}
+[data-skin='ronin'] .stat-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: #f4f0e4;
+}
+[data-skin='ronin'] .stat-ico {
+  font-size: 19px;
+  filter: grayscale(1) contrast(1.3);
+}
+[data-skin='ronin'] .stat-card strong {
+  font-family: 'Anton', Impact, sans-serif;
+  font-weight: 400;
+  font-size: 42px;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+}
+[data-skin='ronin'] .stat-card small {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--ink-soft);
+}
+
+/* ---- forms ---- */
+[data-skin='ronin'] input,
+[data-skin='ronin'] textarea,
+[data-skin='ronin'] select,
+[data-skin='ronin'] .search,
+[data-skin='ronin'] .notes-box {
+  background: #f7f3e8;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  color: var(--ink);
+  box-shadow: none;
+  font-family: 'Barlow Condensed', 'Archivo', sans-serif;
+  font-size: 15px;
+}
+[data-skin='ronin'] input::placeholder,
+[data-skin='ronin'] textarea::placeholder {
+  color: #756d5e;
+}
+[data-skin='ronin'] input:focus,
+[data-skin='ronin'] textarea:focus,
+[data-skin='ronin'] select:focus,
+[data-skin='ronin'] .search:focus,
+[data-skin='ronin'] .notes-box:focus {
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--red);
+  background: #fff;
+}
+[data-skin='ronin'] .form-grid label > span,
+[data-skin='ronin'] .form-card > label > span,
+[data-skin='ronin'] .modal-card label > span,
+[data-skin='ronin'] .field-label {
+  color: var(--ink);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+[data-skin='ronin'] .check-row input {
+  accent-color: var(--red);
+}
+
+/* ---- segmented controls, tabs, categories ---- */
+[data-skin='ronin'] .seg {
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 rgba(11, 10, 9, 0.45);
+}
+[data-skin='ronin'] .seg button {
+  color: #c9c3b4;
+  border-radius: 0;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+[data-skin='ronin'] .seg button.on {
+  background: var(--red);
+  color: var(--bone);
+}
+[data-skin='ronin'] .cat-btn,
+[data-skin='ronin'] .folder-tabs button {
+  background: var(--bone);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  color: var(--ink);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+[data-skin='ronin'] .cat-btn:hover,
+[data-skin='ronin'] .folder-tabs button:hover {
+  background: #fff;
+}
+[data-skin='ronin'] .cat-btn.on,
+[data-skin='ronin'] .folder-tabs button.on,
+[data-skin='ronin'] .folder-tabs button.pin-tab.on {
+  background: var(--ink);
+  color: var(--bone);
+  border-color: var(--ink);
+}
+
+/* ---- tags and pills ---- */
+[data-skin='ronin'] .tag,
+[data-skin='ronin'] .prio-tag,
+[data-skin='ronin'] .pill {
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+[data-skin='ronin'] .prio-tag.normal,
+[data-skin='ronin'] .pill.active {
+  background: #d8d2c3;
+  color: var(--ink);
+}
+[data-skin='ronin'] .prio-tag.important,
+[data-skin='ronin'] .pill.soon,
+[data-skin='ronin'] .tag.pin,
+[data-skin='ronin'] .tag.announcement {
+  background: var(--red);
+  color: var(--bone);
+}
+[data-skin='ronin'] .prio-tag.urgent,
+[data-skin='ronin'] .pill.overdue,
+[data-skin='ronin'] .tag.burned {
+  background: var(--ink);
+  color: var(--bone);
+}
+[data-skin='ronin'] .tag.done,
+[data-skin='ronin'] .pill.done,
+[data-skin='ronin'] .tag.you {
+  background: var(--ink);
+  color: var(--bone);
+}
+[data-skin='ronin'] .tag.homework {
+  background: var(--bone);
+  color: var(--ink);
+}
+[data-skin='ronin'] .tag.post {
+  background: var(--ink);
+  color: var(--bone);
+}
+[data-skin='ronin'] .tag.cat.work {
+  background: #d8d2c3;
+  color: var(--ink);
+}
+[data-skin='ronin'] .tag.cat.fun {
+  background: var(--red);
+  color: var(--bone);
+}
+[data-skin='ronin'] .version-badge {
+  background: var(--ink);
+  color: var(--bone);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 rgba(11, 10, 9, 0.45);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+/* ---- empty state ---- */
+[data-skin='ronin'] .empty {
+  background: rgba(11, 10, 9, 0.24);
+  border: 2px dashed var(--ink);
+  border-radius: 0;
+  color: #1c0b09;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+}
+[data-skin='ronin'] .empty strong {
+  color: var(--ink);
+  font-family: 'Anton', Impact, sans-serif;
+  font-weight: 400;
+  font-size: 20px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+[data-skin='ronin'] .card .empty {
+  background: #f7f3e8;
+  color: var(--ink-soft);
+}
+
