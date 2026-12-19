@@ -8,6 +8,7 @@ import './image-fix.css'
 import './install.css'
 import './notifications.css'
 import './social.css'
+import './features.css'
 import './skins.css'
 import './skins-curious.css'
 import './skins-ronin.css'
@@ -30,5 +31,5 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
-  </StrictMode>,
+  </StrictMode>
 )

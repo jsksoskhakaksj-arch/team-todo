@@ -1,0 +1,462 @@
+/* ---------- feature styles added in UP 5.0 ---------- */
+
+/* ---------- full notifications page ---------- */
+.notif-page-card {
+  margin-bottom: 14px;
+  padding: 14px;
+}
+.notif-page-card .notif-toggle {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.notif-page-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.notif-page-list {
+  padding: 0;
+  overflow: visible;
+}
+.notif-page-list .notif-item {
+  padding: 11px 10px;
+  border-radius: 12px;
+}
+
+/* ---------- one-time question: turn on notifications? ---------- */
+.notif-ask {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(20, 16, 12, 0.58);
+  backdrop-filter: blur(5px);
+  animation: fadeIn 0.18s ease both;
+}
+.notif-ask-card {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 28px 24px 22px;
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.38);
+  animation: popCard 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+.notif-ask-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.notif-ask-art {
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 32px;
+  line-height: 1;
+  margin-bottom: 4px;
+  animation: notifRing 1.8s ease-in-out infinite;
+}
+@keyframes notifRing {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  76% {
+    transform: rotate(12deg);
+  }
+  84% {
+    transform: rotate(-10deg);
+  }
+  92% {
+    transform: rotate(6deg);
+  }
+}
+.notif-ask-card h2 {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.notif-ask-card p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.notif-ask-card p strong {
+  color: var(--ink);
+}
+.notif-ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.notif-ask-card > small {
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+/* ---------- per-user "ทำแล้ว" on homework ---------- */
+.note-done-row {
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.35;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: rgba(47, 191, 155, 0.2);
+  color: #0f6650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip-btn.done-btn.on {
+  background: #2fbf9b;
+  color: #fff;
+}
+.chip-btn.done-btn.on:hover {
+  background: #27a987;
+}
+
+/* ---------- navigation badges (new activity counts) ---------- */
+.nav-badge {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--coral);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 18px;
+  text-align: center;
+  flex: none;
+}
+.bn-ico {
+  position: relative;
+  display: inline-flex;
+  line-height: 1;
+}
+.bn-badge {
+  position: absolute;
+  top: -5px;
+  right: -13px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--coral);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 900;
+  font-style: normal;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--card);
+  pointer-events: none;
+}
+.more-sheet {
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+}
+
+/* ---------- chat read receipts ---------- */
+.read-receipt {
+  font-size: 9px !important;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.read-receipt.read {
+  color: #12805f;
+}
+
+/* ---------- pin button + pinned tab ---------- */
+.pin-btn.on {
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.folder-tabs button.pin-tab.on {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
+/* ---------- profile: homework done history ---------- */
+.profile-stats {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  max-width: 500px;
+}
+.done-history {
+  margin-bottom: 14px;
+}
+.done-history .card-head {
+  margin-bottom: 8px;
+}
+.done-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.done-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: #fbf8f2;
+  border: 1px solid var(--line);
+}
+.done-check {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: #2fbf9b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+}
+.done-list strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.done-list small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+/* ---------- settings + update history ---------- */
+.version-badge {
+  display: inline-block;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.settings-owner {
+  font-size: 18px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.settings-card .muted {
+  line-height: 1.5;
+}
+.settings-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.dev-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+  background: linear-gradient(135deg, #2d2a4a, #453c78);
+  color: #fff;
+  border-color: transparent;
+}
+.dev-avatar {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.dev-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #ffd97a;
+  text-transform: uppercase;
+}
+.dev-card h3 {
+  font-size: 22px;
+  font-weight: 900;
+  margin: 2px 0 2px;
+}
+.dev-card .muted {
+  color: #d9d4ef;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.dev-ig {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background 0.15s, transform 0.1s;
+}
+.dev-ig:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+.dev-ig:active {
+  transform: scale(0.97);
+}
+.release-card .card-head {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.release-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.release {
+  display: flex;
+  gap: 12px;
+  position: relative;
+}
+.release-rail {
+  flex: none;
+  width: 18px;
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+.release-rail::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+}
+.release:first-child .release-rail::before {
+  top: 8px;
+}
+.release:last-child .release-rail::before {
+  bottom: calc(100% - 10px);
+}
+.release-dot {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--ink-soft);
+}
+.release.current .release-dot {
+  background: var(--coral);
+  border-color: var(--coral);
+  box-shadow: 0 0 0 4px rgba(255, 107, 87, 0.2);
+}
+.release-body {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 18px;
+}
+.release-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.release-ver {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+.release.current .release-ver {
+  color: var(--coral);
+}
+.release-date {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.release-body h4 {
+  font-size: 14px;
+  font-weight: 800;
+  margin: 3px 0 6px;
+}
+.release-body ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.release-body li::marker {
+  color: var(--coral);
+}
+
+@media (max-width: 700px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+  .dev-card {
+    align-items: flex-start;
+  }
+  .profile-stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-width: 100%;
+  }
+}
