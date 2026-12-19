@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useWorkspace } from './useWorkspace'
+import { BOARD_CODE_CHARS, useWorkspace } from './useWorkspace'
 import { useNotifications, type Notif } from './notifications'
 import { NotifAsk, NotifBell, NotificationsPage } from './Notifications'
 import type { Ctx } from './ui'
@@ -55,6 +55,10 @@ export default function App() {
   const [skin, setSkin] = useSkin()
   const [skinOpen, setSkinOpen] = useState(false)
   const [chatPeer, setChatPeer] = useState('')
+  const [linkOpen, setLinkOpen] = useState(false)
+  const [linkDraft, setLinkDraft] = useState('')
+  const [linkErr, setLinkErr] = useState('')
+  const [linkBusy, setLinkBusy] = useState(false)
   const activeSkin = SKINS.find((s) => s.id === skin) || SKINS[0]
   const { boardId, board, members, status, act, upload, toast, setToast, userId } = useWorkspace(name)
   const toastTimer = useRef<number | undefined>(undefined)
@@ -84,6 +88,13 @@ export default function App() {
       flash(`${icon} ${label} · ${n.author}: ${n.text.slice(0, 44)}`)
     },
   })
+
+  useEffect(() => {
+    const made = sessionStorage.getItem('todo-new-link')
+    if (!made) return
+    sessionStorage.removeItem('todo-new-link')
+    flash(`🔗 ลิงก์ใหม่ของคุณ: ?b=${made} · กด SHARE LINK เพื่อส่งให้ทีม`)
+  }, [flash])
 
   useEffect(() => {
     if (!new URLSearchParams(location.search).get('b')) {
@@ -123,12 +134,59 @@ export default function App() {
   }
 
   const share = async () => {
+    const url = new URL(location.href)
+    url.hash = ''
+    const link = url.toString()
     try {
-      await navigator.clipboard.writeText(location.href)
+      await navigator.clipboard.writeText(link)
       window.alert('LINK COPIED — send it to your team')
     } catch {
-      window.prompt('Copy this link for your team:', location.href)
+      window.prompt('Copy this link for your team:', link)
     }
+  }
+
+  // Make a fresh link code for a person who wants a board of their own.
+  const makeBoardCode = () => {
+    const bytes = new Uint8Array(6)
+    crypto.getRandomValues(bytes)
+    let code = ''
+    for (const b of bytes) code += BOARD_CODE_CHARS[b % BOARD_CODE_CHARS.length]
+    return `bulletin-${code}`
+  }
+
+  const createLink = async () => {
+    const cleanName = nameDraft.trim().slice(0, 40)
+    if (!cleanName) {
+      setLinkErr('ใส่ชื่อของคุณด้านบนก่อน')
+      return
+    }
+    const typed = linkDraft.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32)
+    if (linkDraft.trim() && typed.length < 3) {
+      setLinkErr('ชื่อลิงก์ต้องมีอย่างน้อย 3 ตัวอักษร ใช้ a-z, 0-9, - หรือ _')
+      return
+    }
+    setLinkErr('')
+    if (typed) {
+      setLinkBusy(true)
+      try {
+        const res = await fetch(`/api/board-exists?b=${encodeURIComponent(typed)}`)
+        const data = await res.json()
+        if (data.exists) {
+          setLinkErr('ชื่อลิงก์นี้มีคนใช้แล้ว ลองชื่ออื่น หรือเว้นว่างให้ระบบสุ่มให้')
+          setLinkBusy(false)
+          return
+        }
+      } catch {
+        // Offline check failed: the new link still works when the server is back.
+      }
+    }
+    const code = typed || makeBoardCode()
+    localStorage.setItem('todo-name', cleanName)
+    sessionStorage.setItem('todo-new-link', code)
+    const url = new URL(location.href)
+    url.searchParams.set('b', code)
+    url.hash = ''
+    location.href = url.toString()
   }
 
   const isOwner = Boolean(board && board.ownerId && board.ownerId === userId)
@@ -395,6 +453,56 @@ export default function App() {
                 CANCEL
               </button>
             ) : null}
+            <div className="gate-sep">
+              <span>หรือ</span>
+            </div>
+            {linkOpen ? (
+              <div className="gate-link-box">
+                <p>
+                  สร้างลิงก์แยกของตัวเอง ลิงก์ใหม่จะเป็นของคุณคนเดียว (เจ้าของลิงก์) และไม่ปนกับบอร์ดนี้
+                </p>
+                <label className="gate-link-label" htmlFor="gate-link-input">
+                  ชื่อลิงก์ (ไม่บังคับ)
+                </label>
+                <div className="gate-link-row">
+                  <span className="gate-link-prefix">?b=</span>
+                  <input
+                    id="gate-link-input"
+                    value={linkDraft}
+                    onChange={(e) => {
+                      setLinkDraft(e.target.value)
+                      setLinkErr('')
+                    }}
+                    placeholder="เว้นว่าง = สุ่มให้"
+                    maxLength={32}
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-label="ชื่อลิงก์"
+                  />
+                </div>
+                {linkErr ? <div className="gate-link-err">{linkErr}</div> : null}
+                <button
+                  type="button"
+                  className="gate-create-btn"
+                  disabled={!nameDraft.trim() || linkBusy}
+                  onClick={createLink}
+                >
+                  {linkBusy ? 'กำลังตรวจชื่อลิงก์…' : '🔗 สร้างลิงก์แยก + เข้าบอร์ด'}
+                </button>
+                {!nameDraft.trim() ? <small className="gate-link-hint">ใส่ชื่อของคุณด้านบนก่อนนะ</small> : null}
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="ghost gate-link-toggle"
+                onClick={() => {
+                  setLinkOpen(true)
+                  setLinkErr('')
+                }}
+              >
+                🔗 สร้างลิงก์แยกของฉันเอง
+              </button>
+            )}
           </form>
         </div>
       ) : null}

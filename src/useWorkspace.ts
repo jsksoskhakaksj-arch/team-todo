@@ -2,9 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ConnStatus, Member, Workspace } from './types'
 import { shrinkImage } from './compress'
 
+// Main link of the app. Keep in sync with server/index.js.
+export const DEFAULT_BOARD = 'bulletin-7f3k9q'
+export const BOARD_CODE_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789'
+
 function boardIdFromUrl() {
   const p = new URLSearchParams(location.search).get('b')
-  return (p || 'team').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'team'
+  return (p || DEFAULT_BOARD).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || DEFAULT_BOARD
 }
 
 function socketUrl() {
