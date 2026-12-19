@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChatMessage, Homework, Post, Workspace } from './types'
+import { subscribePush, unsubscribePush } from './push'
 
 export type NotifKind = 'message' | 'post' | 'homework'
 
@@ -170,6 +171,8 @@ export function useNotifications({
   const desktopRef = useRef(desktopOn)
   const onNewRef = useRef(onNew)
   const askedRef = useRef(false)
+  // True when this device has a push subscription, so the closed app still gets alerts.
+  const pushRef = useRef(false)
   desktopRef.current = desktopOn
   onNewRef.current = onNew
 
@@ -222,6 +225,7 @@ export function useNotifications({
     onNewRef.current?.(newest)
     if (
       desktopRef.current &&
+      !pushRef.current &&
       typeof Notification !== 'undefined' &&
       Notification.permission === 'granted' &&
       document.hidden
@@ -235,6 +239,25 @@ export function useNotifications({
       }
     }
   }, [board, boardId, me, userId])
+
+  // Keep the phone push subscription in sync with the alert switch.
+  useEffect(() => {
+    if (!boardId || !me || !userId) return
+    let cancelled = false
+    const run = async () => {
+      if (desktopOn && permission === 'granted') {
+        const ok = await subscribePush(boardId, userId, me)
+        if (!cancelled) pushRef.current = ok
+      } else {
+        pushRef.current = false
+        if (!desktopOn) await unsubscribePush()
+      }
+    }
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [boardId, me, userId, desktopOn, permission])
 
   // First visit on this device: ask once whether desktop alerts are allowed.
   useEffect(() => {

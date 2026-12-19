@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Notif, NotifKind } from './notifications'
 import { fullTime, relTime } from './types'
 import { SectionHead } from './ui'
+import { needsIOSInstall, pushSupported } from './push'
 
 function notifIcon(n: Notif) {
   if (n.kind === 'message') return n.peer ? '✉️' : '💬'
@@ -16,9 +17,10 @@ function notifLabel(n: Notif) {
 }
 
 function desktopHelp(permission: NotificationPermission | 'unsupported', on: boolean) {
+  if (needsIOSInstall()) return 'ติดตั้งแอปบนหน้าจอโฮมก่อน (Share → Add to Home Screen)'
   if (permission === 'unsupported') return 'Not supported in this browser'
   if (permission === 'denied') return 'Blocked in browser settings'
-  return on ? 'On · alerts show when this tab is hidden' : 'Off · get alerts outside this tab'
+  return on ? 'On · alerts show even when the app is closed' : 'Off · get alerts on your phone and computer'
 }
 
 function NotifRow({ n, onOpen }: { n: Notif; onOpen: (n: Notif) => void }) {
@@ -59,7 +61,7 @@ function DesktopToggle({
         <i />
       </span>
       <span>
-        <strong>Desktop alerts</strong>
+        <strong>Push alerts · แจ้งเตือนมือถือ/คอม</strong>
         <small>{desktopHelp(permission, desktopOn)}</small>
       </span>
     </button>
@@ -225,6 +227,19 @@ export function NotificationsPage({
           The bell in the top bar shows the newest items. This page keeps the full list ({list.length}
           {list.length === 60 ? ' latest' : ''}). {unread > 0 ? `${unread} still unread.` : 'You are all caught up.'}
         </p>
+        {needsIOSInstall() ? (
+          <p className="notif-page-hint notif-ios-hint">
+            📱 บน iPhone/iPad: ต้องติดตั้งแอปก่อน — แตะ Share แล้วเลือก “เพิ่มไปที่หน้าจอโฮม” จากนั้นเปิดแอปจากหน้าจอโฮม แล้วกด “เปิดการแจ้งเตือน” อีกครั้ง
+          </p>
+        ) : !pushSupported() ? (
+          <p className="notif-page-hint notif-ios-hint">
+            เบราว์เซอร์นี้ยังไม่รองรับการแจ้งเตือนแบบพุช ลองใช้ Chrome, Safari หรือติดตั้งแอปเป็นแอปบนหน้าจอโฮม
+          </p>
+        ) : (
+          <p className="notif-page-hint">
+            เปิดไว้แล้วจะแจ้งเตือนเข้ามือถือ/คอมได้แม้ปิดแอป (ต้องอนุญาตการแจ้งเตือนในเบราว์เซอร์ด้วย)
+          </p>
+        )}
       </div>
 
       <div className="folder-tabs">
