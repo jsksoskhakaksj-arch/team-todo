@@ -456,3 +456,65 @@
     display: none;
   }
 }
+
+/* ---- own-link box on the name gate + developer credit (UP 5.1) ---- */
+[data-skin='ronin'] .gate-link-box {
+  background: rgba(11, 10, 9, 0.05);
+  border: 2px dashed var(--ink);
+  border-radius: 0;
+}
+[data-skin='ronin'] .gate-link-box p,
+[data-skin='ronin'] .gate-link-label,
+[data-skin='ronin'] .gate-link-hint {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+[data-skin='ronin'] .gate-link-label {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+[data-skin='ronin'] .gate-link-prefix {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+}
+[data-skin='ronin'] .gate-card .gate-link-row input {
+  border: 2px solid var(--ink);
+  border-radius: 0;
+}
+[data-skin='ronin'] .gate-create-btn {
+  background: var(--ink);
+  color: var(--bone);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--red);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+[data-skin='ronin'] .gate-create-btn:hover {
+  background: var(--red);
+}
+[data-skin='ronin'] .gate-link-err {
+  color: var(--red);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px;
+}
+[data-skin='ronin'] .dev-credit {
+  border-top: 2px dashed var(--ink);
+  color: var(--bone);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+[data-skin='ronin'] .dev-credit strong {
+  color: var(--bone);
+  font-family: 'Anton', Impact, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+[data-skin='ronin'] .dev-credit a:hover {
+  color: var(--gold, #ffd97a);
+}
