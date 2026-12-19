@@ -12,6 +12,9 @@ const ROOT = path.join(__dirname, '..')
 const DATA_DIR = path.join(ROOT, 'data')
 const BLOB_DIR = path.join(DATA_DIR, 'blobs')
 const FILE = path.join(DATA_DIR, 'boards.json')
+// Main link of the app. Old `team` links still work and are copied here once.
+const DEFAULT_BOARD = 'bulletin-7f3k9q'
+const LEGACY_BOARD = 'team'
 const PORT = Number(process.env.PORT) || 3003
 const DATABASE_URL = process.env.DATABASE_URL || ''
 
@@ -133,7 +136,7 @@ function newBoard(id) {
 }
 
 function normalize(b) {
-  const base = newBoard(b.id || 'team')
+  const base = newBoard(b.id || DEFAULT_BOARD)
   // Old to-do list data becomes homework notes so nothing is lost.
   if (!Array.isArray(b.homework) && Array.isArray(b.tasks)) {
     b.homework = b.tasks.map((t) => ({
@@ -152,7 +155,7 @@ function normalize(b) {
     ...base,
     ...b,
     notes: typeof b.notes === 'string' ? b.notes.slice(0, 8000) : '',
-    name: b.id === 'team' ? 'TEAM BULLETIN BOARD' : b.name || base.name,
+    name: b.id === DEFAULT_BOARD || b.id === LEGACY_BOARD ? 'TEAM BULLETIN BOARD' : b.name || base.name,
     homework: Array.isArray(b.homework) ? b.homework : [],
     announcements: Array.isArray(b.announcements) ? b.announcements : [],
     posts: Array.isArray(b.posts) ? b.posts : [],
@@ -166,6 +169,30 @@ function normalize(b) {
   }
 }
 
+async function loadBoardRecord(id) {
+  if (boards[id]) return JSON.parse(JSON.stringify(boards[id]))
+  if (pool) {
+    try {
+      const res = await pool.query('select data from boards where id = $1', [id])
+      if (res.rows[0]?.data) return res.rows[0].data
+    } catch (err) {
+      console.error('db read failed:', err.message)
+    }
+  }
+  return null
+}
+
+function hasBoardContent(b) {
+  if (!b) return false
+  return Boolean(
+    b.ownerId ||
+      (b.notes && String(b.notes).trim()) ||
+      ['homework', 'announcements', 'posts', 'events', 'files', 'archive', 'chat'].some(
+        (k) => Array.isArray(b[k]) && b[k].length > 0,
+      ),
+  )
+}
+
 async function ensureBoard(id) {
   if (boards[id]) {
     if (!Array.isArray(boards[id].homework) || typeof boards[id].notes !== 'string') {
@@ -174,16 +201,20 @@ async function ensureBoard(id) {
     }
     return boards[id]
   }
-  if (pool) {
-    try {
-      const res = await pool.query('select data from boards where id = $1', [id])
-      if (res.rows[0]?.data) {
-        boards[id] = normalize({ ...res.rows[0].data, id })
-        if (boards[id].homework.length && !Array.isArray(res.rows[0].data.homework)) persist(id)
-        return boards[id]
-      }
-    } catch (err) {
-      console.error('db read failed:', err.message)
+  const stored = await loadBoardRecord(id)
+  if (stored) {
+    boards[id] = normalize({ ...stored, id })
+    if (boards[id].homework.length && !Array.isArray(stored.homework)) persist(id)
+    return boards[id]
+  }
+  // The old main board (`team`) moves to the new main link, so its data and
+  // owner stay with us. The old link keeps working as a copy.
+  if (id === DEFAULT_BOARD) {
+    const legacy = await loadBoardRecord(LEGACY_BOARD)
+    if (hasBoardContent(legacy)) {
+      boards[id] = normalize({ ...legacy, id })
+      persist(id)
+      return boards[id]
     }
   }
   boards[id] = newBoard(id)
@@ -647,8 +678,24 @@ app.get('/api/health', (_req, res) =>
   res.json({ ok: true, storage: pool ? 'postgres' : 'file', boards: Object.keys(boards).length }),
 )
 
+// Used by the name screen before a person creates their own separate link.
+app.get('/api/board-exists', async (req, res) => {
+  const id = str(req.query.b, 40).replace(/[^a-zA-Z0-9_-]/g, '') || ''
+  if (!id || id === DEFAULT_BOARD || id === LEGACY_BOARD) return res.json({ exists: true })
+  if (boards[id]) return res.json({ exists: true })
+  if (pool) {
+    try {
+      const r = await pool.query('select 1 from boards where id = $1', [id])
+      return res.json({ exists: !!r.rows[0] })
+    } catch {
+      return res.json({ exists: false })
+    }
+  }
+  res.json({ exists: false })
+})
+
 app.post('/api/upload', express.raw({ type: '*/*', limit: '25mb' }), async (req, res) => {
-  const boardId = str(req.query.b, 40).replace(/[^a-zA-Z0-9_-]/g, '') || 'team'
+  const boardId = str(req.query.b, 40).replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_BOARD
   const buf = Buffer.isBuffer(req.body) ? req.body : null
   if (!buf || !buf.length) return res.status(400).json({ error: 'empty file' })
   const name = decodeURIComponent(String(req.headers['x-name'] || 'file')).slice(0, 120)
@@ -788,7 +835,7 @@ wss.on('connection', (ws) => {
     if (!msg || typeof msg.t !== 'string') return
 
     if (msg.t === 'join') {
-      const id = str(msg.boardId, 40).replace(/[^a-zA-Z0-9_-]/g, '') || 'team'
+      const id = str(msg.boardId, 40).replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_BOARD
       const name = str(msg.name, 40) || 'GUEST'
       if (boardId && boardId !== id) {
         roomOf(boardId).delete(ws)
