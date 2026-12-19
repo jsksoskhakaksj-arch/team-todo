@@ -6,6 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import crypto from 'node:crypto'
 import pg from 'pg'
+import { createPush } from './push.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.join(__dirname, '..')
@@ -57,6 +58,9 @@ if (DATABASE_URL) {
 } else {
   console.log('storage: json file')
 }
+
+// Phone push alerts live in their own store, separate from board data.
+const push = createPush({ dataDir: DATA_DIR, pool })
 
 /** boardId -> workspace object */
 const boards = {}
@@ -694,6 +698,28 @@ app.get('/api/board-exists', async (req, res) => {
   res.json({ exists: false })
 })
 
+// Public key the browser needs to make a push subscription.
+app.get('/api/push/key', async (_req, res) => {
+  try {
+    res.json({ key: await push.publicKey() })
+  } catch (err) {
+    res.status(500).json({ error: 'push unavailable' })
+  }
+})
+
+app.post('/api/push/subscribe', express.json({ limit: '32kb' }), async (req, res) => {
+  const board = str(req.query.b, 40).replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_BOARD
+  const ok = await push.subscribe(board, req.body)
+  if (!ok) return res.status(400).json({ error: 'bad subscription' })
+  res.json({ ok: true })
+})
+
+app.post('/api/push/unsubscribe', express.json({ limit: '8kb' }), async (req, res) => {
+  const endpoint = req.body && typeof req.body.endpoint === 'string' ? req.body.endpoint : ''
+  await push.unsubscribe(endpoint)
+  res.json({ ok: true })
+})
+
 app.post('/api/upload', express.raw({ type: '*/*', limit: '25mb' }), async (req, res) => {
   const boardId = str(req.query.b, 40).replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_BOARD
   const buf = Buffer.isBuffer(req.body) ? req.body : null
@@ -888,6 +914,9 @@ wss.on('connection', (ws) => {
       if (changed) {
         persist(boardId)
         broadcast(boardId, { t: 'state', board })
+        if (msg.kind === 'chat.send' || msg.kind === 'post.add' || msg.kind === 'hw.add') {
+          push.notifyActivity(board.id, ws.user, msg.kind, msg.data).catch((err) => console.warn('push error:', err.message))
+        }
       }
       return
     }
@@ -920,6 +949,8 @@ app.get('*', (_req, res) => {
   if (fs.existsSync(index)) res.sendFile(index)
   else res.status(404).send('Run "npm run build" first.')
 })
+
+await push.init()
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`team bulletin server on http://0.0.0.0:${PORT}`)
