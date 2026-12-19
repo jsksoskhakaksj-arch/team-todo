@@ -20,7 +20,7 @@ export function Members({ ctx }: { ctx: Ctx }) {
 
   const people = useMemo<Person[]>(() => {
     const map = new Map<string, Person>()
-    const get = (name: string) => {
+    const get = (name: string, _uid?: string) => {
       let p = map.get(name)
       if (!p) {
         p = { name, online: false, done: 0, open: 0, posts: 0, announcements: 0, lastAt: 0, lastWhat: '' }
@@ -28,8 +28,22 @@ export function Members({ ctx }: { ctx: Ctx }) {
       }
       return p
     }
-    for (const m of members) get(m.name).online = true
-    get(me)
+    // Show every member who ever joined this board, not only people who posted.
+    const nameById = new Map<string, string>()
+    for (const bm of board.members || []) {
+      get(bm.name, bm.id)
+      nameById.set(bm.id, bm.name)
+    }
+    for (const pr of Object.values(board.profiles || {})) {
+      get(pr.name, pr.userId)
+      if (pr.userId) nameById.set(pr.userId, pr.name)
+    }
+    for (const m of members) {
+      get(m.name, m.id).online = true
+      nameById.set(m.id, m.name)
+    }
+    get(me, ctx.userId)
+    nameById.set(ctx.userId, me)
     const touch = (name: string, at: number, what: string) => {
       const p = get(name)
       if (at > p.lastAt) {
@@ -38,10 +52,20 @@ export function Members({ ctx }: { ctx: Ctx }) {
       }
     }
     for (const h of board.homework) {
-      const p = get(h.author)
-      if (h.done) p.done++
-      else p.open++
+      const p = get(h.author, h.authorId)
+      const completed = h.completedBy || []
+      if (!h.done && completed.length === 0) p.open++
       touch(h.author, h.createdAt, `added homework “${h.title}”`)
+      for (const key of completed) {
+        const name = key === ctx.userId ? me : nameById.get(key) || key
+        get(name, key === me ? ctx.userId : key).done++
+        touch(name, h.completedAt?.[key] || h.updatedAt || h.createdAt, `ทำแล้ว: “${h.title}”`)
+      }
+      // Old records kept one name in doneBy.
+      if (completed.length === 0 && h.done && h.doneBy) {
+        get(h.doneBy).done++
+        touch(h.doneBy, h.updatedAt || h.createdAt, `ทำแล้ว: “${h.title}”`)
+      }
     }
     for (const p of board.posts) {
       get(p.author).posts++
@@ -56,13 +80,13 @@ export function Members({ ctx }: { ctx: Ctx }) {
     for (const f of board.files) touch(f.author, f.createdAt, `shared ${f.name}`)
     for (const e of board.events) touch(e.author, e.createdAt, `added event “${e.title}”`)
     return [...map.values()].sort((a, b) => Number(b.online) - Number(a.online) || b.lastAt - a.lastAt)
-  }, [board, members, me])
+  }, [board, members, me, ctx.userId])
 
   const shown = people.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()))
 
   return (
     <div>
-      <SectionHead title="👥 Members" sub="Everyone on this board has the same rights. Say hi to your team.">
+      <SectionHead title="👥 Members" sub="Everyone who has joined this board, including people who have not posted yet. Tap a card to open their profile.">
         <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Find a member…" />
       </SectionHead>
 
