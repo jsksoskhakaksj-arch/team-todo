@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Empty, SectionHead } from '../ui'
-import { formatDue, hwStatus, isMine, relTime, todayStr, type Homework as Hw } from '../types'
+import { formatDue, hwStatus, isHwDone, isHwDoneBy, isMine, relTime, todayStr, type Homework as Hw } from '../types'
 
 const NOTE_COLORS = ['#fff4b8', '#ffd9e2', '#c9f2e0', '#cfe3ff', '#ffe2bd', '#e6d6ff']
 const noteColor = (s: string) => {
@@ -53,7 +53,9 @@ export function Homework({ ctx }: { ctx: Ctx }) {
   }
 
   const notes = [...board.homework].sort((a, b) => {
-    if (a.done !== b.done) return Number(a.done) - Number(b.done)
+    const ad = Number(isHwDone(a))
+    const bd = Number(isHwDone(b))
+    if (ad !== bd) return ad - bd
     return (a.due || '9999').localeCompare(b.due || '9999')
   })
   const burning = notes.filter((h) => h.burningAt)
@@ -133,8 +135,17 @@ export function Homework({ ctx }: { ctx: Ctx }) {
                 hw={h}
                 index={i}
                 mine={isMine(h, me, ctx.userId)}
+                doneByMe={isHwDoneBy(h, me, ctx.userId)}
+                doneNames={doneNamesOf(ctx, h)}
                 onEdit={() => setEditing(h)}
-                onDone={() => act('hw.update', { id: h.id, done: !h.done })}
+                onDone={() => {
+                  // Old single-done records: the person who ticked it can untick.
+                  if (h.done && h.doneBy === me && (h.completedBy || []).length === 0) {
+                    act('hw.update', { id: h.id, done: false })
+                  } else {
+                    act('hw.complete', { id: h.id })
+                  }
+                }}
                 onArchive={() => act('hw.archive', { id: h.id })}
                 onDelete={() => {
                   if (window.confirm(`Delete "${h.title}"? This cannot be undone.`)) act('hw.delete', { id: h.id })
@@ -159,10 +170,31 @@ export function Homework({ ctx }: { ctx: Ctx }) {
   )
 }
 
+/** Names of everyone who marked this homework as done. */
+function doneNamesOf(ctx: Ctx, hw: Hw) {
+  const ids = hw.completedBy || []
+  const names: string[] = []
+  for (const id of ids) {
+    if (id === ctx.userId) {
+      names.push(ctx.me)
+      continue
+    }
+    const fromBoard = (ctx.board.members || []).find((m) => m.id === id)
+    const fromOnline = ctx.members.find((m) => m.id === id)
+    const fromProfile = Object.values(ctx.board.profiles || {}).find((p) => p.userId === id)
+    names.push(fromBoard?.name || fromOnline?.name || fromProfile?.name || id)
+  }
+  // Old records stored a single name in doneBy.
+  if (hw.done && hw.doneBy && ids.length === 0 && !names.includes(hw.doneBy)) names.push(hw.doneBy)
+  return [...new Set(names)]
+}
+
 function NoteCard({
   hw,
   index,
   mine,
+  doneByMe,
+  doneNames,
   onEdit,
   onDone,
   onArchive,
@@ -171,12 +203,15 @@ function NoteCard({
   hw: Hw
   index: number
   mine: boolean
+  doneByMe: boolean
+  doneNames: string[]
   onEdit: () => void
   onDone: () => void
   onArchive: () => void
   onDelete: () => void
 }) {
-  const st = hwStatus(hw)
+  const anyDone = isHwDone(hw)
+  const st = anyDone ? 'done' : hwStatus(hw)
   const rot = ((index * 37) % 9) - 4
   const bg = noteColor(hw.subject || hw.title)
   const burning = Boolean(hw.burningAt)
@@ -201,6 +236,12 @@ function NoteCard({
       </div>
       <h3 className="note-title">{hw.title}</h3>
       {hw.desc ? <p className="note-desc">{hw.desc}</p> : null}
+      {doneNames.length > 0 ? (
+        <div className="note-done-row" title={doneNames.join(', ')}>
+          ✅ ทำแล้ว: {doneNames.slice(0, 3).join(', ')}
+          {doneNames.length > 3 ? ` +${doneNames.length - 3}` : ''}
+        </div>
+      ) : null}
       <dl className="note-meta">
         <div>
           <dt>WHO</dt>
@@ -221,8 +262,8 @@ function NoteCard({
       </dl>
 
       <div className="note-actions">
-        <button type="button" className="chip-btn" onClick={onDone} disabled={burning}>
-          {hw.done ? '↺ REOPEN' : '✓ DONE'}
+        <button type="button" className={`chip-btn done-btn ${doneByMe ? 'on' : ''}`} onClick={onDone} disabled={burning}>
+          {doneByMe ? '✓ ทำแล้ว · ยกเลิก' : '✓ ทำแล้ว'}
         </button>
         {mine ? (
           <>
