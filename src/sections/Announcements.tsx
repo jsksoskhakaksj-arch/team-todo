@@ -104,7 +104,7 @@ export function Announcements({ ctx }: { ctx: Ctx }) {
 }
 
 function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
-  const { act, openProfile } = ctx
+  const { act, openProfile, isOwner } = ctx
   const mine = isMine(a, me, ctx.userId)
   const [comment, setComment] = useState('')
   const [editing, setEditing] = useState(false)
@@ -176,11 +176,19 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
           )
         })}
         <span className="spacer" />
+        {isOwner ? (
+          <button
+            type="button"
+            className={`icon-btn pin-btn ${a.pinned ? 'on' : ''}`}
+            onClick={() => act('ann.update', { id: a.id, pinned: !a.pinned })}
+            title={a.pinned ? 'Unpin (link owner)' : 'Pin to top (link owner only)'}
+            aria-pressed={a.pinned}
+          >
+            📌
+          </button>
+        ) : null}
         {mine ? (
           <>
-            <button type="button" className="icon-btn" onClick={() => act('ann.update', { id: a.id, pinned: !a.pinned })} title={a.pinned ? 'Unpin' : 'Pin to top'}>
-              📌
-            </button>
             <button type="button" className="icon-btn" onClick={() => setEditing((v) => !v)} title="Edit">
               ✎
             </button>
