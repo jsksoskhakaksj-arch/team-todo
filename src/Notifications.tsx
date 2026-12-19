@@ -1,6 +1,70 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Notif } from './notifications'
+import type { Notif, NotifKind } from './notifications'
 import { fullTime, relTime } from './types'
+import { SectionHead } from './ui'
+
+function notifIcon(n: Notif) {
+  if (n.kind === 'message') return n.peer ? '✉️' : '💬'
+  if (n.kind === 'homework') return '📌'
+  return '📝'
+}
+
+function notifLabel(n: Notif) {
+  if (n.kind === 'message') return n.peer ? 'DIRECT MESSAGE' : 'TEAM CHAT'
+  if (n.kind === 'homework') return 'NEW HOMEWORK'
+  return 'NEW POST'
+}
+
+function desktopHelp(permission: NotificationPermission | 'unsupported', on: boolean) {
+  if (permission === 'unsupported') return 'Not supported in this browser'
+  if (permission === 'denied') return 'Blocked in browser settings'
+  return on ? 'On · alerts show when this tab is hidden' : 'Off · get alerts outside this tab'
+}
+
+function NotifRow({ n, onOpen }: { n: Notif; onOpen: (n: Notif) => void }) {
+  return (
+    <button type="button" className={`notif-item ${n.read ? '' : 'unread'}`} onClick={() => onOpen(n)}>
+      <span className="notif-ico">{notifIcon(n)}</span>
+      <span className="notif-body">
+        <span className="notif-top">
+          <strong>{n.author}</strong>
+          <small title={fullTime(n.createdAt)}>{relTime(n.createdAt)}</small>
+        </span>
+        <span className="notif-kind">{notifLabel(n)}</span>
+        <span className="notif-text">{n.text}</span>
+      </span>
+      {!n.read ? <i className="notif-dot" aria-hidden="true" /> : null}
+    </button>
+  )
+}
+
+function DesktopToggle({
+  desktopOn,
+  permission,
+  onToggleDesktop,
+}: {
+  desktopOn: boolean
+  permission: NotificationPermission | 'unsupported'
+  onToggleDesktop: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className={`notif-toggle ${desktopOn ? 'on' : ''}`}
+      onClick={onToggleDesktop}
+      disabled={permission === 'unsupported' || permission === 'denied'}
+      aria-pressed={desktopOn}
+    >
+      <span className="notif-switch" aria-hidden="true">
+        <i />
+      </span>
+      <span>
+        <strong>Desktop alerts</strong>
+        <small>{desktopHelp(permission, desktopOn)}</small>
+      </span>
+    </button>
+  )
+}
 
 export function NotifBell({
   list,
@@ -11,6 +75,7 @@ export function NotifBell({
   onOpen,
   onMarkAll,
   onClear,
+  onViewAll,
 }: {
   list: Notif[]
   unread: number
@@ -20,6 +85,7 @@ export function NotifBell({
   onOpen: (n: Notif) => void
   onMarkAll: () => void
   onClear: () => void
+  onViewAll: () => void
 }) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement | null>(null)
@@ -39,15 +105,6 @@ export function NotifBell({
       document.removeEventListener('mousedown', onDown)
     }
   }, [open])
-
-  const desktopHelp =
-    permission === 'unsupported'
-      ? 'Not supported in this browser'
-      : permission === 'denied'
-        ? 'Blocked in browser settings'
-        : desktopOn
-          ? 'On · alerts show when this tab is hidden'
-          : 'Off · get alerts outside this tab'
 
   return (
     <div className={`notif-wrap ${open ? 'open' : ''}`} ref={wrapRef}>
@@ -72,67 +129,159 @@ export function NotifBell({
             </button>
           </div>
 
-          <button
-            type="button"
-            className={`notif-toggle ${desktopOn ? 'on' : ''}`}
-            onClick={onToggleDesktop}
-            disabled={permission === 'unsupported' || permission === 'denied'}
-            aria-pressed={desktopOn}
-          >
-            <span className="notif-switch" aria-hidden="true">
-              <i />
-            </span>
-            <span>
-              <strong>Desktop alerts</strong>
-              <small>{desktopHelp}</small>
-            </span>
-          </button>
+          <DesktopToggle desktopOn={desktopOn} permission={permission} onToggleDesktop={onToggleDesktop} />
 
           {list.length === 0 ? (
             <div className="notif-empty">
               <span>🔕</span>
               <strong>No notifications yet</strong>
-              <small>New chat messages and new posts show here.</small>
+              <small>New chat messages, posts and homework show here.</small>
             </div>
           ) : (
             <ul className="notif-list">
               {list.map((n) => (
                 <li key={n.id}>
-                  <button
-                    type="button"
-                    className={`notif-item ${n.read ? '' : 'unread'}`}
-                    onClick={() => {
-                      onOpen(n)
+                  <NotifRow
+                    n={n}
+                    onOpen={(x) => {
+                      onOpen(x)
                       setOpen(false)
                     }}
-                  >
-                    <span className="notif-ico">{n.kind === 'message' ? (n.peer ? '✉️' : '💬') : '📝'}</span>
-                    <span className="notif-body">
-                      <span className="notif-top">
-                        <strong>{n.author}</strong>
-                        <small title={fullTime(n.createdAt)}>{relTime(n.createdAt)}</small>
-                      </span>
-                      <span className="notif-kind">
-                        {n.kind === 'message' ? (n.peer ? 'DIRECT MESSAGE' : 'TEAM CHAT') : 'NEW POST'}
-                      </span>
-                      <span className="notif-text">{n.text}</span>
-                    </span>
-                    {!n.read ? <i className="notif-dot" aria-hidden="true" /> : null}
-                  </button>
+                  />
                 </li>
               ))}
             </ul>
           )}
 
-          {list.length > 0 ? (
-            <div className="notif-foot">
+          <div className="notif-foot">
+            <button
+              type="button"
+              className="notif-link"
+              onClick={() => {
+                setOpen(false)
+                onViewAll()
+              }}
+            >
+              VIEW ALL →
+            </button>
+            <span className="spacer" />
+            {list.length > 0 ? (
               <button type="button" className="notif-link" onClick={onClear}>
                 CLEAR ALL
               </button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
       ) : null}
+    </div>
+  )
+}
+
+const FILTERS: { id: 'all' | NotifKind; label: string }[] = [
+  { id: 'all', label: '✨ ALL' },
+  { id: 'message', label: '💬 MESSAGES' },
+  { id: 'post', label: '📝 POSTS' },
+  { id: 'homework', label: '📌 HOMEWORK' },
+]
+
+/** Full notifications page, opened from the sidebar, More sheet or bell panel. */
+export function NotificationsPage({
+  list,
+  unread,
+  desktopOn,
+  permission,
+  onToggleDesktop,
+  onOpen,
+  onMarkAll,
+  onClear,
+}: {
+  list: Notif[]
+  unread: number
+  desktopOn: boolean
+  permission: NotificationPermission | 'unsupported'
+  onToggleDesktop: () => void
+  onOpen: (n: Notif) => void
+  onMarkAll: () => void
+  onClear: () => void
+}) {
+  const [tab, setTab] = useState<'all' | NotifKind>('all')
+  const shown = tab === 'all' ? list : list.filter((n) => n.kind === tab)
+  const count = (id: 'all' | NotifKind) => (id === 'all' ? list.length : list.filter((n) => n.kind === id).length)
+
+  return (
+    <div className="notif-page">
+      <SectionHead title="🔔 Notifications" sub="Everything new for you: chat messages, community posts and homework.">
+        <button type="button" className="btn small" onClick={onMarkAll} disabled={unread === 0}>
+          MARK ALL READ
+        </button>
+        <button type="button" className="btn small" onClick={onClear} disabled={list.length === 0}>
+          CLEAR ALL
+        </button>
+      </SectionHead>
+
+      <div className="card notif-page-card">
+        <DesktopToggle desktopOn={desktopOn} permission={permission} onToggleDesktop={onToggleDesktop} />
+        <p className="notif-page-hint">
+          The bell in the top bar shows the newest items. This page keeps the full list ({list.length}
+          {list.length === 60 ? ' latest' : ''}). {unread > 0 ? `${unread} still unread.` : 'You are all caught up.'}
+        </p>
+      </div>
+
+      <div className="folder-tabs">
+        {FILTERS.map((f) => (
+          <button key={f.id} type="button" className={tab === f.id ? 'on' : ''} onClick={() => setTab(f.id)}>
+            {f.label} ({count(f.id)})
+          </button>
+        ))}
+      </div>
+
+      {shown.length === 0 ? (
+        <div className="empty">
+          <div className="empty-icon">🔕</div>
+          <strong>Nothing here yet</strong>
+          <span>New chat messages, posts and homework from your team will show on this page.</span>
+        </div>
+      ) : (
+        <div className="card notif-page-card">
+          <ul className="notif-list notif-page-list">
+            {shown.map((n) => (
+              <li key={n.id}>
+                <NotifRow n={n} onOpen={onOpen} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** One-time question for people who have not turned notifications on yet. */
+export function NotifAsk({ onAllow, onDeny }: { onAllow: () => void; onDeny: () => void }) {
+  return (
+    <div className="notif-ask" role="dialog" aria-modal="true" aria-label="Turn on notifications">
+      <div className="notif-ask-card">
+        <button type="button" className="icon-btn notif-ask-x" onClick={onDeny} aria-label="Close">
+          ✕
+        </button>
+        <div className="notif-ask-art" aria-hidden="true">
+          🔔
+        </div>
+        <h2>เปิดการแจ้งเตือนไหม?</h2>
+        <p>
+          ขออนุญาตแจ้งเตือนเมื่อมี <strong>ข้อความใหม่</strong>, <strong>โพสต์ใหม่</strong> หรือ{' '}
+          <strong>การบ้านใหม่</strong> จากเพื่อนในทีม
+        </p>
+        <div className="notif-ask-actions">
+          <button type="button" className="btn primary" onClick={onAllow}>
+            🔔 เปิดการแจ้งเตือน
+          </button>
+          <button type="button" className="btn" onClick={onDeny}>
+            ไว้ก่อน
+          </button>
+        </div>
+        <small>เปลี่ยนใจทีหลังได้ที่ไอคอนระฆังหรือเมนูตั้งค่า</small>
+      </div>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useWorkspace } from './useWorkspace'
 import { useNotifications, type Notif } from './notifications'
-import { NotifBell } from './Notifications'
+import { NotifAsk, NotifBell, NotificationsPage } from './Notifications'
 import type { Ctx } from './ui'
 import { Avatar } from './ui'
 import { profileOf } from './types'
@@ -17,6 +17,7 @@ import { Files } from './sections/Files'
 import { Archive } from './sections/Archive'
 import { Chat } from './sections/Chat'
 import { ProfileModal, ProfilePage } from './sections/Profile'
+import { Settings } from './sections/Settings'
 
 const NAV = [
   { id: 'home', label: 'Home', icon: '🏠' },
@@ -29,6 +30,8 @@ const NAV = [
   { id: 'members', label: 'Members', icon: '👥' },
   { id: 'files', label: 'Files', icon: '📁' },
   { id: 'archive', label: 'Archive', icon: '🗄️' },
+  { id: 'notifications', label: 'Notifications', icon: '🔔' },
+  { id: 'settings', label: 'Settings', icon: '⚙️' },
 ] as const
 
 const PRIMARY = NAV.slice(0, 5)
@@ -69,8 +72,15 @@ export default function App() {
     me: name,
     userId,
     onNew: (n) => {
-      const icon = n.kind === 'post' ? '📝' : '💬'
-      const label = n.kind === 'post' ? 'NEW POST' : n.peer ? 'DM' : 'NEW MESSAGE'
+      const icon = n.kind === 'post' ? '📝' : n.kind === 'homework' ? '📌' : '💬'
+      const label =
+        n.kind === 'post'
+          ? 'NEW POST'
+          : n.kind === 'homework'
+            ? 'NEW HOMEWORK'
+            : n.peer
+              ? 'DM'
+              : 'NEW MESSAGE'
       flash(`${icon} ${label} · ${n.author}: ${n.text.slice(0, 44)}`)
     },
   })
@@ -108,6 +118,7 @@ export default function App() {
   const openNotif = (n: Notif) => {
     notify.markRead(n.id)
     if (n.kind === 'message') go('chat', { peer: n.peer || '' })
+    else if (n.kind === 'homework') go('homework')
     else go('community')
   }
 
@@ -119,6 +130,8 @@ export default function App() {
       window.prompt('Copy this link for your team:', location.href)
     }
   }
+
+  const isOwner = Boolean(board && board.ownerId && board.ownerId === userId)
 
   const ctx: Ctx | null = board
     ? {
@@ -133,8 +146,19 @@ export default function App() {
           setNameDraft(name)
           setAskName(true)
         },
+        isOwner,
       }
     : null
+
+  // Number of new items for a page, shown as a badge on navigation.
+  const badgeFor = (id: string) => {
+    if (id === 'homework') return notify.byKind.homework
+    if (id === 'community') return notify.byKind.post
+    if (id === 'chat') return notify.byKind.message
+    if (id === 'notifications') return notify.unread
+    return 0
+  }
+  const badgeText = (n: number) => (n > 99 ? '99+' : String(n))
 
   return (
     <div className="app">
@@ -147,17 +171,21 @@ export default function App() {
           </div>
         </div>
         <nav className="side-nav" aria-label="Main">
-          {NAV.map((n) => (
-            <button
-              key={n.id}
-              type="button"
-              className={`nav-item ${page === n.id ? 'on' : ''}`}
-              onClick={() => go(n.id)}
-            >
-              <span className="nav-ico">{n.icon}</span>
-              {n.label}
-            </button>
-          ))}
+          {NAV.map((n) => {
+            const count = badgeFor(n.id)
+            return (
+              <button
+                key={n.id}
+                type="button"
+                className={`nav-item ${page === n.id ? 'on' : ''}`}
+                onClick={() => go(n.id)}
+              >
+                <span className="nav-ico">{n.icon}</span>
+                {n.label}
+                {count > 0 ? <span className="nav-badge">{badgeText(count)}</span> : null}
+              </button>
+            )
+          })}
         </nav>
         <div className="side-foot">
           <button type="button" className="skin-btn" onClick={() => setSkinOpen(true)}>
@@ -206,6 +234,7 @@ export default function App() {
               onOpen={openNotif}
               onMarkAll={notify.markAllRead}
               onClear={notify.clearAll}
+              onViewAll={() => go('notifications')}
             />
           </div>
         </header>
@@ -234,6 +263,19 @@ export default function App() {
             <Members ctx={ctx} />
           ) : page === 'files' ? (
             <Files ctx={ctx} />
+          ) : page === 'notifications' ? (
+            <NotificationsPage
+              list={notify.list}
+              unread={notify.unread}
+              desktopOn={notify.desktopOn}
+              permission={notify.permission}
+              onToggleDesktop={notify.toggleDesktop}
+              onOpen={openNotif}
+              onMarkAll={notify.markAllRead}
+              onClear={notify.clearAll}
+            />
+          ) : page === 'settings' ? (
+            <Settings ctx={ctx} notify={notify} onOpenSkin={() => setSkinOpen(true)} />
           ) : (
             <Archive ctx={ctx} />
           )}
@@ -241,35 +283,45 @@ export default function App() {
       </div>
 
       <nav className="bottom-nav" aria-label="Main">
-        {PRIMARY.map((n) => (
-          <button
-            key={n.id}
-            type="button"
-            className={`bn-item ${page === n.id ? 'on' : ''}`}
-            onClick={() => go(n.id)}
-          >
-            <span>{n.icon}</span>
-            {n.label}
-          </button>
-        ))}
+        {PRIMARY.map((n) => {
+          const count = badgeFor(n.id)
+          return (
+            <button
+              key={n.id}
+              type="button"
+              className={`bn-item ${page === n.id ? 'on' : ''}`}
+              onClick={() => go(n.id)}
+            >
+              <span className="bn-ico">
+                {n.icon}
+                {count > 0 ? <i className="bn-badge">{badgeText(count)}</i> : null}
+              </span>
+              {n.label}
+            </button>
+          )
+        })}
         <button
           type="button"
           className={`bn-item ${MORE_IDS.includes(page) || moreOpen ? 'on' : ''}`}
           onClick={() => setMoreOpen((v) => !v)}
         >
-          <span>☰</span>
+          <span className="bn-ico">☰</span>
           More
         </button>
       </nav>
 
       {moreOpen ? (
         <div className="more-sheet" role="menu">
-          {MORE.map((n) => (
-            <button key={n.id} type="button" className={`nav-item ${page === n.id ? 'on' : ''}`} onClick={() => go(n.id)}>
-              <span className="nav-ico">{n.icon}</span>
-              {n.label}
-            </button>
-          ))}
+          {MORE.map((n) => {
+            const count = badgeFor(n.id)
+            return (
+              <button key={n.id} type="button" className={`nav-item ${page === n.id ? 'on' : ''}`} onClick={() => go(n.id)}>
+                <span className="nav-ico">{n.icon}</span>
+                {n.label}
+                {count > 0 ? <span className="nav-badge">{badgeText(count)}</span> : null}
+              </button>
+            )
+          })}
           <button
             type="button"
             className="nav-item"
@@ -295,6 +347,23 @@ export default function App() {
       />
 
       {profileName && ctx ? <ProfileModal ctx={ctx} name={profileName} onClose={() => setProfileName(null)} /> : null}
+
+      {notify.ask && ctx && !askName ? (
+        <NotifAsk
+          onAllow={async () => {
+            const res = await notify.answerAsk(true)
+            if (res === 'granted') flash('🔔 เปิดการแจ้งเตือนแล้ว')
+            else if (res === 'denied') flash('🔕 เบราว์เซอร์ไม่อนุญาตการแจ้งเตือน')
+            else if (res === 'unsupported') flash('เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน')
+            else if (res === 'default') flash('🔕 ยังไม่เปิดการแจ้งเตือน · เปิดได้ที่ระฆังหรือตั้งค่า')
+            else if (res === 'off') flash('ปิดการแจ้งเตือนไว้ก่อน')
+          }}
+          onDeny={() => {
+            notify.answerAsk(false)
+            flash('🔕 ปิดการแจ้งเตือนไว้ก่อน · เปิดได้ที่ระฆังหรือตั้งค่า')
+          }}
+        />
+      ) : null}
 
       {toast ? <div className="toast">{toast}</div> : null}
 

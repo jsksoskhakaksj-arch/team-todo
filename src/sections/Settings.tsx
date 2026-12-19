@@ -1,0 +1,206 @@
+import type { Ctx } from '../ui'
+import { SectionHead } from '../ui'
+import type { NotificationsApi } from '../notifications'
+
+export const APP_VERSION = 'UP 5.0'
+
+interface Release {
+  ver: string
+  date: string
+  title: string
+  items: string[]
+}
+
+/** Full update history, from the first version to the latest. */
+export const RELEASES: Release[] = [
+  {
+    ver: 'UP 5.0',
+    date: '19 ธ.ค. 2026',
+    title: 'จัดระเบียบกระดาน + สกินใหม่',
+    items: [
+      'เพิ่มหน้าการแจ้งเตือนแยก และแถบแจ้งเตือนในมือถือ',
+      'ถามครั้งแรกว่าให้เปิดการแจ้งเตือนไหม',
+      'หน้าการบ้านมีปุ่ม “ทำแล้ว” และแสดงในโปรไฟล์ของคนนั้น',
+      'แชทแสดงสถานะ “ส่งแล้ว / อ่านแล้ว”',
+      'หน้าสมาชิกแสดงทุกคนที่เคยเข้าบอร์ด ไม่ใช่แค่คนที่โพสต์',
+      'ปักหมุดแยกแท็บต่างหาก และปักได้เฉพาะเจ้าของลิงก์',
+      'โพสต์ล่าสุดขึ้นก่อนเสมอ',
+      'แถบข้างล่างมีเลขบอกจำนวนกิจกรรมใหม่ (ข้อความ โพสต์ การบ้าน)',
+      'เพิ่มเมนูตั้งค่า ประวัติอัพเดท และช่องทางติดต่อผู้พัฒนา',
+      'เพิ่มสกินใหม่ Ronin Red (แดง-ดำ-กระดูก ตามภาพโปสเตอร์)',
+    ],
+  },
+  {
+    ver: 'UP 4.0',
+    date: '17 ธ.ค. 2026',
+    title: 'สกินและระบบแจ้งเตือน',
+    items: [
+      'ระบบสกิน: Classic Bulletin, Library Press, Curious Editorial และเลือกสกินเองได้',
+      'ระฆังแจ้งเตือนเมื่อมีข้อความหรือโพสต์ใหม่',
+      'เด้ง Toast และกดจากการแจ้งเตือนไปเปิดแชท/โพสต์ได้ทันที',
+      'เปิดการแจ้งเตือนเดสก์ท็อปได้เมื่อแท็บถูกซ่อน',
+    ],
+  },
+  {
+    ver: 'UP 3.0',
+    date: '16 ธ.ค. 2026',
+    title: 'โซเชียลครบชุด',
+    items: [
+      'หน้าแชท: แชททั้งทีม, แชทส่วนตัว, ส่งรูป ไฟล์ และข้อความเสียง',
+      'หน้าโปรไฟล์: รูปประจำตัว คำแนะนำตัว และตั้งค่าความเป็นส่วนตัว',
+      'ชุมชน: แยกประเภท งาน / เล่น, ถูกใจ, คอมเมนต์, ตอบกลับ',
+      'แก้/ลบได้เฉพาะเจ้าของโพสต์',
+      'อัปโหลดไฟล์ได้ถึง 25 MB',
+    ],
+  },
+  {
+    ver: 'UP 2.0',
+    date: '15 ธ.ค. 2026',
+    title: 'เปลี่ยนเป็น Team Bulletin Board',
+    items: [
+      'หน้าการบ้านแบบแผ่นโน้ตติดบอร์ด (เลยกำหนดแล้วจะไหม้และเก็บเข้าคลัง)',
+      'ประกาศ 중요/ด่วน, ปฏิทินทีม, คลังไฟล์ และคลังเก็บย้อนหลัง',
+      'โน้ตทีมที่ทุกคนแก้ร่วมกันได้',
+      'ติดตั้งเป็นแอปบนมือถือ/คอมพิวเตอร์ (PWA)',
+    ],
+  },
+  {
+    ver: 'UP 1.0',
+    date: '13 ธ.ค. 2026',
+    title: 'จุดเริ่มต้น',
+    items: [
+      'เริ่มสร้าง Team To-do Board',
+      'รายการงานทีมแบบเรียลไทม์ผ่าน WebSocket',
+      'ตั้งชื่อบอร์ดได้ และเก็บข้อมูลถาวรด้วย Postgres',
+    ],
+  },
+]
+
+export function Settings({
+  ctx,
+  notify,
+  onOpenSkin,
+}: {
+  ctx: Ctx
+  notify: NotificationsApi
+  onOpenSkin: () => void
+}) {
+  const { board, members, me, userId } = ctx
+  const ownerName =
+    board.ownerId && board.ownerId === userId
+      ? me
+      : (board.members || []).find((m) => m.id === board.ownerId)?.name ||
+        Object.values(board.profiles || {}).find((p) => p.userId === board.ownerId)?.name ||
+        members.find((m) => m.id === board.ownerId)?.name ||
+        ''
+  const isOwner = Boolean(board.ownerId && board.ownerId === userId)
+  const perm = notify.permission
+  const canUseDesktop = perm !== 'unsupported' && perm !== 'denied'
+
+  return (
+    <div className="settings-page">
+      <SectionHead title="⚙️ Settings" sub="ข้อมูลอัพเดททั้งหมดตั้งแต่เริ่มสร้าง วิธีติดต่อผู้พัฒนา และการตั้งค่าด่วน">
+        <span className="version-badge">เวอร์ชันปัจจุบัน · {APP_VERSION}</span>
+      </SectionHead>
+
+      <div className="settings-grid">
+        <section className="card settings-card">
+          <div className="card-head">
+            <h3>👑 เจ้าของลิงก์</h3>
+          </div>
+          <p className="settings-owner">
+            {ownerName ? (
+              <>
+                <strong>{ownerName}</strong>
+                {isOwner ? <span className="tag you">YOU</span> : null}
+              </>
+            ) : (
+              <strong>ยังไม่มีเจ้าของ</strong>
+            )}
+          </p>
+          <p className="muted">
+            คนแรกที่เปิดลิงก์บอร์ดนี้จะเป็นเจ้าของลิงก์ สมาชิกทั่วไปปักหมุดโพสต์หรือประกาศไม่ได้ มีเพียงเจ้าของลิงก์เท่านั้นที่ปักหมุดได้
+          </p>
+        </section>
+
+        <section className="card settings-card">
+          <div className="card-head">
+            <h3>🔔 การแจ้งเตือน</h3>
+          </div>
+          <p className="muted">
+            {notify.desktopOn
+              ? 'เปิดอยู่ · ระบบจะแจ้งเตือนเมื่อมีข้อความ โพสต์ หรือการบ้านใหม่'
+              : perm === 'denied'
+                ? 'เบราว์เซอร์บล็อกการแจ้งเตือนอยู่ · เปิดได้ในการตั้งค่าเบราว์เซอร์'
+                : 'ปิดอยู่ · เปิดเพื่อรับแจ้งเตือนเมื่อแท็บนี้ถูกซ่อน'}
+          </p>
+          <div className="settings-actions">
+            <button
+              type="button"
+              className={`btn ${notify.desktopOn ? '' : 'primary'}`}
+              onClick={notify.toggleDesktop}
+              disabled={!canUseDesktop}
+            >
+              {notify.desktopOn ? '🔕 ปิดการแจ้งเตือน' : '🔔 เปิดการแจ้งเตือน'}
+            </button>
+            <button type="button" className="btn" onClick={onOpenSkin}>
+              🎨 เปลี่ยนสกิน
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <section className="card dev-card">
+        <div className="dev-avatar" aria-hidden="true">
+          🥷
+        </div>
+        <div className="grow">
+          <small className="dev-label">ติดต่อผู้พัฒนา</small>
+          <h3>Dev. and Peem</h3>
+          <p className="muted">แจ้งปัญหา เสนอไอเดีย หรืออยากบอกอะไรก็ทักมาได้เลย</p>
+          <a
+            className="dev-ig"
+            href="https://instagram.com/peem_pakapon03"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <span className="dev-ig-ico" aria-hidden="true">
+              📷
+            </span>
+            IG: peem_pakapon03
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+
+      <section className="card release-card">
+        <div className="card-head">
+          <h3>🗂 ประวัติการอัพเดท</h3>
+          <span className="muted">เริ่มนับที่ UP 1.0 → {APP_VERSION}</span>
+        </div>
+        <ol className="release-list">
+          {[...RELEASES].reverse().map((r) => (
+            <li key={r.ver} className={`release ${r.ver === APP_VERSION ? 'current' : ''}`}>
+              <div className="release-rail" aria-hidden="true">
+                <span className="release-dot" />
+              </div>
+              <div className="release-body">
+                <div className="release-top">
+                  <strong className="release-ver">{r.ver}</strong>
+                  <span className="release-date">{r.date}</span>
+                  {r.ver === APP_VERSION ? <span className="tag you">LATEST</span> : null}
+                </div>
+                <h4>{r.title}</h4>
+                <ul>
+                  {r.items.map((it) => (
+                    <li key={it}>{it}</li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  )
+}
