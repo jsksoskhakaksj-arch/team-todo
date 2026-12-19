@@ -14,7 +14,7 @@ function voiceExt(type: string) {
 }
 
 export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string }) {
-  const { board, members, me, act, upload, openProfile } = ctx
+  const { board, members, me, act, upload, openProfile, userId } = ctx
   const [peer, setPeer] = useState<string>(initialPeer) // '' = team chat, name = direct chat
   const [text, setText] = useState('')
   const [image, setImage] = useState('')
@@ -38,6 +38,7 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
   const people = useMemo(() => {
     const names = new Set<string>()
     for (const m of members) names.add(m.name)
+    for (const m of board.members || []) names.add(m.name)
     for (const p of board.profiles ? Object.values(board.profiles) : []) names.add(p.name)
     for (const m of board.chat) {
       names.add(m.author)
@@ -48,7 +49,7 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
     return [...names]
       .filter((n) => !needle || n.toLowerCase().includes(needle))
       .sort((a, b) => a.localeCompare(b))
-  }, [board.profiles, board.chat, members, me, q])
+  }, [board.profiles, board.members, board.chat, members, me, q])
 
   const onlineNames = useMemo(() => new Set(members.map((m) => m.name)), [members])
 
@@ -64,6 +65,15 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
   useEffect(() => {
     setPeer(initialPeer)
   }, [initialPeer])
+
+  // Reading a room tells the sender that their messages were read.
+  const hasUnreadHere = useMemo(
+    () => messages.some((m) => !isMine(m, me, userId) && !(m.readBy || []).includes(userId)),
+    [messages, me, userId],
+  )
+  useEffect(() => {
+    if (hasUnreadHere) act('chat.read', { room: peer })
+  }, [hasUnreadHere, peer, act])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
@@ -433,6 +443,7 @@ function Bubble({
   const { act, userId } = ctx
   const mine = isMine(m, me, userId)
   const av = profileOf(ctx.board, m.author, m.authorId)?.avatar
+  const readers = (m.readBy || []).filter((id) => id !== m.authorId && id !== userId)
   return (
     <div className={`bubble-row ${mine ? 'mine' : ''}`}>
       {!mine ? (
@@ -448,7 +459,14 @@ function Bubble({
             </button>
           ) : null}
           <small title={fullTime(m.createdAt)}>{relTime(m.createdAt)}</small>
-          {!peer && !mine ? null : null}
+          {mine ? (
+            <small
+              className={`read-receipt ${readers.length ? 'read' : ''}`}
+              title={readers.length ? 'มีคนอ่านข้อความนี้แล้ว' : 'ยังไม่มีใครอ่าน'}
+            >
+              {readers.length ? `✓✓ อ่านแล้ว${peer ? '' : ' ' + readers.length}` : '✓ ส่งแล้ว'}
+            </small>
+          ) : null}
           {mine ? (
             <button type="button" className="icon-btn tiny" title="Delete message" onClick={() => act('chat.delete', { id: m.id })}>
               🗑
