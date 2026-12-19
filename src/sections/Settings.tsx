@@ -2,7 +2,7 @@ import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import type { NotificationsApi } from '../notifications'
 
-export const APP_VERSION = 'UP 5.0'
+export const APP_VERSION = 'UP 5.1'
 
 interface Release {
   ver: string
@@ -13,6 +13,17 @@ interface Release {
 
 /** Full update history, from the first version to the latest. */
 export const RELEASES: Release[] = [
+  {
+    ver: 'UP 5.1',
+    date: '19 ธ.ค. 2026',
+    title: 'ลิงก์ของตัวเอง + เครดิตผู้พัฒนา',
+    items: [
+      'หน้าตอนตั้งชื่อมีปุ่ม “สร้างลิงก์แยกของฉันเอง” ตั้งชื่อลิงก์เองหรือให้ระบบสุ่มให้ก็ได้',
+      'ลิงก์ใหม่ที่สร้างจะเป็นของคนนั้นคนเดียว (เจ้าของลิงก์) และข้อมูลไม่ปนกับบอร์ดอื่น',
+      'เปลี่ยนลิงก์หลักของบอร์ดเป็นลิงก์ใหม่ ข้อมูลเดิมย้ายตามมาครบ (ลิงก์เก่ายังเปิดได้)',
+      'ย้ายช่องทางติดต่อผู้พัฒนาไปไว้ล่างสุดของหน้าตั้งค่าแบบเครดิต',
+    ],
+  },
   {
     ver: 'UP 5.0',
     date: '19 ธ.ค. 2026',
@@ -150,29 +161,6 @@ export function Settings({
         </section>
       </div>
 
-      <section className="card dev-card">
-        <div className="dev-avatar" aria-hidden="true">
-          🥷
-        </div>
-        <div className="grow">
-          <small className="dev-label">ติดต่อผู้พัฒนา</small>
-          <h3>Dev. and Peem</h3>
-          <p className="muted">แจ้งปัญหา เสนอไอเดีย หรืออยากบอกอะไรก็ทักมาได้เลย</p>
-          <a
-            className="dev-ig"
-            href="https://instagram.com/peem_pakapon03"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span className="dev-ig-ico" aria-hidden="true">
-              📷
-            </span>
-            IG: peem_pakapon03
-            <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-      </section>
-
       <section className="card release-card">
         <div className="card-head">
           <h3>🗂 ประวัติการอัพเดท</h3>
@@ -201,6 +189,14 @@ export function Settings({
           ))}
         </ol>
       </section>
+
+      <footer className="dev-credit">
+        <span>ติดต่อผู้พัฒนา</span>
+        <strong>Dev. and Peem</strong>
+        <a href="https://instagram.com/peem_pakapon03" target="_blank" rel="noreferrer">
+          IG: peem_pakapon03
+        </a>
+      </footer>
     </div>
   )
 }
