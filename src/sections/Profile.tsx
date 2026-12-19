@@ -14,18 +14,35 @@ function useProfileData(ctx: Ctx, name: string) {
     () => board.posts.filter((p) => p.author === name).sort((a, b) => b.createdAt - a.createdAt),
     [board.posts, name],
   )
+  // Homework this person pressed "ทำแล้ว" on (new per-user list, or old doneBy name).
+  const doneHomework = useMemo(() => {
+    return board.homework
+      .filter((h) => {
+        const list = h.completedBy || []
+        if (uid && list.includes(uid)) return true
+        if (list.includes(name)) return true
+        return list.length === 0 && Boolean(h.done && h.doneBy === name)
+      })
+      .map((h) => {
+        const key = uid && (h.completedBy || []).includes(uid) ? uid : name
+        const at = h.completedAt?.[key] || h.updatedAt || h.createdAt
+        return { h, at }
+      })
+      .sort((a, b) => b.at - a.at)
+  }, [board.homework, uid, name])
   const stats = useMemo(() => {
     let comments = 0
     for (const p of board.posts) for (const c of p.comments) if (c.author === name) comments++
     for (const a of board.announcements) for (const c of a.comments || []) if (c.author === name) comments++
     return {
       posts: posts.length,
+      done: doneHomework.length,
       homework: board.homework.filter((h) => h.author === name).length,
       files: board.files.filter((f) => f.author === name).length,
       comments,
     }
-  }, [board, name, posts.length])
-  return { profile, self, showPosts, posts, stats, uid }
+  }, [board, name, posts.length, doneHomework.length])
+  return { profile, self, showPosts, posts, stats, uid, doneHomework }
 }
 
 function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
@@ -47,10 +64,46 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
           <div><strong>{stats.posts}</strong><small>POSTS</small></div>
           <div><strong>{stats.comments}</strong><small>COMMENTS</small></div>
           <div><strong>{stats.homework}</strong><small>HOMEWORK</small></div>
+          <div><strong>{stats.done}</strong><small>ทำแล้ว</small></div>
           <div><strong>{stats.files}</strong><small>FILES</small></div>
         </div>
       </div>
     </div>
+  )
+}
+
+function DoneHistory({ ctx, name }: { ctx: Ctx; name: string }) {
+  const { doneHomework, self } = useProfileData(ctx, name)
+  return (
+    <section className="card done-history">
+      <div className="card-head">
+        <h3>✅ งานที่ทำแล้ว {self ? '(ของฉัน)' : ''}</h3>
+        <span className="pill done">{doneHomework.length} รายการ</span>
+      </div>
+      {doneHomework.length === 0 ? (
+        <Empty
+          icon="📝"
+          title="ยังไม่ได้กดทำแล้ว"
+          text={`${self ? 'ไปที่หน้าการบ้าน แล้วกดปุ่ม “ทำแล้ว” เพื่อบันทึกไว้ในโปรไฟล์' : `${name} ยังไม่ได้กดทำแล้วในการบ้าน`}`}
+        />
+      ) : (
+        <ul className="done-list">
+          {doneHomework.map(({ h, at }) => (
+            <li key={h.id}>
+              <span className="done-check">✓</span>
+              <div className="grow">
+                <strong>{h.title}</strong>
+                <small>
+                  {h.subject ? `${h.subject} · ` : ''}
+                  {h.due ? `กำหนดส่ง ${h.due} · ` : ''}
+                  ทำแล้ว {relTime(at)}
+                </small>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
@@ -203,6 +256,7 @@ export function ProfilePage({ ctx }: { ctx: Ctx }) {
       <section className="card profile-card">
         <ProfileHeader ctx={ctx} name={name} />
       </section>
+      <DoneHistory ctx={ctx} name={name} />
       <ProfileEditor ctx={ctx} name={name} />
       <PostHistory ctx={ctx} name={name} />
     </div>
@@ -221,6 +275,7 @@ export function ProfileModal({ ctx, name, onClose }: { ctx: Ctx; name: string; o
         <section className="profile-card">
           <ProfileHeader ctx={ctx} name={name} />
         </section>
+        <DoneHistory ctx={ctx} name={name} />
         {self ? <ProfileEditor ctx={ctx} name={name} /> : null}
         <PostHistory ctx={ctx} name={name} />
       </div>
