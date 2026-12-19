@@ -126,6 +126,8 @@ function newBoard(id) {
     archive: [],
     profiles: {},
     chat: [],
+    ownerId: '',
+    members: [],
     createdAt: Date.now(),
   }
 }
@@ -159,6 +161,8 @@ function normalize(b) {
     archive: Array.isArray(b.archive) ? b.archive : [],
     profiles: b.profiles && typeof b.profiles === 'object' && !Array.isArray(b.profiles) ? b.profiles : {},
     chat: Array.isArray(b.chat) ? b.chat.slice(-500) : [],
+    ownerId: typeof b.ownerId === 'string' ? b.ownerId : '',
+    members: Array.isArray(b.members) ? b.members.filter((m) => m && m.id).slice(0, 300) : [],
   }
 }
 
@@ -281,6 +285,8 @@ function applyOp(board, user, kind, d) {
   // Only the owner may change or remove their own posts. Older items without
   // an authorId fall back to the author name.
   const owns = (item) => !!item && (item.authorId ? item.authorId === meId : item.author === me)
+  // The person who opened the board link first owns the link. Only that person may pin.
+  const isOwner = !!meId && board.ownerId === meId
 
   switch (kind) {
     case 'notes.update': {
@@ -322,6 +328,22 @@ function applyOp(board, user, kind, d) {
         h.doneBy = h.done ? me : ''
       }
       h.updatedAt = Date.now()
+      return true
+    }
+    case 'hw.complete': {
+      // Each member can mark a homework as done for themselves.
+      const h = find('homework', d.id)
+      if (!h) return false
+      h.completedBy = Array.isArray(h.completedBy) ? h.completedBy : []
+      h.completedAt = h.completedAt && typeof h.completedAt === 'object' ? h.completedAt : {}
+      const key = meId || me
+      if (h.completedBy.includes(key)) {
+        h.completedBy = h.completedBy.filter((x) => x !== key)
+        delete h.completedAt[key]
+      } else {
+        h.completedBy.push(key)
+        h.completedAt[key] = Date.now()
+      }
       return true
     }
     case 'hw.delete': {
@@ -375,11 +397,19 @@ function applyOp(board, user, kind, d) {
     }
     case 'ann.update': {
       const a = find('announcements', d.id)
-      if (!a || !owns(a)) return false
-      if ('title' in d) a.title = str(d.title, 140) || a.title
-      if ('desc' in d) a.desc = str(d.desc, 2000)
-      if ('priority' in d) a.priority = pick(d.priority, ['normal', 'important', 'urgent'], a.priority)
-      if ('pinned' in d) a.pinned = !!d.pinned
+      if (!a) return false
+      // Only the link owner can pin. Other changes belong to the author.
+      const other = Object.keys(d).filter((k) => k !== 'id' && k !== 'pinned')
+      if ('pinned' in d) {
+        if (!isOwner) return false
+        a.pinned = !!d.pinned
+      }
+      if (other.length > 0) {
+        if (!owns(a)) return false
+        if ('title' in d) a.title = str(d.title, 140) || a.title
+        if ('desc' in d) a.desc = str(d.desc, 2000)
+        if ('priority' in d) a.priority = pick(d.priority, ['normal', 'important', 'urgent'], a.priority)
+      }
       return true
     }
     case 'ann.delete': {
@@ -434,11 +464,19 @@ function applyOp(board, user, kind, d) {
     }
     case 'post.update': {
       const p = find('posts', d.id)
-      if (!p || !owns(p)) return false
-      if ('text' in d) p.text = str(d.text, 1200)
-      if ('pinned' in d) p.pinned = !!d.pinned
-      if ('cat' in d) p.cat = pick(d.cat, ['work', 'fun'], p.cat || 'fun')
-      p.editedAt = Date.now()
+      if (!p) return false
+      // Only the link owner can pin or unpin any post.
+      const other = Object.keys(d).filter((k) => k !== 'id' && k !== 'pinned')
+      if ('pinned' in d) {
+        if (!isOwner) return false
+        p.pinned = !!d.pinned
+      }
+      if (other.length > 0) {
+        if (!owns(p)) return false
+        if ('text' in d) p.text = str(d.text, 1200)
+        if ('cat' in d) p.cat = pick(d.cat, ['work', 'fun'], p.cat || 'fun')
+        p.editedAt = Date.now()
+      }
       return true
     }
     case 'post.like': {
@@ -561,15 +599,35 @@ function applyOp(board, user, kind, d) {
         image,
         files,
         audio,
+        readBy: [],
         createdAt: Date.now(),
       })
       if (board.chat.length > 500) board.chat = board.chat.slice(-500)
       return true
     }
+    case 'chat.read': {
+      // Mark incoming messages in this room as read by me. room '' = team room.
+      const room = str(d.room, 40)
+      let changed = false
+      for (const m of board.chat || []) {
+        if (!m || owns(m)) continue
+        if (!room) {
+          if (m.to) continue
+        } else if (!((m.author === room && m.to === me) || (m.author === me && m.to === room))) {
+          continue
+        }
+        if (!Array.isArray(m.readBy)) m.readBy = []
+        if (!m.readBy.includes(meId)) {
+          m.readBy.push(meId)
+          changed = true
+        }
+      }
+      return changed
+    }
     case 'chat.delete': {
       const m = find('chat', d.id)
       if (!m || !owns(m)) return false
-      board.chat = board.chat.filter((x) => x.id !== d.id)
+      board.chat = board.chat.filter((x) => x.id !== m.id)
       return true
     }
 
@@ -740,15 +798,38 @@ wss.on('connection', (ws) => {
       ws.user = { id: str(msg.userId, 40) || uid(), name, color: colorFor(name), joinedAt: Date.now() }
       roomOf(id).set(ws, ws.user)
       const board = await ensureBoard(id)
+      let changed = false
+      // The first person on a board owns its link. Only the link owner can pin.
+      if (!board.ownerId && ws.user.id) {
+        board.ownerId = ws.user.id
+        changed = true
+      }
+      // Remember every person who has joined, so Members shows everyone, not only posters.
+      if (!Array.isArray(board.members)) board.members = []
+      const known = board.members.find((m) => m.id === ws.user.id)
+      if (!known) {
+        board.members.push({ id: ws.user.id, name, color: ws.user.color, joinedAt: Date.now(), lastSeen: Date.now() })
+        if (board.members.length > 300) board.members = board.members.slice(-300)
+        changed = true
+      } else if (known.name !== name) {
+        known.name = name
+        known.lastSeen = Date.now()
+        changed = true
+      }
       // Old profiles were stored under the lower-case name. Copy that record
       // into this user's own slot once, so same-name accounts do not share it.
       const legacyKey = name.toLowerCase()
       const legacy = board.profiles && board.profiles[legacyKey]
       if (ws.user.id && legacy && !legacy.userId && !board.profiles[ws.user.id]) {
         board.profiles[ws.user.id] = { ...legacy, name, userId: ws.user.id }
-        persist(id)
+        changed = true
       }
-      send(ws, { t: 'state', board })
+      if (changed) {
+        persist(id)
+        broadcast(id, { t: 'state', board })
+      } else {
+        send(ws, { t: 'state', board })
+      }
       broadcast(id, presencePayload(id))
       return
     }
