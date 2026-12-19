@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 360" role="img" aria-label="Horned samurai helmet and mask">
+  <defs>
+    <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#0b0a09" opacity=".35"/>
+    </pattern>
+    <clipPath id="sunClip"><circle cx="210" cy="182" r="132"/></clipPath>
+  </defs>
+  <!-- red sun behind -->
+  <circle cx="210" cy="182" r="132" fill="#d9271c"/>
+  <rect x="78" y="50" width="264" height="264" fill="url(#dots)" clip-path="url(#sunClip)"/>
+  <!-- horns -->
+  <path d="M128 112 C86 86 58 50 66 10 C80 44 112 66 156 84 Z" fill="#ece7d9" stroke="#0b0a09" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M292 112 C334 86 362 50 354 10 C340 44 308 66 264 84 Z" fill="#ece7d9" stroke="#0b0a09" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M136 102 C104 82 84 58 80 38 C94 58 120 74 150 86 Z" fill="#b9b3a4"/>
+  <path d="M284 102 C316 82 336 58 340 38 C326 58 300 74 270 86 Z" fill="#b9b3a4"/>
+  <!-- shoulder armor -->
+  <path d="M38 360 L52 318 C68 294 102 280 150 272 L164 360 Z" fill="#ece7d9" stroke="#0b0a09" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M382 360 L368 318 C352 294 318 280 270 272 L256 360 Z" fill="#ece7d9" stroke="#0b0a09" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M50 330 C82 314 116 304 154 300 M374 330 C342 314 304 304 266 300 M44 344 C80 328 118 318 158 314 M376 344 C340 328 302 318 262 314" fill="none" stroke="#0b0a09" stroke-width="5" stroke-linecap="round"/>
+  <!-- helmet dome -->
+  <path d="M112 128 C116 78 160 46 210 46 C260 46 304 78 308 128 L322 186 L98 186 Z" fill="#ece7d9" stroke="#0b0a09" stroke-width="6" stroke-linejoin="round"/>
+  <!-- helmet plates -->
+  <path d="M210 46 L210 186 M164 58 L172 186 M256 58 L248 186 M124 92 L138 186 M296 92 L282 186" fill="none" stroke="#0b0a09" stroke-width="4" opacity=".75"/>
+  <path d="M148 100 L272 100 M134 124 L286 124 M122 150 L298 150" fill="none" stroke="#0b0a09" stroke-width="4" opacity=".55"/>
+  <!-- crest / rivets -->
+  <path d="M198 62 L210 30 L222 62 Z" fill="#d9271c" stroke="#0b0a09" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="#0b0a09">
+    <circle cx="140" cy="112" r="3.4"/><circle cx="168" cy="88" r="3.4"/><circle cx="210" cy="76" r="3.4"/>
+    <circle cx="252" cy="88" r="3.4"/><circle cx="280" cy="112" r="3.4"/><circle cx="128" cy="144" r="3.4"/>
+    <circle cx="292" cy="144" r="3.4"/>
+  </g>
+  <!-- brim -->
+  <path d="M74 186 C122 176 298 176 346 186 L368 214 C306 230 114 230 52 214 Z" fill="#c9c3b4" stroke="#0b0a09" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M88 200 C142 192 278 192 332 200" fill="none" stroke="#0b0a09" stroke-width="4" opacity=".6"/>
+  <!-- face mask -->
+  <path d="M138 208 L282 208 L272 278 C252 306 168 306 148 278 Z" fill="#d9d4c6" stroke="#0b0a09" stroke-width="6" stroke-linejoin="round"/>
+  <!-- eye slits -->
+  <path d="M156 236 L196 228 L198 246 L162 252 Z" fill="#0b0a09"/>
+  <path d="M264 236 L224 228 L222 246 L258 252 Z" fill="#0b0a09"/>
+  <path d="M170 236 L184 233 L184 240 Z M250 236 L236 233 L236 240 Z" fill="#d9271c"/>
+  <!-- nose ridge -->
+  <path d="M210 224 L196 266 L210 276 L224 266 Z" fill="#b9b3a4" stroke="#0b0a09" stroke-width="5" stroke-linejoin="round"/>
+  <!-- mouth grille + teeth -->
+  <path d="M170 276 C190 286 230 286 250 276 L244 292 C224 300 196 300 176 292 Z" fill="#0b0a09"/>
+  <path d="M183 279 L185 293 M198 282 L199 296 M210 283 L210 297 M222 282 L221 296 M237 279 L235 293" stroke="#ece7d9" stroke-width="4" stroke-linecap="round"/>
+  <!-- cheek plates -->
+  <path d="M142 214 C138 240 142 264 154 280 M278 214 C282 240 278 264 266 280" fill="none" stroke="#0b0a09" stroke-width="4" opacity=".65"/>
+  <!-- red cords -->
+  <path d="M146 294 C130 318 126 334 132 352 M274 294 C290 318 294 334 288 352" fill="none" stroke="#0b0a09" stroke-width="8" stroke-linecap="round"/>
+  <path d="M146 294 C130 318 126 334 132 352 M274 294 C290 318 294 334 288 352" fill="none" stroke="#d9271c" stroke-width="4" stroke-linecap="round"/>
+  <!-- katana hint -->
+  <g transform="rotate(-18 70 260)">
+    <rect x="58" y="270" width="20" height="110" rx="4" fill="#0b0a09"/>
+    <rect x="52" y="252" width="32" height="18" rx="3" fill="#ece7d9" stroke="#0b0a09" stroke-width="5"/>
+    <path d="M62 286 L74 300 M62 308 L74 322 M62 330 L74 344" stroke="#ece7d9" stroke-width="3"/>
+  </g>
+</svg>
