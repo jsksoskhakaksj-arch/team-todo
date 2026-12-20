@@ -1,0 +1,698 @@
+/* =========================================================
+   5. CHAT — Dark Japanese Lounge
+   ========================================================= */
+[data-skin='ronin'] .chat-people {
+  background-color: #120f0d;
+  background-image:
+    linear-gradient(180deg, rgba(198, 161, 91, 0.07), transparent 90px),
+    var(--r-noise-light);
+  border: 1px solid rgba(198, 161, 91, 0.2);
+  border-radius: 3px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.52);
+  color: var(--r-ivory);
+}
+
+[data-skin='ronin'] .chat-sep {
+  color: #a08d74;
+  font-family: var(--r-mono);
+  letter-spacing: 0.16em;
+}
+
+[data-skin='ronin'] .chat-tab {
+  color: #d9cbb6;
+  border-radius: 2px;
+  border-left: 2px solid transparent;
+}
+
+[data-skin='ronin'] .chat-tab:hover {
+  background: rgba(243, 235, 219, 0.06);
+}
+
+[data-skin='ronin'] .chat-tab.on {
+  background: linear-gradient(90deg, rgba(176, 35, 26, 0.92), rgba(125, 19, 14, 0.62));
+  border-left-color: var(--r-gold);
+  color: #fff5e6;
+  box-shadow: inset 0 0 0 1px rgba(198, 161, 91, 0.2);
+}
+
+[data-skin='ronin'] .chat-tab strong {
+  font-weight: 600;
+}
+
+[data-skin='ronin'] .chat-tab small {
+  color: #b5a28a;
+}
+
+[data-skin='ronin'] .chat-tab.on small {
+  color: #edd8c9;
+}
+
+[data-skin='ronin'] .chat-ico {
+  background: rgba(198, 161, 91, 0.14);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .chat-room {
+  background-color: #100d0b;
+  background-image: none;
+  border: 1px solid rgba(198, 161, 91, 0.22);
+  border-radius: 3px;
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.6);
+  color: var(--r-ivory);
+}
+
+[data-skin='ronin'] .chat-head {
+  background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%);
+  border-bottom: 1px solid rgba(198, 161, 91, 0.2);
+  color: var(--r-ivory);
+}
+
+[data-skin='ronin'] .chat-head strong {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 19px;
+  letter-spacing: 0.02em;
+  color: #f6eee0;
+}
+
+[data-skin='ronin'] .chat-head small {
+  color: #b5a189;
+}
+
+[data-skin='ronin'] .chat-list {
+  background-color: #0c0a09;
+  background-image:
+    radial-gradient(620px 300px at 82% 0%, rgba(176, 35, 26, 0.14), transparent 62%),
+    radial-gradient(520px 260px at 0% 100%, rgba(198, 161, 91, 0.07), transparent 65%),
+    var(--r-noise-light);
+}
+
+[data-skin='ronin'] .bubble {
+  background-color: var(--r-paper);
+  background-image: var(--r-noise);
+  border: 1px solid rgba(27, 21, 17, 0.16);
+  border-radius: 3px 14px 14px 14px;
+  color: var(--r-text);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+}
+
+[data-skin='ronin'] .bubble-head strong {
+  color: #7d1710;
+}
+
+[data-skin='ronin'] .bubble-head small {
+  color: #7a6a58;
+}
+
+[data-skin='ronin'] .bubble p {
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+[data-skin='ronin'] .bubble-row.mine .bubble {
+  background-color: #7b130e;
+  background-image: linear-gradient(180deg, #b7271e 0%, #8c1610 100%);
+  border-color: rgba(198, 161, 91, 0.25);
+  border-radius: 14px 3px 14px 14px;
+  color: #fff4e4;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+}
+
+[data-skin='ronin'] .bubble-row.mine .bubble-head small,
+[data-skin='ronin'] .bubble-row.mine .bubble .muted,
+[data-skin='ronin'] .bubble-row.mine .bubble-head strong {
+  color: #f8ddd5;
+}
+
+[data-skin='ronin'] .bubble-row.mine .voice-dl,
+[data-skin='ronin'] .bubble-row.mine .icon-btn {
+  color: #f5d3ca;
+}
+
+[data-skin='ronin'] .bubble-row.mine .icon-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+[data-skin='ronin'] .read-receipt {
+  color: #8a7865;
+}
+
+[data-skin='ronin'] .read-receipt.read {
+  color: #2f6b58;
+}
+
+[data-skin='ronin'] .bubble-row.mine .read-receipt,
+[data-skin='ronin'] .bubble-row.mine .read-receipt.read {
+  color: #f6d9d0;
+}
+
+[data-skin='ronin'] .bubble .attach-list li {
+  background: #efe4d0;
+  border: 1px solid rgba(27, 21, 17, 0.1);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .bubble .attach-list a {
+  color: #1b1511;
+}
+
+[data-skin='ronin'] .bubble-row.mine .attach-list li {
+  background: rgba(255, 246, 232, 0.12);
+  border-color: rgba(255, 246, 232, 0.2);
+}
+
+[data-skin='ronin'] .bubble-row.mine .attach-list a {
+  color: #fff4e4;
+}
+
+[data-skin='ronin'] .main[data-page='chat'] .content > div .name-btn {
+  color: inherit;
+}
+
+[data-skin='ronin'] .chat-compose {
+  background: #14100d;
+  border-top: 1px solid rgba(198, 161, 91, 0.2);
+}
+
+[data-skin='ronin'] .chat-input-row input,
+[data-skin='ronin'] .chat-compose input {
+  background: #0b0908;
+  border: 1px solid rgba(198, 161, 91, 0.24);
+  border-radius: 2px;
+  color: #f3ebdc;
+}
+
+[data-skin='ronin'] .chat-input-row input::placeholder,
+[data-skin='ronin'] .chat-compose input::placeholder {
+  color: #8f7f6b;
+}
+
+[data-skin='ronin'] .chat-input-row input:focus,
+[data-skin='ronin'] .chat-compose input:focus {
+  border-color: var(--r-gold);
+  box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.14);
+  background: #080706;
+}
+
+[data-skin='ronin'] .chat-compose .btn.file-btn {
+  background: rgba(243, 235, 219, 0.05);
+  border-color: rgba(198, 161, 91, 0.26);
+  color: #e3d4be;
+}
+
+[data-skin='ronin'] .chat-input-row .rec-btn.on {
+  background: rgba(176, 35, 26, 0.3);
+  border-color: var(--r-blood-3);
+  color: #ffd9d2;
+}
+
+[data-skin='ronin'] .rec-bar {
+  background: rgba(176, 35, 26, 0.18);
+  border: 1px solid rgba(176, 35, 26, 0.45);
+  border-radius: 2px;
+  color: #ffd9d2;
+}
+
+[data-skin='ronin'] .attach-preview {
+  background: #1a1512;
+  border: 1px solid rgba(198, 161, 91, 0.22);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .chat-compose .replying {
+  background: rgba(176, 35, 26, 0.22);
+  border: 1px solid rgba(176, 35, 26, 0.45);
+  color: #ffd9d2;
+}
+
+[data-skin='ronin'] .chat-compose .muted {
+  color: #b3a18a;
+}
+
+/* =========================================================
+   6. CALENDAR — Japanese Paper Calendar
+   ========================================================= */
+[data-skin='ronin'] .main[data-page='calendar'] .content > div .cal-card {
+  background-color: var(--r-paper);
+  background-image: var(--r-noise), linear-gradient(90deg, rgba(176, 35, 26, 0.04) 0 1px, transparent 1px);
+  background-size: 200px 200px, 100% 100%;
+  border: 1px solid rgba(27, 21, 17, 0.2);
+  border-top: 4px solid var(--r-blood);
+  border-radius: 2px;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48);
+  color: var(--r-text);
+  padding: 18px 16px 20px;
+}
+
+[data-skin='ronin'] .cal-nav strong {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  color: #17120f;
+}
+
+[data-skin='ronin'] .cal-week-head {
+  color: #8b7357;
+  font-family: var(--r-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  border-bottom: 1px solid rgba(27, 21, 17, 0.14);
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+}
+
+[data-skin='ronin'] .cal-day {
+  background: #f8f1e3;
+  border: 1px solid rgba(27, 21, 17, 0.1);
+  border-radius: 2px;
+  color: #1c1612;
+}
+
+[data-skin='ronin'] .cal-day:hover {
+  background: #fffaf0;
+  border-color: rgba(176, 35, 26, 0.4);
+}
+
+[data-skin='ronin'] .cal-day.dim {
+  opacity: 0.36;
+}
+
+[data-skin='ronin'] .cal-num {
+  font-family: var(--r-mono);
+  font-weight: 700;
+}
+
+[data-skin='ronin'] .cal-day.today .cal-num {
+  background: var(--r-blood);
+  color: #fff4e4;
+  box-shadow: 0 0 0 2px rgba(176, 35, 26, 0.2);
+}
+
+[data-skin='ronin'] .cal-day.sel {
+  background: #fffaf0;
+  border-color: var(--r-gold);
+  box-shadow: 0 0 0 2px rgba(198, 161, 91, 0.32);
+}
+
+[data-skin='ronin'] .cal-dot {
+  border-radius: 1px;
+  font-family: var(--r-body);
+}
+
+[data-skin='ronin'] .cal-dot.homework,
+[data-skin='ronin'] .cal-chip.homework {
+  background: #f0ddd7;
+  color: #8d1a13;
+}
+
+[data-skin='ronin'] .cal-dot.event,
+[data-skin='ronin'] .cal-chip.event {
+  background: #e1eadf;
+  color: #2a5c43;
+}
+
+[data-skin='ronin'] .cal-dot.announcement,
+[data-skin='ronin'] .cal-chip.announcement {
+  background: #f3e6c8;
+  color: #7d5a14;
+}
+
+[data-skin='ronin'] .cal-chip {
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .week-day {
+  background: #efe4d1;
+  border: 1px solid rgba(27, 21, 17, 0.08);
+  border-left: 2px solid rgba(176, 35, 26, 0.5);
+  border-radius: 2px;
+  color: var(--r-text);
+}
+
+[data-skin='ronin'] .week-day:hover {
+  background: #fffaf0;
+}
+
+[data-skin='ronin'] .week-day.today {
+  background: #f5e4da;
+  box-shadow: inset 3px 0 0 var(--r-blood);
+}
+
+[data-skin='ronin'] .cal-detail {
+  background: #efe4d0;
+  border: 1px solid rgba(27, 21, 17, 0.12);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .up-date {
+  background: var(--r-blood);
+  color: #fff4e4;
+  border-radius: 2px;
+  font-family: var(--r-mono);
+}
+
+[data-skin='ronin'] .main[data-page='calendar'] .content > div .card .muted,
+[data-skin='ronin'] .main[data-page='calendar'] .content > div .cal-side .muted {
+  color: #736556;
+}
+
+[data-skin='ronin'] .main[data-page='calendar'] .content > div .cal-side .card-head h3 {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+[data-skin='ronin'] .main[data-page='calendar'] .content > div .mini-list li {
+  background: #efe5d2;
+}
+
+/* =========================================================
+   7. PROFILE — Ronin Identity Card
+   ========================================================= */
+[data-skin='ronin'] .profile-card {
+  position: relative;
+  overflow: hidden;
+  background-color: #15110e;
+  background-image:
+    radial-gradient(420px 220px at 88% 0%, rgba(176, 35, 26, 0.36), transparent 62%),
+    var(--r-noise-light);
+  border: 1px solid rgba(198, 161, 91, 0.38);
+  border-radius: 3px;
+  color: var(--r-ivory);
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.58), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  padding-left: 26px;
+}
+
+[data-skin='ronin'] .profile-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: linear-gradient(180deg, var(--r-blood-3), var(--r-blood-2));
+  box-shadow: 1px 0 0 rgba(198, 161, 91, 0.35);
+}
+
+[data-skin='ronin'] .profile-card::after {
+  content: '名刺';
+  position: absolute;
+  right: 16px;
+  top: 14px;
+  writing-mode: vertical-rl;
+  font-family: var(--r-mincho);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.25em;
+  color: rgba(198, 161, 91, 0.38);
+  pointer-events: none;
+}
+
+[data-skin='ronin'] .profile-card .profile-ava-wrap .av {
+  box-shadow: 0 0 0 2px rgba(198, 161, 91, 0.65), 0 0 0 5px rgba(0, 0, 0, 0.45), 0 10px 24px rgba(0, 0, 0, 0.5);
+}
+
+[data-skin='ronin'] .profile-card .profile-name {
+  font-family: var(--r-display);
+  font-weight: 600;
+  font-size: 32px;
+  color: #f7efe1;
+  letter-spacing: 0.01em;
+}
+
+[data-skin='ronin'] .profile-card .profile-bio,
+[data-skin='ronin'] .profile-card .muted {
+  color: #d7c5ad;
+  line-height: 1.7;
+}
+
+[data-skin='ronin'] .profile-card .row-inline small,
+[data-skin='ronin'] .profile-card .bot-role {
+  color: #b3a189;
+}
+
+[data-skin='ronin'] .profile-card .name-btn {
+  color: #f3e7d3;
+}
+
+[data-skin='ronin'] .profile-card .profile-stats {
+  background: rgba(243, 235, 219, 0.06);
+  border: 1px solid rgba(198, 161, 91, 0.22);
+  border-radius: 2px;
+  padding: 10px 6px;
+}
+
+[data-skin='ronin'] .profile-card .profile-stats strong {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 22px;
+  color: #f5e7d1;
+}
+
+[data-skin='ronin'] .profile-card .profile-stats small {
+  color: #c0aa8c;
+  font-family: var(--r-mono);
+}
+
+[data-skin='ronin'] .profile-card .tag.you {
+  background: rgba(223, 235, 226, 0.14);
+  color: #a9d3bd;
+  border: 1px solid rgba(169, 211, 189, 0.3);
+}
+
+[data-skin='ronin'] .profile-card .tag.bot {
+  background: rgba(240, 216, 168, 0.12);
+  color: #f0d8a8;
+  border: 1px solid rgba(240, 216, 168, 0.35);
+}
+
+[data-skin='ronin'] .profile-card .icon-btn {
+  color: #d7c5ad;
+}
+
+[data-skin='ronin'] .profile-card .icon-btn:hover {
+  background: rgba(243, 235, 219, 0.12);
+  color: #fff;
+}
+
+[data-skin='ronin'] .profile-edit,
+[data-skin='ronin'] .profile-private,
+[data-skin='ronin'] .card.profile-edit,
+[data-skin='ronin'] .card.profile-private,
+[data-skin='ronin'] .done-history,
+[data-skin='ronin'] .card.done-history {
+  background-color: var(--r-paper);
+  background-image: var(--r-noise);
+  border: 1px solid rgba(27, 21, 17, 0.16);
+  border-radius: 3px;
+  color: var(--r-text);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+}
+
+[data-skin='ronin'] .profile-edit h4,
+[data-skin='ronin'] .profile-history h4,
+[data-skin='ronin'] .done-history h4 {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 19px;
+  color: #17120f;
+}
+
+[data-skin='ronin'] .field-label {
+  color: #7a6a58;
+  font-family: var(--r-mono);
+  letter-spacing: 0.1em;
+}
+
+[data-skin='ronin'] .privacy-box {
+  background: #efe4d0;
+  border: 1px solid rgba(27, 21, 17, 0.12);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .color-pick button {
+  border-color: #f7efe0;
+  box-shadow: 0 0 0 1px #c9b79c;
+}
+
+[data-skin='ronin'] .color-pick button.on {
+  box-shadow: 0 0 0 2px var(--r-blood);
+}
+
+[data-skin='ronin'] .profile-post {
+  background-color: var(--r-paper);
+  background-image: var(--r-noise);
+  border: 1px solid rgba(27, 21, 17, 0.16);
+  border-radius: 2px;
+  color: var(--r-text);
+}
+
+[data-skin='ronin'] .profile-post .post-text {
+  font-family: 'Lora', 'Noto Serif Thai', serif;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: #1f1813;
+}
+
+[data-skin='ronin'] .profile-post .muted {
+  color: #736556;
+}
+
+[data-skin='ronin'] .done-list li {
+  background: #efe4d0;
+  border: 1px solid rgba(27, 21, 17, 0.1);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .done-check {
+  background: var(--r-blood);
+  color: #fff4e4;
+}
+
+[data-skin='ronin'] .profile-close {
+  background: var(--r-paper);
+  color: #1b1511;
+}
+
+[data-skin='ronin'] .profile-modal-card .profile-card {
+  border: 1px solid rgba(198, 161, 91, 0.38);
+  box-shadow: none;
+  border-radius: 3px;
+  padding: 20px 20px 16px 24px;
+  margin-bottom: 12px;
+}
+
+[data-skin='ronin'] .profile-edit .muted,
+[data-skin='ronin'] .profile-private {
+  color: var(--r-muted);
+}
+
+/* =========================================================
+   8. MEMBERS — Clan Directory
+   ========================================================= */
+[data-skin='ronin'] .main[data-page='members'] .content > div .member-card {
+  position: relative;
+  overflow: hidden;
+  border-top: 2px solid rgba(27, 21, 17, 0.65);
+  border-radius: 3px;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.42);
+}
+
+[data-skin='ronin'] .main[data-page='members'] .content > div .member-card::before {
+  content: '衆';
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  font-family: var(--r-mincho);
+  font-weight: 700;
+  font-size: 42px;
+  line-height: 1;
+  color: rgba(27, 21, 17, 0.07);
+  pointer-events: none;
+}
+
+[data-skin='ronin'] .main[data-page='members'] .content > div .member-card.online {
+  border-top-color: var(--r-blood);
+  box-shadow: 0 0 0 1px rgba(176, 35, 26, 0.5), 0 20px 42px rgba(0, 0, 0, 0.52);
+}
+
+[data-skin='ronin'] .main[data-page='members'] .content > div .member-card.clickable:hover {
+  box-shadow: 0 24px 46px rgba(0, 0, 0, 0.55);
+}
+
+[data-skin='ronin'] .main[data-page='members'] .content > div .member-top h3 {
+  font-family: var(--r-display);
+  font-weight: 600;
+  font-size: 21px;
+  color: #17120f;
+}
+
+[data-skin='ronin'] .main[data-page='members'] .content > div .member-top small {
+  color: #7a6a58;
+  font-family: var(--r-mono);
+  font-size: 10px;
+}
+
+[data-skin='ronin'] .main[data-page='members'] .content > div .member-stats {
+  background: #ece1cd;
+  border: 1px solid rgba(27, 21, 17, 0.08);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .main[data-page='members'] .content > div .member-stats strong {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 19px;
+  color: #1a1410;
+}
+
+[data-skin='ronin'] .main[data-page='members'] .content > div .member-stats small {
+  color: #7e6d59;
+  font-family: var(--r-mono);
+  font-size: 8px;
+}
+
+[data-skin='ronin'] .main[data-page='members'] .content > div .member-bio,
+[data-skin='ronin'] .main[data-page='members'] .content > div .member-last {
+  color: #635649;
+}
+
+[data-skin='ronin'] .main[data-page='members'] .content > div .view-profile-hint {
+  color: var(--r-blood-2);
+  font-family: var(--r-mono);
+  letter-spacing: 0.08em;
+}
+
+/* =========================================================
+   9. FILES — Japanese Archive
+   ========================================================= */
+[data-skin='ronin'] .main[data-page='files'] .content > div .file-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(27, 21, 17, 0.18);
+  border-radius: 2px;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.42);
+  padding-right: 20px;
+}
+
+[data-skin='ronin'] .main[data-page='files'] .content > div .file-card {
+  padding-top: 16px;
+  border-top: 2px solid rgba(27, 21, 17, 0.55);
+}
+
+[data-skin='ronin'] .main[data-page='files'] .content > div .file-thumb {
+  background: #1a1512;
+  border: 1px solid rgba(27, 21, 17, 0.22);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .main[data-page='files'] .content > div .file-ico {
+  background: #efe3ce;
+  border: 1px solid rgba(27, 21, 17, 0.12);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .main[data-page='files'] .content > div .file-name {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 18px;
+  color: #17120f;
+}
+
+[data-skin='ronin'] .main[data-page='files'] .content > div .file-name:hover {
+  color: var(--r-blood);
+}
+
+[data-skin='ronin'] .main[data-page='files'] .content > div .file-card small {
+  color: #71614f;
+}
+
+[data-skin='ronin'] .main[data-page='files'] .content > div .move-row select {
+  background: #fbf6ec;
+}
+
+[data-skin='ronin'] .main[data-page='files'] .content > div .icon-btn {
+  color: #6c5c4b;
+}
