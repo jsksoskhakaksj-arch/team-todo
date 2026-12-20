@@ -197,18 +197,154 @@ function hasBoardContent(b) {
   )
 }
 
+/** Old test/bot accounts created before the "System test build" naming rule. */
+const LEGACY_BOTS = [
+  { id: 'chk00001', oldName: 'Checker', name: 'System test build Checker', bio: '🤖 ระบบทดสอบอัตโนมัติ · ตรวจสอบการส่งข้อความและการแสดงผลแชท · ไม่ใช่ผู้ใช้จริง' },
+  { id: 'probe-zz1', oldName: 'presence-probe', name: 'System test build Presence probe', bio: '🤖 ระบบทดสอบอัตโนมัติ · ตรวจสอบจำนวนผู้ใช้ออนไลน์ (Presence) · ไม่ใช่ผู้ใช้จริง' },
+  { id: 'probe-team', oldName: 'probe-team', name: 'System test build Team probe', bio: '🤖 ระบบทดสอบอัตโนมัติ · ตรวจสอบห้องออนไลน์ของบอร์ด team · ไม่ใช่ผู้ใช้จริง' },
+  { id: 'probe-a1797740637414', oldName: 'ProbeA', name: 'System test build Probe A', bio: '🤖 ระบบทดสอบอัตโนมัติ · ตรวจสอบห้องออนไลน์ (Probe A) · ไม่ใช่ผู้ใช้จริง' },
+  { id: 'probe-b1797740637550', oldName: 'ProbeB', name: 'System test build Probe B', bio: '🤖 ระบบทดสอบอัตโนมัติ · ตรวจสอบห้องออนไลน์ (Probe B) · ไม่ใช่ผู้ใช้จริง' },
+  { id: 'probe-3k9q', oldName: 'probe-3k9q', name: 'System test build Main probe', bio: '🤖 ระบบทดสอบอัตโนมัติ · ตรวจสอบห้องออนไลน์บอร์ดหลัก · ไม่ใช่ผู้ใช้จริง' },
+  { id: 'probe-bulletin-7f3k9q', oldName: 'probe-bulletin-7f3k9q', name: 'System test build Main probe 2', bio: '🤖 ระบบทดสอบอัตโนมัติ · ตรวจสอบห้องออนไลน์บอร์ดหลัก · ไม่ใช่ผู้ใช้จริง' },
+]
+const LEGACY_BOT_BY_ID = new Map(LEGACY_BOTS.map((b) => [b.id, b]))
+const LEGACY_BOT_BY_NAME = new Map(LEGACY_BOTS.map((b) => [b.oldName.toLowerCase(), b]))
+
+// Rename the old test accounts everywhere they appear on a board, so their
+// history stays attached and people can tell them apart from real users.
+function migrateLegacyBots(board) {
+  let changed = false
+  const nameFor = (name, id) => {
+    if (id && LEGACY_BOT_BY_ID.has(id)) return LEGACY_BOT_BY_ID.get(id).name
+    if (!name) return null
+    const rule = LEGACY_BOT_BY_NAME.get(String(name).trim().toLowerCase())
+    return rule ? rule.name : null
+  }
+  const fixItem = (obj) => {
+    if (!obj || typeof obj !== 'object') return
+    if (typeof obj.author === 'string') {
+      const next = nameFor(obj.author, obj.authorId)
+      if (next && obj.author !== next) {
+        obj.author = next
+        changed = true
+      }
+    }
+    if (typeof obj.to === 'string' && obj.to) {
+      const next = nameFor(obj.to, '')
+      if (next && obj.to !== next) {
+        obj.to = next
+        changed = true
+      }
+    }
+    if (typeof obj.doneBy === 'string' && obj.doneBy) {
+      const next = nameFor(obj.doneBy, '')
+      if (next && obj.doneBy !== next) {
+        obj.doneBy = next
+        changed = true
+      }
+    }
+    if (typeof obj.archivedBy === 'string' && obj.archivedBy) {
+      const next = nameFor(obj.archivedBy, '')
+      if (next && obj.archivedBy !== next) {
+        obj.archivedBy = next
+        changed = true
+      }
+    }
+    if (Array.isArray(obj.likes)) {
+      const next = obj.likes.map((n) => nameFor(n, '') || n)
+      if (next.some((n, i) => n !== obj.likes[i])) {
+        obj.likes = next
+        changed = true
+      }
+    }
+    if (obj.reactions && typeof obj.reactions === 'object') {
+      for (const emoji of Object.keys(obj.reactions)) {
+        const list = obj.reactions[emoji]
+        if (!Array.isArray(list)) continue
+        const next = list.map((n) => nameFor(n, '') || n)
+        if (next.some((n, i) => n !== list[i])) {
+          obj.reactions[emoji] = next
+          changed = true
+        }
+      }
+    }
+    for (const c of obj.comments || []) fixItem(c)
+    if (obj.data && typeof obj.data === 'object') fixItem(obj.data)
+  }
+
+  for (const m of board.members || []) {
+    const rule = m && LEGACY_BOT_BY_ID.get(m.id)
+    if (rule && m.name !== rule.name) {
+      m.name = rule.name
+      changed = true
+    }
+  }
+  const profiles = board.profiles || {}
+  for (const key of Object.keys(profiles)) {
+    const p = profiles[key]
+    if (!p || typeof p !== 'object') continue
+    const rule = (p.userId && LEGACY_BOT_BY_ID.get(p.userId)) || LEGACY_BOT_BY_NAME.get(String(key).trim().toLowerCase())
+    if (!rule) continue
+    if (p.name !== rule.name) {
+      p.name = rule.name
+      changed = true
+    }
+    if (p.bio !== rule.bio) {
+      p.bio = rule.bio
+      changed = true
+    }
+    if (p.userId && key !== p.userId) {
+      profiles[p.userId] = p
+      delete profiles[key]
+      changed = true
+    }
+  }
+  for (const k of ['homework', 'announcements', 'posts', 'events', 'files', 'chat', 'archive']) {
+    for (const item of board[k] || []) fixItem(item)
+  }
+  return changed
+}
+
+// One pass at start so stored boards (Postgres or JSON file) are renamed
+// before anyone opens them. Later loads also check, in case a board is added.
+async function migrateStoredBoards() {
+  if (!pool) {
+    let dirty = false
+    for (const id of Object.keys(boards)) if (migrateLegacyBots(boards[id])) dirty = true
+    if (dirty) writeFileNow()
+    return
+  }
+  try {
+    const res = await pool.query('select id, data from boards')
+    for (const row of res.rows) {
+      if (!row || !row.data) continue
+      const board = JSON.parse(JSON.stringify(row.data))
+      if (!migrateLegacyBots(board)) continue
+      await pool.query('update boards set data = $1::jsonb, updated_at = now() where id = $2', [
+        JSON.stringify(board),
+        row.id,
+      ])
+      console.log('legacy bot names updated on board', row.id)
+    }
+  } catch (err) {
+    console.error('bot rename migration failed:', err.message)
+  }
+}
+
 async function ensureBoard(id) {
   if (boards[id]) {
     if (!Array.isArray(boards[id].homework) || typeof boards[id].notes !== 'string') {
       boards[id] = normalize({ ...boards[id], id })
       persist(id)
     }
+    if (migrateLegacyBots(boards[id])) persist(id)
     return boards[id]
   }
   const stored = await loadBoardRecord(id)
   if (stored) {
     boards[id] = normalize({ ...stored, id })
     if (boards[id].homework.length && !Array.isArray(stored.homework)) persist(id)
+    if (migrateLegacyBots(boards[id])) persist(id)
     return boards[id]
   }
   // The old main board (`team`) moves to the new main link, so its data and
@@ -218,6 +354,7 @@ async function ensureBoard(id) {
     if (hasBoardContent(legacy)) {
       boards[id] = normalize({ ...legacy, id })
       persist(id)
+      if (migrateLegacyBots(boards[id])) persist(id)
       return boards[id]
     }
   }
@@ -682,6 +819,19 @@ app.get('/api/health', (_req, res) =>
   res.json({ ok: true, storage: pool ? 'postgres' : 'file', boards: Object.keys(boards).length }),
 )
 
+// Which built bundle is live now. Open pages compare it with their own script
+// and show a reload notice after a deploy.
+app.get('/api/version', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store')
+  try {
+    const html = fs.readFileSync(path.join(ROOT, 'dist', 'index.html'), 'utf8')
+    const m = /src="(\/assets\/[^"]+\.js)"/.exec(html)
+    res.json({ build: m ? m[1] : '' })
+  } catch {
+    res.json({ build: '' })
+  }
+})
+
 // The manifest follows the board in the link, so an installed PWA opens the
 // same board (and the same online room) it was installed from.
 app.get('/manifest.webmanifest', (req, res) => {
@@ -987,6 +1137,7 @@ app.get('*', (_req, res) => {
 })
 
 await push.init()
+await migrateStoredBoards()
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`team bulletin server on http://0.0.0.0:${PORT}`)
