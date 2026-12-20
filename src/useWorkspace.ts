@@ -36,20 +36,44 @@ export function useWorkspace(name: string) {
   useEffect(() => {
     let closed = false
     let timer: number | undefined
+    let pingTimer: number | undefined
+    let lastSeenAt = Date.now()
+
+    const stopPing = () => {
+      window.clearInterval(pingTimer)
+      pingTimer = undefined
+    }
 
     const connect = () => {
       if (closed) return
       setStatus((s) => (s === 'live' ? s : 'connecting'))
       const ws = new WebSocket(socketUrl())
       wsRef.current = ws
+      lastSeenAt = Date.now()
 
       ws.onopen = () => {
+        if (wsRef.current !== ws) return
         retryRef.current = 0
+        lastSeenAt = Date.now()
         setStatus('live')
         ws.send(JSON.stringify({ t: 'join', boardId, name: nameRef.current, userId: selfId.current }))
+        // Phones freeze the socket when the app goes to the background, and the
+        // browser may not report the drop. Ping on a timer, and drop a socket
+        // that stops answering so onclose reconnects and presence stays true.
+        stopPing()
+        pingTimer = window.setInterval(() => {
+          if (ws.readyState !== WebSocket.OPEN) return
+          if (Date.now() - lastSeenAt > 45_000) {
+            ws.close()
+            return
+          }
+          ws.send(JSON.stringify({ t: 'ping' }))
+        }, 15_000)
       }
 
       ws.onmessage = (ev) => {
+        if (wsRef.current !== ws) return
+        lastSeenAt = Date.now()
         let msg: any
         try {
           msg = JSON.parse(ev.data)
@@ -63,6 +87,8 @@ export function useWorkspace(name: string) {
       }
 
       ws.onclose = () => {
+        if (wsRef.current !== ws) return
+        stopPing()
         if (closed) return
         setStatus('offline')
         const wait = Math.min(500 * 2 ** retryRef.current++, 5000)
@@ -72,10 +98,38 @@ export function useWorkspace(name: string) {
       ws.onerror = () => ws.close()
     }
 
+    // Coming back to the app on a phone: reconnect a dead socket at once.
+    const revive = () => {
+      if (closed || document.visibilityState === 'hidden') return
+      const ws = wsRef.current
+      if (!ws || ws.readyState === WebSocket.CLOSING || ws.readyState === WebSocket.CLOSED) {
+        window.clearTimeout(timer)
+        ws?.close()
+        connect()
+      } else if (ws.readyState === WebSocket.OPEN) {
+        if (Date.now() - lastSeenAt > 35_000) {
+          window.clearTimeout(timer)
+          ws.close()
+        } else {
+          lastSeenAt = Date.now()
+          ws.send(JSON.stringify({ t: 'ping' }))
+        }
+      }
+    }
+
     connect()
+    document.addEventListener('visibilitychange', revive)
+    window.addEventListener('online', revive)
+    window.addEventListener('focus', revive)
+    window.addEventListener('pageshow', revive)
     return () => {
       closed = true
+      stopPing()
       window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', revive)
+      window.removeEventListener('online', revive)
+      window.removeEventListener('focus', revive)
+      window.removeEventListener('pageshow', revive)
       wsRef.current?.close()
     }
   }, [boardId])
