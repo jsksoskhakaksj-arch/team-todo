@@ -1,0 +1,18 @@
+/* UP 5.5: mark test/bot accounts so people can tell them apart from real users. */
+.tag.bot {
+  background: #2b2622;
+  color: #f5f0e6;
+  margin-left: 6px;
+}
+.bot-role {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  margin-top: 3px;
+}
+.gate-card .gate-bot-hint {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  margin: -4px 0 12px;
+}

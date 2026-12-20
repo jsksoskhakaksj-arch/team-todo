@@ -207,6 +207,18 @@ export function uid() {
   return Math.random().toString(36).slice(2, 10)
 }
 
+/** Name prefix for automated test/bot sessions on the board. */
+export const TEST_BOT_PREFIX = 'System test build'
+
+/** True for test/bot accounts, so people can tell them apart from real users. */
+export function isTestBot(name: string) {
+  const n = (name || '').trim().toLowerCase()
+  return n.startsWith('system test') || n.startsWith('system-test') || n.startsWith('systemtest')
+}
+
+/** What a test/bot account does, shown under its name. */
+export const TEST_BOT_ROLE = '🤖 ระบบทดสอบอัตโนมัติ (System test build) · ไม่ใช่ผู้ใช้จริง ใช้ตรวจสอบหน้าตาและระบบของเว็บ'
+
 export function todayStr() {
   const d = new Date()
   const m = String(d.getMonth() + 1).padStart(2, '0')
