@@ -2,7 +2,7 @@ import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import type { NotificationsApi } from '../notifications'
 
-export const APP_VERSION = 'UP 5.3'
+export const APP_VERSION = 'UP 5.4'
 
 interface Release {
   ver: string
@@ -13,6 +13,15 @@ interface Release {
 
 /** Full update history, from the first version to the latest. */
 export const RELEASES: Release[] = [
+  {
+    ver: 'UP 5.4',
+    date: '20 ธ.ค. 2026',
+    title: 'สถานะออนไลน์บนมือถือแม่นขึ้น',
+    items: [
+      'มือถือปิดจอหรือสลับแอปแล้วกลับมา ระบบจะต่อสัญญาณใหม่ทันที สถานะออนไลน์และข้อมูลจึงตรงกับคนอื่น',
+      'เพิ่มการเช็กสัญญาณทุก 15 วินาที ถ้าสัญญาณขาดจะต่อใหม่อัตโนมัติ ไม่ค้างเป็นสถานะเก่า',
+    ],
+  },
   {
     ver: 'UP 5.3',
     date: '20 ธ.ค. 2026',
