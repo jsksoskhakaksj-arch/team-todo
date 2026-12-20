@@ -1,0 +1,703 @@
+/* =========================================================
+   10. NOTIFICATIONS — Red Seal Aesthetic
+   ========================================================= */
+[data-skin='ronin'] .notif-btn {
+  background: rgba(243, 235, 219, 0.06);
+  border: 1px solid rgba(198, 161, 91, 0.28);
+  border-radius: 2px;
+  color: #f0e4d1;
+}
+
+[data-skin='ronin'] .notif-btn:hover {
+  background: rgba(243, 235, 219, 0.12);
+}
+
+[data-skin='ronin'] .notif-btn.on {
+  background: linear-gradient(180deg, #be2a20, #8d1711);
+  border-color: rgba(198, 161, 91, 0.4);
+  color: #fff5e6;
+}
+
+[data-skin='ronin'] .notif-badge {
+  background: var(--r-blood);
+  color: #fff5e6;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #0d0b0a, 0 0 0 3px rgba(198, 161, 91, 0.45);
+  font-family: var(--r-mono);
+}
+
+/* bell panel: ivory paper slip with red seals */
+[data-skin='ronin'] .notif-panel {
+  background-color: var(--r-paper);
+  background-image: var(--r-noise);
+  border: 1px solid rgba(27, 21, 17, 0.2);
+  border-top: 3px solid var(--r-blood);
+  border-radius: 3px;
+  box-shadow: 0 26px 62px rgba(0, 0, 0, 0.62);
+  color: var(--r-text);
+}
+
+[data-skin='ronin'] .notif-head {
+  border-bottom: 1px solid rgba(27, 21, 17, 0.14);
+}
+
+[data-skin='ronin'] .notif-head strong {
+  font-family: var(--r-mono);
+  letter-spacing: 0.12em;
+  color: #3c3027;
+}
+
+[data-skin='ronin'] .notif-link {
+  color: var(--r-blood-deep);
+}
+
+[data-skin='ronin'] .notif-toggle {
+  background: #efe4d0;
+  border-bottom: 1px solid rgba(27, 21, 17, 0.12);
+  color: #1b1511;
+}
+
+[data-skin='ronin'] .notif-toggle small {
+  color: #7a6a58;
+}
+
+[data-skin='ronin'] .notif-switch {
+  background: #d8c8ae;
+}
+
+[data-skin='ronin'] .notif-switch i {
+  background: #fffaf1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+[data-skin='ronin'] .notif-toggle.on .notif-switch {
+  background: var(--r-blood);
+}
+
+[data-skin='ronin'] .notif-toggle.on .notif-switch i {
+  background: #fff5e6;
+}
+
+[data-skin='ronin'] .notif-item {
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .notif-item:hover {
+  background: #efe4d0;
+}
+
+[data-skin='ronin'] .notif-item.unread,
+[data-skin='ronin'] .notif-item.unread:hover {
+  background: #f7ebd8;
+  box-shadow: inset 3px 0 0 var(--r-blood);
+}
+
+[data-skin='ronin'] .notif-ico {
+  background: #ece1cd;
+  border: 1px solid rgba(27, 21, 17, 0.12);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .notif-item.unread .notif-ico,
+[data-skin='ronin'] .notif-item.unread:hover .notif-ico {
+  background: var(--r-blood);
+  color: #fff4e4;
+  border-color: rgba(198, 161, 91, 0.4);
+}
+
+[data-skin='ronin'] .notif-text {
+  color: #3b3027;
+}
+
+[data-skin='ronin'] .notif-item.unread .notif-text {
+  color: #1b1511;
+}
+
+[data-skin='ronin'] .notif-kind {
+  color: var(--r-blood-deep);
+  font-family: var(--r-mono);
+}
+
+[data-skin='ronin'] .notif-item small,
+[data-skin='ronin'] .notif-body small {
+  color: #7a6a58;
+}
+
+[data-skin='ronin'] .notif-dot {
+  background: var(--r-blood);
+}
+
+[data-skin='ronin'] .notif-foot {
+  border-top: 1px solid rgba(27, 21, 17, 0.14);
+  background: #f0e6d3;
+}
+
+/* notifications page: dark lacquer board with red seals */
+[data-skin='ronin'] .notif-page-card {
+  background-color: #17120f;
+  background-image:
+    radial-gradient(460px 200px at 92% 0%, rgba(176, 35, 26, 0.26), transparent 65%),
+    var(--r-noise-light);
+  border: 1px solid rgba(198, 161, 91, 0.26);
+  border-radius: 3px;
+  color: var(--r-ivory);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
+}
+
+[data-skin='ronin'] .notif-page-card .notif-toggle {
+  background: rgba(243, 235, 219, 0.05);
+  border: 1px solid rgba(198, 161, 91, 0.22);
+  border-radius: 2px;
+  color: var(--r-ivory);
+}
+
+[data-skin='ronin'] .notif-page-card .notif-toggle strong {
+  color: #f1e6d4;
+  font-family: var(--r-mono);
+}
+
+[data-skin='ronin'] .notif-page-card .notif-toggle small,
+[data-skin='ronin'] .notif-page-card .notif-page-hint {
+  color: #b4a28a;
+}
+
+[data-skin='ronin'] .notif-page-card .notif-switch {
+  background: rgba(243, 235, 219, 0.2);
+}
+
+[data-skin='ronin'] .notif-page-card .notif-toggle.on .notif-switch {
+  background: var(--r-blood-3);
+}
+
+[data-skin='ronin'] .notif-page-list {
+  background: transparent;
+}
+
+[data-skin='ronin'] .notif-page-card .notif-item {
+  position: relative;
+  color: #e9dcc8;
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .notif-page-card .notif-item:hover {
+  background: rgba(243, 235, 219, 0.06);
+}
+
+[data-skin='ronin'] .notif-page-card .notif-item.unread,
+[data-skin='ronin'] .notif-page-card .notif-item.unread:hover {
+  background: rgba(176, 35, 26, 0.18);
+  box-shadow: inset 3px 0 0 var(--r-blood-3);
+}
+
+/* red seal stamp on unread rows */
+[data-skin='ronin'] .notif-page-card .notif-item.unread::after {
+  content: '未';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-6deg);
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid rgba(226, 96, 84, 0.85);
+  color: #f08a7d;
+  font-family: var(--r-mincho);
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+[data-skin='ronin'] .notif-page-card .notif-item.unread .notif-text {
+  color: #fff6e8;
+  font-weight: 600;
+}
+
+[data-skin='ronin'] .notif-page-card .notif-text {
+  color: #e4d6c1;
+}
+
+[data-skin='ronin'] .notif-page-card .notif-kind {
+  color: var(--r-gold-2);
+}
+
+[data-skin='ronin'] .notif-page-card .notif-item.unread .notif-kind {
+  color: #f08a7d;
+}
+
+[data-skin='ronin'] .notif-page-card .notif-item small,
+[data-skin='ronin'] .notif-page-card .notif-body small {
+  color: #ad9b83;
+}
+
+[data-skin='ronin'] .notif-page-card .notif-ico {
+  background: rgba(243, 235, 219, 0.07);
+  border: 1px solid rgba(198, 161, 91, 0.22);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .notif-page-card .notif-item.unread .notif-ico,
+[data-skin='ronin'] .notif-page-card .notif-item.unread:hover .notif-ico {
+  background: var(--r-blood);
+  color: #fff4e4;
+  border-color: rgba(198, 161, 91, 0.4);
+}
+
+[data-skin='ronin'] .notif-page-card .empty {
+  background: rgba(243, 235, 219, 0.04);
+  border-color: rgba(198, 161, 91, 0.25);
+  color: #b6a48c;
+}
+
+[data-skin='ronin'] .notif-page-card .empty strong {
+  color: #f1e5d2;
+}
+
+[data-skin='ronin'] .notif-page-card .notif-page-hint.notif-ios-hint {
+  background: rgba(224, 196, 138, 0.14);
+  color: #ecd3a6;
+  border: 1px solid rgba(224, 196, 138, 0.3);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .notif-ask {
+  background: rgba(6, 5, 4, 0.74);
+  backdrop-filter: blur(7px);
+}
+
+[data-skin='ronin'] .notif-ask-card {
+  border-top: 4px solid var(--r-blood);
+  border-radius: 3px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.68);
+  color: var(--r-text);
+}
+
+[data-skin='ronin'] .notif-ask-art {
+  background: #f1dcd6;
+  border: 1px solid rgba(176, 35, 26, 0.3);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .notif-ask .btn.primary {
+  background: linear-gradient(180deg, #c22a20, #961b14);
+  border-color: #7d130e;
+  color: #fff5e6;
+}
+
+/* =========================================================
+   11. SETTINGS & ARCHIVE
+   ========================================================= */
+[data-skin='ronin'] .settings-grid .card,
+[data-skin='ronin'] .release-card {
+  color: var(--r-text);
+}
+
+[data-skin='ronin'] .settings-card .card-head h3,
+[data-skin='ronin'] .release-card .card-head h3 {
+  color: #17120f;
+}
+
+[data-skin='ronin'] .settings-card .muted,
+[data-skin='ronin'] .release-card .muted {
+  color: var(--r-muted);
+}
+
+[data-skin='ronin'] .settings-owner strong {
+  font-family: var(--r-display);
+  font-size: 21px;
+  font-weight: 700;
+  color: #17120f;
+}
+
+[data-skin='ronin'] .settings-card .btn {
+  background: #1b1511;
+  border-color: #1b1511;
+  color: #f3ebdb;
+}
+
+[data-skin='ronin'] .settings-card .btn:hover {
+  background: #34271f;
+  border-color: var(--r-gold);
+}
+
+[data-skin='ronin'] .settings-card .btn.primary {
+  background: linear-gradient(180deg, #c22a20, #961b14);
+  border-color: #7d130e;
+  color: #fff5e6;
+}
+
+[data-skin='ronin'] .release-rail::before {
+  background: rgba(198, 161, 91, 0.42);
+}
+
+[data-skin='ronin'] .release-dot {
+  background: var(--r-paper);
+  border-color: #b9a488;
+}
+
+[data-skin='ronin'] .release.current .release-dot {
+  background: var(--r-blood);
+  border-color: var(--r-blood-2);
+  box-shadow: 0 0 0 3px rgba(176, 35, 26, 0.18);
+}
+
+[data-skin='ronin'] .release-ver {
+  font-family: var(--r-mono);
+}
+
+[data-skin='ronin'] .release.current .release-ver,
+[data-skin='ronin'] .dev-credit a {
+  color: var(--r-blood-deep);
+}
+
+[data-skin='ronin'] .release-date {
+  color: #7d6c59;
+  font-family: var(--r-mono);
+  font-size: 10px;
+}
+
+[data-skin='ronin'] .release-body h4 {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 20px;
+  color: #17120f;
+}
+
+[data-skin='ronin'] .release-body ul {
+  color: #5a4c3f;
+  line-height: 1.75;
+}
+
+[data-skin='ronin'] .dev-credit {
+  border-top: 1px solid rgba(198, 161, 91, 0.28);
+  color: #a3927c;
+}
+
+[data-skin='ronin'] .dev-credit strong {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 20px;
+  color: #f3ebdb;
+}
+
+[data-skin='ronin'] .main[data-page='archive'] .content > div .folder-tabs {
+  margin-top: 4px;
+}
+
+[data-skin='ronin'] .main[data-page='archive'] .content > div .archive-card {
+  border-left: 3px solid #8f8272;
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .main[data-page='archive'] .content > div .archive-card.burned {
+  border-left-color: var(--r-blood);
+}
+
+[data-skin='ronin'] .main[data-page='archive'] .content > div .archive-head strong,
+[data-skin='ronin'] .main[data-page='archive'] .content > div .archive-text {
+  color: var(--r-text);
+}
+
+[data-skin='ronin'] .main[data-page='archive'] .content > div .archive-meta,
+[data-skin='ronin'] .main[data-page='archive'] .content > div .archive-comments {
+  color: #736556;
+}
+
+[data-skin='ronin'] .archive-body {
+  background: #efe4d0;
+  border: 1px solid rgba(27, 21, 17, 0.12);
+  border-radius: 2px;
+}
+
+/* =========================================================
+   12. MODALS, NAME GATE, SKIN PICKER
+   ========================================================= */
+[data-skin='ronin'] .modal,
+[data-skin='ronin'] .skin-overlay {
+  background: rgba(6, 5, 4, 0.74);
+  backdrop-filter: blur(7px);
+}
+
+[data-skin='ronin'] .modal-card {
+  background-color: var(--r-paper);
+  background-image: var(--r-noise);
+  border: 1px solid rgba(198, 161, 91, 0.32);
+  border-top: 4px solid var(--r-blood);
+  border-radius: 3px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.68);
+  color: var(--r-text);
+}
+
+[data-skin='ronin'] .modal-card h3 {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 25px;
+  color: #17120f;
+}
+
+[data-skin='ronin'] .modal-card label > span {
+  color: #7a6a58;
+  font-family: var(--r-mono);
+  letter-spacing: 0.1em;
+}
+
+[data-skin='ronin'] .gate {
+  background:
+    radial-gradient(700px 400px at 50% 28%, rgba(176, 35, 26, 0.3), transparent 66%),
+    linear-gradient(180deg, rgba(9, 7, 6, 0.94), rgba(9, 7, 6, 0.97));
+  backdrop-filter: blur(8px);
+}
+
+[data-skin='ronin'] .gate-card {
+  position: relative;
+  background-color: var(--r-paper);
+  background-image: var(--r-noise);
+  border: 1px solid rgba(27, 21, 17, 0.2);
+  border-top: 4px solid var(--r-blood);
+  border-radius: 3px;
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  color: var(--r-text);
+}
+
+[data-skin='ronin'] .gate-card h2 {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 34px;
+  letter-spacing: 0.04em;
+  color: #17120f;
+}
+
+[data-skin='ronin'] .gate-card p {
+  color: #5f5143;
+  line-height: 1.65;
+}
+
+[data-skin='ronin'] .gate-emoji {
+  font-size: 0;
+  width: 54px;
+  height: 54px;
+  border-radius: 3px;
+  background: linear-gradient(145deg, #c22a20, #7d130e);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 1px rgba(198, 161, 91, 0.5), 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+[data-skin='ronin'] .gate-emoji::before {
+  content: '浪';
+  font-family: var(--r-mincho);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff4e4;
+}
+
+[data-skin='ronin'] .gate-card input {
+  background: #fbf6ec;
+  border: 1px solid #cdbb9f;
+  border-radius: 2px;
+  color: #1b1511;
+}
+
+[data-skin='ronin'] .gate-card input:focus {
+  border-color: var(--r-blood);
+  box-shadow: 0 0 0 3px rgba(176, 35, 26, 0.14);
+  background: #fffaf1;
+}
+
+[data-skin='ronin'] .gate-card .ghost {
+  color: #6b5b4a;
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .gate-card .ghost:hover {
+  background: #efe4d0;
+  color: #1b1511;
+}
+
+[data-skin='ronin'] .gate-sep {
+  color: #978772;
+}
+
+[data-skin='ronin'] .gate-link-box {
+  background: #efe4d0;
+  border: 1px solid #d3c1a4;
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .gate-link-box p {
+  color: #5f5143;
+}
+
+[data-skin='ronin'] .gate-create-btn {
+  border: 1px solid #1b1511;
+  border-radius: 2px;
+  color: #1b1511;
+}
+
+[data-skin='ronin'] .gate-create-btn:hover {
+  background: #eadfc9;
+}
+
+[data-skin='ronin'] .install-card .install-steps {
+  color: #4c4035;
+}
+
+[data-skin='ronin'] .skin-panel {
+  background-color: #15110e;
+  background-image: radial-gradient(420px 200px at 88% 0%, rgba(176, 35, 26, 0.26), transparent 65%), var(--r-noise-light);
+  border: 1px solid rgba(198, 161, 91, 0.3);
+  border-radius: 3px;
+  color: var(--r-ivory);
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.72);
+}
+
+[data-skin='ronin'] .skin-panel-head h2 {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 30px;
+  letter-spacing: 0.04em;
+  color: #f6eee0;
+}
+
+[data-skin='ronin'] .skin-panel-head p {
+  color: #b3a18a;
+}
+
+[data-skin='ronin'] .skin-panel-head .icon-btn {
+  color: #cbb89c;
+}
+
+[data-skin='ronin'] .skin-panel-head .icon-btn:hover {
+  background: rgba(243, 235, 219, 0.1);
+  color: #fff;
+}
+
+[data-skin='ronin'] .skin-opt {
+  background: rgba(243, 235, 219, 0.04);
+  border: 1px solid rgba(198, 161, 91, 0.18);
+  border-radius: 2px;
+  color: #eee2d0;
+}
+
+[data-skin='ronin'] .skin-opt:hover {
+  background: rgba(243, 235, 219, 0.08);
+  box-shadow: none;
+}
+
+[data-skin='ronin'] .skin-opt.on {
+  border-color: var(--r-gold);
+  box-shadow: 0 0 0 1px var(--r-gold);
+  background: rgba(176, 35, 26, 0.16);
+}
+
+[data-skin='ronin'] .skin-opt strong {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 19px;
+  color: #f5edde;
+}
+
+[data-skin='ronin'] .skin-opt small {
+  color: #b5a38b;
+  line-height: 1.5;
+}
+
+[data-skin='ronin'] .skin-preview {
+  background: #0d0b09;
+  border-color: rgba(198, 161, 91, 0.3);
+}
+
+[data-skin='ronin'] .skin-check {
+  background: rgba(243, 235, 219, 0.08);
+  color: #c9b79d;
+  border-radius: 2px;
+  font-family: var(--r-mono);
+}
+
+[data-skin='ronin'] .skin-opt.on .skin-check {
+  background: var(--r-blood);
+  color: #fff5e6;
+}
+
+/* =========================================================
+   SMALL RESPONSIVE TWEAKS
+   ========================================================= */
+@media (max-width: 640px) {
+  [data-skin='ronin'] .topbar {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  [data-skin='ronin'] .top-title strong {
+    display: none;
+  }
+
+  [data-skin='ronin'] .share-btn,
+  [data-skin='ronin'] .install-btn {
+    white-space: nowrap;
+    padding: 8px 9px;
+    font-size: 10px;
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (max-width: 860px) {
+  [data-skin='ronin'] .sec-head h2 {
+    font-size: 27px;
+  }
+
+  [data-skin='ronin'] .page-home .hero {
+    padding: 26px 22px 28px;
+  }
+
+  [data-skin='ronin'] .page-home .hero::before {
+    width: 150px;
+    height: 150px;
+    top: 6%;
+    right: 2%;
+  }
+
+  [data-skin='ronin'] .hero-art::before {
+    font-size: 40px;
+    right: 0;
+  }
+
+  [data-skin='ronin'] .hero-note {
+    width: 76px;
+    height: 76px;
+  }
+
+  [data-skin='ronin'] .hero-note.n3 {
+    font-size: 20px;
+  }
+
+  [data-skin='ronin'] .page-home::before,
+  [data-skin='ronin'] .main[data-page='homework'] .content > div::before,
+  [data-skin='ronin'] .main[data-page='announcements'] .content > div::before,
+  [data-skin='ronin'] .main[data-page='community'] .content > div::before,
+  [data-skin='ronin'] .main[data-page='chat'] .content > div::before,
+  [data-skin='ronin'] .main[data-page='calendar'] .content > div::before,
+  [data-skin='ronin'] .main[data-page='profile'] .content > div::before,
+  [data-skin='ronin'] .main[data-page='members'] .content > div::before,
+  [data-skin='ronin'] .main[data-page='files'] .content > div::before,
+  [data-skin='ronin'] .main[data-page='archive'] .content > div::before,
+  [data-skin='ronin'] .settings-page::before,
+  [data-skin='ronin'] .notif-page::before {
+    font-size: 72px;
+    opacity: 0.85;
+  }
+
+  [data-skin='ronin'] .profile-card {
+    padding-left: 22px;
+  }
+
+  [data-skin='ronin'] .profile-card .profile-name {
+    font-size: 26px;
+  }
+
+  [data-skin='ronin'] .main[data-page='announcements'] .content > div .ann-card {
+    padding: 26px 18px 20px;
+  }
+}
