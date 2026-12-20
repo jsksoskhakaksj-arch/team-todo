@@ -1,0 +1,622 @@
+/* =========================================================
+   1. HOME — Japanese Cinematic
+   ========================================================= */
+[data-skin='ronin'] .page-home .hero {
+  background-color: #16110e;
+  background-image:
+    radial-gradient(560px 300px at 82% 8%, rgba(176, 35, 26, 0.4), transparent 62%),
+    linear-gradient(135deg, #201a16 0%, #0f0d0b 56%, #181210 100%);
+  border: 1px solid rgba(198, 161, 91, 0.28);
+  border-radius: 4px;
+  padding: 36px 34px 38px;
+  min-height: 280px;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.025);
+  overflow: hidden;
+}
+
+/* the red sun */
+[data-skin='ronin'] .page-home .hero::before {
+  content: '';
+  right: 7%;
+  top: 9%;
+  width: 214px;
+  height: 214px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #d6382c 0%, #a11c15 55%, #6c110d 100%);
+  box-shadow: 0 0 0 1px rgba(198, 161, 91, 0.35), 0 0 90px rgba(176, 35, 26, 0.45);
+  opacity: 0.94;
+}
+
+/* Mount Fuji silhouette, snow cap on top */
+[data-skin='ronin'] .page-home .hero::after {
+  content: '';
+  position: absolute;
+  right: -4%;
+  bottom: -2px;
+  width: 60%;
+  height: 84%;
+  background:
+    linear-gradient(180deg, rgba(243, 235, 219, 0.55) 0%, rgba(243, 235, 219, 0.16) 14%, transparent 17%),
+    linear-gradient(180deg, #2a231d 0%, #14100d 52%, #0a0807 100%);
+  clip-path: polygon(50% 0%, 60% 16%, 68% 32%, 82% 54%, 100% 82%, 100% 100%, 0% 100%, 0% 82%, 18% 58%, 30% 36%, 40% 16%);
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+[data-skin='ronin'] .hero > div {
+  position: relative;
+  z-index: 1;
+}
+
+[data-skin='ronin'] .hero-hi {
+  color: var(--r-gold-2);
+  font-family: var(--r-mono);
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  margin-bottom: 12px;
+}
+
+[data-skin='ronin'] .hero h1 {
+  font-family: var(--r-display);
+  font-weight: 600;
+  font-size: clamp(32px, 4.2vw, 52px);
+  line-height: 1.04;
+  letter-spacing: 0.005em;
+  color: #f8f1e3;
+  max-width: 560px;
+}
+
+[data-skin='ronin'] .hero h1 span {
+  color: var(--r-gold-2);
+  font-style: italic;
+}
+
+[data-skin='ronin'] .hero-sub {
+  color: #c9b8a1;
+  font-size: 14px;
+  line-height: 1.75;
+  max-width: 430px;
+  margin-top: 14px;
+}
+
+[data-skin='ronin'] .hero-actions {
+  margin-top: 22px;
+}
+
+[data-skin='ronin'] .hero-actions .btn {
+  background: rgba(243, 235, 219, 0.06);
+  border: 1px solid rgba(198, 161, 91, 0.4);
+  border-radius: 2px;
+  color: #f5edde;
+}
+
+[data-skin='ronin'] .hero-actions .btn:hover {
+  background: rgba(243, 235, 219, 0.14);
+}
+
+[data-skin='ronin'] .hero-actions .btn.primary {
+  background: linear-gradient(180deg, #c22a20, #961b14);
+  border-color: rgba(198, 161, 91, 0.35);
+  color: #fff5e6;
+}
+
+[data-skin='ronin'] .hero-actions .btn.primary:hover {
+  background: linear-gradient(180deg, #d0352a, #a21d16);
+}
+
+/* hero art: vermilion kanji mark + washi tags */
+[data-skin='ronin'] .hero-art::before {
+  content: '浪人';
+  position: absolute;
+  right: 4px;
+  top: -14px;
+  writing-mode: vertical-rl;
+  font-family: var(--r-mincho);
+  font-weight: 700;
+  font-size: 54px;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  color: rgba(248, 241, 227, 0.82);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+[data-skin='ronin'] .hero-note {
+  width: 96px;
+  height: 96px;
+  border-radius: 2px;
+  border: 1px solid rgba(27, 21, 17, 0.2);
+  color: var(--r-text);
+  font-family: var(--r-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55);
+}
+
+[data-skin='ronin'] .hero-note.n1 {
+  background: #f3e9d5;
+  left: 4%;
+  top: 30px;
+}
+
+[data-skin='ronin'] .hero-note.n2 {
+  background: #ece0cb;
+  color: var(--r-blood-2);
+  left: 34%;
+  top: 62px;
+}
+
+[data-skin='ronin'] .hero-note.n3 {
+  background: linear-gradient(145deg, #c22a20, #8d1711);
+  color: #fff4e4;
+  left: 18%;
+  top: 100px;
+  border-color: rgba(198, 161, 91, 0.45);
+  font-size: 24px;
+}
+
+/* stat cards: numbered washi index cards */
+[data-skin='ronin'] .stat-card {
+  position: relative;
+  overflow: hidden;
+  border-top: 2px solid var(--r-blood);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+  padding: 16px 16px 14px;
+}
+
+[data-skin='ronin'] .stat-card:nth-child(2) {
+  border-top-color: var(--r-gold);
+}
+
+[data-skin='ronin'] .stat-card:nth-child(3) {
+  border-top-color: #2f6b58;
+}
+
+[data-skin='ronin'] .stat-card:nth-child(4) {
+  border-top-color: #1b1511;
+}
+
+[data-skin='ronin'] .stat-card::after {
+  position: absolute;
+  right: 10px;
+  bottom: 4px;
+  font-family: var(--r-mincho);
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(27, 21, 17, 0.08);
+  pointer-events: none;
+}
+
+[data-skin='ronin'] .stat-card:nth-child(1)::after { content: '壱'; }
+[data-skin='ronin'] .stat-card:nth-child(2)::after { content: '弐'; }
+[data-skin='ronin'] .stat-card:nth-child(3)::after { content: '参'; }
+[data-skin='ronin'] .stat-card:nth-child(4)::after { content: '肆'; }
+
+[data-skin='ronin'] .stat-card:hover {
+  background-color: #faf4e8;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55);
+}
+
+[data-skin='ronin'] .stat-ico {
+  font-size: 18px;
+  filter: sepia(0.3);
+}
+
+[data-skin='ronin'] .stat-card strong {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 1.05;
+  color: #17120f;
+}
+
+[data-skin='ronin'] .stat-card small {
+  font-family: var(--r-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: #7a6a59;
+}
+
+[data-skin='ronin'] .mini-list li {
+  background: #efe5d2;
+  border: 1px solid rgba(27, 21, 17, 0.08);
+  border-left: 2px solid var(--r-blood);
+  border-radius: 2px;
+  color: var(--r-text);
+}
+
+[data-skin='ronin'] .mini-list li:hover {
+  background: #e9dcc5;
+}
+
+[data-skin='ronin'] .mini-list small,
+[data-skin='ronin'] .mini-list .muted {
+  color: #7a6a58;
+}
+
+[data-skin='ronin'] .mini-title {
+  font-weight: 600;
+}
+
+[data-skin='ronin'] .home-ann h4 {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 21px;
+  color: #17120f;
+}
+
+[data-skin='ronin'] .home-ann p,
+[data-skin='ronin'] .home-post p {
+  color: #4c4137;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+[data-skin='ronin'] .home-ann small {
+  color: #7a6a58;
+  font-family: var(--r-mono);
+  font-size: 10px;
+}
+
+[data-skin='ronin'] .notes-box {
+  background: #fbf6ec;
+  border-color: #cdbb9f;
+}
+
+/* =========================================================
+   2. HOMEWORK — Wooden Notice Board
+   ========================================================= */
+[data-skin='ronin'] .main[data-page='homework'] .content > div .board-wrap {
+  background-color: #1b120d;
+  background-image:
+    repeating-linear-gradient(92deg, rgba(255, 236, 205, 0.028) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(88deg, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 15px),
+    radial-gradient(circle at 16% 0%, rgba(198, 161, 91, 0.16), transparent 46%),
+    linear-gradient(180deg, #261911 0%, #140e0b 58%, #1b110d 100%);
+  border: 1px solid rgba(198, 161, 91, 0.28);
+  border-radius: 4px;
+  padding: 40px 22px 28px;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.65),
+    inset 0 30px 70px rgba(0, 0, 0, 0.4),
+    0 28px 64px rgba(0, 0, 0, 0.58);
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .string {
+  top: 20px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #c6a15b 4%, #e6cf9d 50%, #c6a15b 96%, transparent);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .clip {
+  top: -10px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #edd5a2 0%, #b38c48 55%, #7c5c25 100%);
+  box-shadow: inset 0 0 0 2px rgba(60, 40, 10, 0.4), 0 3px 7px rgba(0, 0, 0, 0.55);
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .clip::after {
+  display: none;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .note {
+  border-radius: 2px;
+  border: 1px solid rgba(27, 21, 17, 0.18);
+  background-color: #f4ecdc !important;
+  background-image: var(--r-noise);
+  color: var(--r-text);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .board-grid .note:nth-child(3n + 2):not(.soon):not(.overdue):not(.is-burning) {
+  background-color: #efe3cf !important;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .board-grid .note:nth-child(3n + 3):not(.soon):not(.overdue):not(.is-burning) {
+  background-color: #f6e9d2 !important;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .note:hover {
+  box-shadow: 0 20px 36px rgba(0, 0, 0, 0.55);
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .note.soon {
+  background-color: #eed9a7 !important;
+  box-shadow: 0 0 0 2px #c49b45, 0 16px 30px rgba(0, 0, 0, 0.5);
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .note.overdue {
+  background-color: #f2d2cb !important;
+  box-shadow: 0 0 0 2px var(--r-blood), 0 16px 30px rgba(0, 0, 0, 0.5);
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .note.done {
+  filter: saturate(0.6) brightness(0.96);
+}
+
+/* red hanko stamp on finished homework */
+[data-skin='ronin'] .main[data-page='homework'] .content > div .note.done::after {
+  content: '済';
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(176, 35, 26, 0.55);
+  color: rgba(176, 35, 26, 0.72);
+  font-family: var(--r-mincho);
+  font-size: 17px;
+  font-weight: 700;
+  border-radius: 2px;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .subject {
+  background: rgba(27, 21, 17, 0.08);
+  color: #4a3f34;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .subject.ghost {
+  background: transparent;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .badge.active {
+  background: rgba(27, 21, 17, 0.08);
+  color: #58493a;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .badge.soon {
+  background: #8f6614;
+  color: #fff4dc;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .badge.done {
+  background: #1b1511;
+  color: #f3ebdb;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .badge.overdue {
+  background: var(--r-blood);
+  color: #fff3e2;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .note-title {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.25;
+  color: #17120f;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .note-desc {
+  color: #4d4237;
+  line-height: 1.6;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .note-meta dt {
+  color: #8a7865;
+  font-family: var(--r-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .note-meta dd {
+  color: #2b231c;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .note-done-row {
+  background: rgba(27, 21, 17, 0.08);
+  color: var(--r-text);
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .chip-btn {
+  background: rgba(253, 249, 240, 0.82);
+  border: 1px solid rgba(27, 21, 17, 0.18);
+  border-radius: 2px;
+  color: #3a3027;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .chip-btn:hover {
+  background: #fffaf1;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .chip-btn.done-btn.on {
+  background: linear-gradient(180deg, #be2a20, #8d1711);
+  border-color: var(--r-blood-2);
+  color: #fff5e6;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .chip-btn.done-btn.on:hover {
+  background: #a71e16;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .chip-btn.danger:hover {
+  background: #f3d9d3;
+  color: var(--r-blood-2);
+}
+
+/* =========================================================
+   3. ANNOUNCEMENTS — Japanese Scroll
+   ========================================================= */
+[data-skin='ronin'] .main[data-page='announcements'] .content > div .stack {
+  gap: 26px;
+  padding-top: 10px;
+}
+
+[data-skin='ronin'] .main[data-page='announcements'] .content > div .ann-card {
+  position: relative;
+  background-color: var(--r-paper);
+  background-image: var(--r-noise);
+  border: 1px solid rgba(27, 21, 17, 0.18);
+  border-bottom: 10px solid #261c15;
+  border-left: 5px solid #8f8272;
+  border-radius: 2px;
+  padding: 30px 26px 24px 26px;
+  color: var(--r-text);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+/* top scroll rod */
+[data-skin='ronin'] .main[data-page='announcements'] .content > div .ann-card::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: -11px;
+  bottom: auto;
+  width: auto;
+  height: 14px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #4a3826 0%, #231a13 52%, #0d0a08 100%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+[data-skin='ronin'] .main[data-page='announcements'] .content > div .ann-card.prio-normal {
+  border-left-color: #8f8272;
+}
+
+[data-skin='ronin'] .main[data-page='announcements'] .content > div .ann-card.prio-important {
+  border-left-color: var(--r-gold);
+}
+
+[data-skin='ronin'] .main[data-page='announcements'] .content > div .ann-card.prio-urgent {
+  border-left-color: var(--r-blood);
+  box-shadow: 0 0 0 1px rgba(176, 35, 26, 0.45), 0 20px 44px rgba(0, 0, 0, 0.48);
+}
+
+[data-skin='ronin'] .main[data-page='announcements'] .content > div .ann-card.pinned {
+  background-color: #f8eed9;
+}
+
+[data-skin='ronin'] .main[data-page='announcements'] .content > div .ann-head h3 {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 25px;
+  line-height: 1.2;
+  color: #17120f;
+}
+
+[data-skin='ronin'] .main[data-page='announcements'] .content > div .ann-desc {
+  color: #40362c;
+  font-size: 14.5px;
+  line-height: 1.8;
+  margin-top: 8px;
+}
+
+[data-skin='ronin'] .main[data-page='announcements'] .content > div .ann-img {
+  border-radius: 2px;
+  border: 1px solid rgba(27, 21, 17, 0.22);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+}
+
+[data-skin='ronin'] .react-row {
+  border-top: 1px solid rgba(27, 21, 17, 0.14);
+}
+
+[data-skin='ronin'] .react {
+  background: #ece1cd;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: #3f3429;
+}
+
+[data-skin='ronin'] .react:hover {
+  background: #e5d8c0;
+}
+
+[data-skin='ronin'] .react.on {
+  background: #f1d6d0;
+  border-color: rgba(176, 35, 26, 0.4);
+}
+
+[data-skin='ronin'] .comments li strong {
+  color: #1b1511;
+}
+
+[data-skin='ronin'] .comments li small {
+  color: #7d6c59;
+}
+
+[data-skin='ronin'] .reply {
+  background: #efe4d0;
+  border: 1px solid rgba(27, 21, 17, 0.1);
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .replying {
+  background: #f1d9d3;
+  border: 1px solid rgba(176, 35, 26, 0.35);
+  border-radius: 2px;
+  color: var(--r-blood-2);
+}
+
+[data-skin='ronin'] .owner-note {
+  color: #7c6b58;
+  font-family: var(--r-mono);
+  font-size: 10px;
+}
+
+/* =========================================================
+   4. COMMUNITY — Editorial Social Space
+   ========================================================= */
+[data-skin='ronin'] .main[data-page='community'] .content > div .post-card {
+  border-left: 4px solid #6f6355;
+  border-radius: 2px;
+  padding: 20px 22px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.44);
+}
+
+[data-skin='ronin'] .main[data-page='community'] .content > div .post-card.cat-work {
+  border-left-color: #8a7350;
+}
+
+[data-skin='ronin'] .main[data-page='community'] .content > div .post-card.cat-fun {
+  border-left-color: var(--r-blood);
+}
+
+[data-skin='ronin'] .main[data-page='community'] .content > div .post-card.pinned {
+  background-color: #f8eed9;
+}
+
+[data-skin='ronin'] .main[data-page='community'] .content > div .post-text {
+  margin-top: 12px;
+  font-family: 'Lora', 'Noto Serif Thai', serif;
+  font-size: 15px;
+  line-height: 1.8;
+  color: #1f1813;
+}
+
+[data-skin='ronin'] .main[data-page='community'] .content > div .post-head .row-inline strong,
+[data-skin='ronin'] .profile-post .row-inline strong {
+  color: #1b1511;
+  font-weight: 600;
+}
+
+[data-skin='ronin'] .main[data-page='community'] .content > div .post-head small,
+[data-skin='ronin'] .main[data-page='community'] .content > div .post-card small,
+[data-skin='ronin'] .profile-post small {
+  color: #7a6a58;
+}
+
+[data-skin='ronin'] .main[data-page='community'] .content > div .post-img,
+[data-skin='ronin'] .profile-post .post-img {
+  border-radius: 2px;
+  border: 1px solid rgba(27, 21, 17, 0.22);
+}
+
+[data-skin='ronin'] .cat-pick {
+  gap: 6px;
+}
+
+[data-skin='ronin'] .main[data-page='community'] .content > div .composer .row-inline strong,
+[data-skin='ronin'] .main[data-page='community'] .content > div .composer strong {
+  color: #f3ebdb;
+}
