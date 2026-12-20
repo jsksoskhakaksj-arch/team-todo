@@ -6,9 +6,29 @@ import { shrinkImage } from './compress'
 export const DEFAULT_BOARD = 'bulletin-7f3k9q'
 export const BOARD_CODE_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789'
 
+const LAST_BOARD_KEY = 'todo-last-board'
+
+function cleanBoardId(value: string | null) {
+  return (value || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40)
+}
+
 function boardIdFromUrl() {
-  const p = new URLSearchParams(location.search).get('b')
-  return (p || DEFAULT_BOARD).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || DEFAULT_BOARD
+  const fromUrl = cleanBoardId(new URLSearchParams(location.search).get('b'))
+  // An installed PWA starts at `/` without `?b=`. Reuse the board this device
+  // opened last, so the app and the browser meet in the same presence room.
+  let saved = ''
+  try {
+    saved = cleanBoardId(localStorage.getItem(LAST_BOARD_KEY))
+  } catch {
+    saved = ''
+  }
+  const id = fromUrl || saved || DEFAULT_BOARD
+  try {
+    localStorage.setItem(LAST_BOARD_KEY, id)
+  } catch {
+    /* private mode: keep the id for this session only */
+  }
+  return id
 }
 
 function socketUrl() {
@@ -35,6 +55,7 @@ export function useWorkspace(name: string) {
 
   useEffect(() => {
     let closed = false
+    let leaving = false
     let timer: number | undefined
     let pingTimer: number | undefined
     let lastSeenAt = Date.now()
@@ -89,7 +110,7 @@ export function useWorkspace(name: string) {
       ws.onclose = () => {
         if (wsRef.current !== ws) return
         stopPing()
-        if (closed) return
+        if (closed || leaving) return
         setStatus('offline')
         const wait = Math.min(500 * 2 ** retryRef.current++, 5000)
         timer = window.setTimeout(connect, wait)
@@ -100,6 +121,7 @@ export function useWorkspace(name: string) {
 
     // Coming back to the app on a phone: reconnect a dead socket at once.
     const revive = () => {
+      leaving = false
       if (closed || document.visibilityState === 'hidden') return
       const ws = wsRef.current
       if (!ws || ws.readyState === WebSocket.CLOSING || ws.readyState === WebSocket.CLOSED) {
@@ -117,11 +139,20 @@ export function useWorkspace(name: string) {
       }
     }
 
+    // Closed app or tab: close the socket now so the server marks us offline at once.
+    const onPageHide = () => {
+      leaving = true
+      window.clearTimeout(timer)
+      stopPing()
+      wsRef.current?.close()
+    }
+
     connect()
     document.addEventListener('visibilitychange', revive)
     window.addEventListener('online', revive)
     window.addEventListener('focus', revive)
     window.addEventListener('pageshow', revive)
+    window.addEventListener('pagehide', onPageHide)
     return () => {
       closed = true
       stopPing()
@@ -130,6 +161,7 @@ export function useWorkspace(name: string) {
       window.removeEventListener('online', revive)
       window.removeEventListener('focus', revive)
       window.removeEventListener('pageshow', revive)
+      window.removeEventListener('pagehide', onPageHide)
       wsRef.current?.close()
     }
   }, [boardId])

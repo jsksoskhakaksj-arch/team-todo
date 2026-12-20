@@ -97,11 +97,15 @@ export default function App() {
   }, [flash])
 
   useEffect(() => {
-    if (!new URLSearchParams(location.search).get('b')) {
-      const url = new URL(location.href)
+    // Keep `?b=` in the address and in the manifest link, so an installed app
+    // launches straight into this board (same presence room as the browser).
+    const url = new URL(location.href)
+    if (url.searchParams.get('b') !== boardId) {
       url.searchParams.set('b', boardId)
       history.replaceState(null, '', url)
     }
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+    if (manifest) manifest.href = `/manifest.webmanifest?b=${encodeURIComponent(boardId)}`
   }, [boardId])
 
   useEffect(() => {

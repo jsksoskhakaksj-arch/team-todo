@@ -2,7 +2,7 @@ import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import type { NotificationsApi } from '../notifications'
 
-export const APP_VERSION = 'UP 5.5'
+export const APP_VERSION = 'UP 5.6'
 
 interface Release {
   ver: string
@@ -13,6 +13,16 @@ interface Release {
 
 /** Full update history, from the first version to the latest. */
 export const RELEASES: Release[] = [
+  {
+    ver: 'UP 5.6',
+    date: '20 ธ.ค. 2026',
+    title: 'ออนไลน์ตรงกันระหว่าง Browser กับ PWA',
+    items: [
+      'แอปที่ติดตั้ง (PWA) เปิดบอร์ดเดียวกับลิงก์ที่ใช้ติดตั้ง จำบอร์ดล่าสุดของเครื่อง และส่ง ?b= ไปกับ manifest',
+      'เซิร์ฟเวอร์ตัดคนที่แอปถูกพักหรือปิดออกจากรายการออนไลน์ภายในไม่เกิน 2 นาที และปิดแอปแล้วออฟไลน์ทันที',
+      'ลดการนับคนซ้ำเมื่อเปิดหลายแท็บหรือหลายอุปกรณ์ (นับตาม user id และชื่อ)',
+    ],
+  },
   {
     ver: 'UP 5.5',
     date: '20 ธ.ค. 2026',
