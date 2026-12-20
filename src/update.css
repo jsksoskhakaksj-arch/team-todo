@@ -1,0 +1,44 @@
+/* Reload notice shown when a newer build is live on the server. */
+.update-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px 10px 16px;
+  border-radius: 999px;
+  background: #1d1a16;
+  color: #fff7e8;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.update-banner button {
+  border: 0;
+  cursor: pointer;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: #e5484d;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.update-banner button:hover {
+  filter: brightness(1.08);
+}
+
+@media (max-width: 760px) {
+  .update-banner {
+    bottom: 82px;
+    width: max-content;
+    max-width: calc(100vw - 20px);
+    font-size: 12px;
+  }
+}

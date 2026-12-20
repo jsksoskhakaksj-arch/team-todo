@@ -2,7 +2,7 @@ import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import type { NotificationsApi } from '../notifications'
 
-export const APP_VERSION = 'UP 5.6'
+export const APP_VERSION = 'UP 5.7'
 
 interface Release {
   ver: string
@@ -13,6 +13,16 @@ interface Release {
 
 /** Full update history, from the first version to the latest. */
 export const RELEASES: Release[] = [
+  {
+    ver: 'UP 5.7',
+    date: '20 ธ.ค. 2026',
+    title: 'แจ้งเตือนเวอร์ชันใหม่ + เปลี่ยนชื่อบัญชีทดสอบเดิม',
+    items: [
+      'เมื่อมีเวอร์ชันใหม่อัพโหลดขึ้นเซิร์ฟเวอร์ หน้าเว็บที่เปิดค้างไว้จะมีแถบ “มีเวอร์ชันใหม่แล้ว · รีหน้าเพื่ออัปเดต” ให้กดรีหน้าโหลดเวอร์ชันล่าสุด',
+      'บัญชีทดสอบเดิม (Checker, presence-probe, probe-team, ProbeA, ProbeB, probe-3k9q, probe-bulletin-7f3k9q) ถูกเปลี่ยนชื่อขึ้นต้นว่า “System test build” พร้อมระบุหน้าที่ในโปรไฟล์แล้ว',
+      'บัญชีผู้ใช้จริง (เช่น s4ytvnnn, GUEST, Mai, Peem) ไม่ถูกเปลี่ยนชื่อ',
+    ],
+  },
   {
     ver: 'UP 5.6',
     date: '20 ธ.ค. 2026',

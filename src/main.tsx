@@ -14,6 +14,7 @@ import './skins-curious.css'
 import './skins-ronin.css'
 import './u52.css'
 import './bot.css'
+import './update.css'
 import './notif-click'
 import { applySkin, readSkin } from './skins'
 

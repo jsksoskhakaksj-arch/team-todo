@@ -18,6 +18,7 @@ import { Archive } from './sections/Archive'
 import { Chat } from './sections/Chat'
 import { ProfileModal, ProfilePage } from './sections/Profile'
 import { Settings } from './sections/Settings'
+import { startUpdateWatch } from './update-check'
 
 const NAV = [
   { id: 'home', label: 'Home', icon: '🏠' },
@@ -59,6 +60,7 @@ export default function App() {
   const [linkDraft, setLinkDraft] = useState('')
   const [linkErr, setLinkErr] = useState('')
   const [linkBusy, setLinkBusy] = useState(false)
+  const [updateReady, setUpdateReady] = useState(false)
   const activeSkin = SKINS.find((s) => s.id === skin) || SKINS[0]
   const { boardId, board, members, status, act, upload, toast, setToast, userId } = useWorkspace(name)
   const toastTimer = useRef<number | undefined>(undefined)
@@ -113,6 +115,8 @@ export default function App() {
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+
+  useEffect(() => startUpdateWatch(() => setUpdateReady(true)), [])
 
 
   const go = (id: PageId, opts?: { peer?: string }) => {
@@ -429,6 +433,15 @@ export default function App() {
       ) : null}
 
       {toast ? <div className="toast">{toast}</div> : null}
+
+      {updateReady ? (
+        <div className="update-banner" role="status" aria-live="polite">
+          <span>🚀 มีเวอร์ชันใหม่แล้ว · รีหน้าเพื่ออัปเดต</span>
+          <button type="button" onClick={() => location.reload()}>
+            รีหน้าเลย
+          </button>
+        </div>
+      ) : null}
 
       {askName ? (
         <div className="gate" role="dialog" aria-modal="true" aria-label="Your name">
