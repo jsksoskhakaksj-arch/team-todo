@@ -32,8 +32,8 @@ export const SKINS: Skin[] = [
   {
     id: 'ronin',
     name: 'Ronin Red',
-    tagline: 'Washi cream, sumi black, shu crimson and antique gold, on the same layout as Classic.',
-    swatches: ['#f5f0e6', '#171412', '#b3251c', '#c79a3b'],
+    tagline: 'Japanese Dark Editorial — ink black, blood red, washi ivory and muted gold.',
+    swatches: ['#0f0d0b', '#b0231a', '#f3ebdb', '#c6a15b'],
   },
 ]
 
@@ -56,7 +56,7 @@ export function applySkin(id: SkinId) {
   if (id === 'classic') html.removeAttribute('data-skin')
   else html.dataset.skin = id
   const meta = document.querySelector('meta[name="theme-color"]')
-  const theme: Record<SkinId, string> = { classic: '#faf5ec', library: '#efe6d3', curious: '#efe9da', ronin: '#f5f0e6' }
+  const theme: Record<SkinId, string> = { classic: '#faf5ec', library: '#efe6d3', curious: '#efe9da', ronin: '#0f0d0b' }
   if (meta) meta.setAttribute('content', theme[id] || '#faf5ec')
 }
 

@@ -59,18 +59,19 @@
   font-weight: 700;
 }
 
-/* Ronin Red skin: colours only (layout and type come from the base rules) */
+/* Ronin Red skin: paper notes, seals and dark panels */
 [data-skin='ronin'] .done-person {
-  background: rgba(255, 253, 247, 0.72);
+  background: rgba(27, 21, 17, 0.08);
   color: var(--ink);
 }
 [data-skin='ronin'] .done-person:hover {
-  background: #fff;
+  background: rgba(27, 21, 17, 0.14);
 }
 [data-skin='ronin'] .notif-page-hint.notif-ios-hint {
-  background: #f6e8c9;
-  color: var(--ink);
+  background: #efe0bd;
+  color: #4d3a16;
+  border-radius: 2px;
 }
 [data-skin='ronin'] .gate-create-btn:hover {
-  background: #f8f3e9;
+  background: #eadfc9;
 }
