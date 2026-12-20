@@ -1,173 +1,415 @@
 /* =========================================================
-   SKIN: Ronin Red (UP 5.3)
-   Washi cream · sumi black · shu crimson · antique gold
+   RONIN RED — Japanese Dark Editorial (UP 5.8)
+   Ink black · Blood red · Paper ivory · Warm beige · Muted gold
 
-   Colour-only skin. It sets colour, background, border colour
-   and shadow tokens. Spacing, radius, type scale and component
-   sizes stay with the default layout, so Classic <-> Ronin Red
-   never moves or resizes a box.
+   A full visual identity, not a colour swap:
+   - dark sumi-ink canvas with washi-paper cards (light/dark contrast)
+   - Japanese motifs: red sun, Mount Fuji, seigaiha waves,
+     hanging-scroll rods, wax seals, paper grain, kanji watermarks
+   - editorial typography: Cormorant Garamond + Noto Serif Thai,
+     IBM Plex Sans Thai for body, Space Mono for labels
+   - each page has its own composition under one design language
    ========================================================= */
+
 :root[data-skin='ronin'] {
-  --bg: #f5f0e6;
-  --paper: #f5f0e6;
-  --card: #fffdf7;
-  --ink: #1f1b18;
-  --ink-soft: #6b6257;
-  --line: #e3d9c8;
-  --coral: #b3251c;
-  --coral-deep: #8e1a13;
-  --yellow: #c79a3b;
-  --mint: #2f7d62;
-  --sky: #3e6187;
-  --violet: #7c2a22;
-  --side: #171412;
-  --side-soft: #c4b8a6;
-  --shadow: 0 8px 24px rgba(31, 27, 24, 0.08);
-  --hard: 0 8px 24px rgba(31, 27, 24, 0.08);
-  color-scheme: light;
-}
-[data-skin='ronin'] ::selection {
-  background: rgba(179, 37, 28, 0.9);
-  color: #fff8ec;
+  /* palette */
+  --r-ink: #0f0d0b;
+  --r-ink-2: #14110f;
+  --r-ink-3: #1b1613;
+  --r-ink-4: #241d18;
+  --r-ivory: #f3ebdb;
+  --r-paper: #f5eee1;
+  --r-paper-2: #ece1ce;
+  --r-washi: #e6d8bf;
+  --r-text: #1b1511;
+  --r-muted: #736556;
+  --r-gold: #c6a15b;
+  --r-gold-2: #e0c48a;
+  --r-blood: #b0231a;
+  --r-blood-2: #7d130e;
+  --r-blood-3: #d43a2e;
+  --r-blood-deep: #7d130e;
+
+  /* shared tokens that the base styles read */
+  --bg: #0f0d0b;
+  --paper: #f5eee1;
+  --card: #f5eee1;
+  --ink: #1b1511;
+  --ink-soft: #736556;
+  --line: #d7c7ab;
+  --coral: #b0231a;
+  --coral-deep: #7d130e;
+  --yellow: #c6a15b;
+  --mint: #2f6b58;
+  --sky: #3f5a7c;
+  --violet: #6f221b;
+  --side: #0b0908;
+  --side-soft: #a7977f;
+  --radius: 4px;
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+  --hard: 0 18px 40px rgba(0, 0, 0, 0.42);
+
+  /* type */
+  --r-display: 'Cormorant Garamond', 'Noto Serif Thai', 'Lora', serif;
+  --r-body: 'IBM Plex Sans Thai', 'Archivo', 'Nunito', sans-serif;
+  --r-mincho: 'Shippori Mincho', 'Yu Mincho', 'Noto Serif JP', serif;
+  --r-mono: 'Space Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* textures */
+  --r-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.05 0 0 0 0 0.03 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  --r-noise-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.95 0 0 0 0 0.85 0 0 0 0 0.65 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  --r-waves: radial-gradient(circle at 50% 100%, transparent 26%, rgba(198, 161, 91, 0.13) 27%, transparent 29%) 0 0 / 30px 15px,
+    radial-gradient(circle at 50% 0%, transparent 26%, rgba(198, 161, 91, 0.13) 27%, transparent 29%) 15px 7.5px / 30px 15px;
+
+  color-scheme: dark;
 }
 
-/* ---- page field: warm washi paper ---- */
-[data-skin='ronin'] body,
+/* ---------- base canvas & typography ---------- */
+[data-skin='ronin'] body {
+  background: var(--r-ink);
+  color: var(--r-ivory);
+  font-family: var(--r-body);
+  font-size: 14px;
+  letter-spacing: 0.005em;
+}
+
 [data-skin='ronin'] .app {
-  background-color: var(--bg);
-  color: var(--ink);
-}
-[data-skin='ronin'] .main {
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(rgba(31, 27, 24, 0.045) 1px, transparent 1.3px),
-    linear-gradient(180deg, rgba(199, 154, 59, 0.05), transparent 240px);
-  background-size: 9px 9px, auto;
+  background-color: var(--r-ink);
+  color: var(--r-ivory);
+  font-family: var(--r-body);
 }
 
-/* ---- sidebar: sumi black, crimson seal ---- */
+[data-skin='ronin'] .main {
+  background-color: var(--r-ink);
+  background-image:
+    radial-gradient(1100px 520px at 84% -8%, rgba(176, 35, 26, 0.22), transparent 62%),
+    radial-gradient(900px 620px at -6% 105%, rgba(198, 161, 91, 0.08), transparent 60%),
+    var(--r-noise-light);
+  background-attachment: scroll;
+}
+
+[data-skin='ronin'] ::selection {
+  background: var(--r-blood);
+  color: #fff6e7;
+}
+
+[data-skin='ronin'] :focus-visible {
+  outline: 2px solid var(--r-gold);
+  outline-offset: 2px;
+}
+
+[data-skin='ronin'] h1,
+[data-skin='ronin'] h2,
+[data-skin='ronin'] h4 {
+  font-family: var(--r-display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+[data-skin='ronin'] .sec-head p,
+[data-skin='ronin'] .muted {
+  color: var(--r-muted);
+}
+
+/* =========================================================
+   CHROME: sidebar, topbar, mobile nav
+   ========================================================= */
+
 [data-skin='ronin'] .sidebar {
-  background: linear-gradient(180deg, #1b1714 0%, #12100e 100%);
-  color: #f7f1e6;
+  background-color: #0a0807;
+  background-image:
+    linear-gradient(180deg, rgba(198, 161, 91, 0.1), transparent 120px),
+    radial-gradient(280px 220px at 50% 100%, rgba(176, 35, 26, 0.22), transparent 70%),
+    var(--r-waves),
+    linear-gradient(180deg, #0d0b0a 0%, #070605 100%);
+  background-size: auto, auto, 30px 15px, auto;
+  border-right: 1px solid rgba(198, 161, 91, 0.2);
+  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.6), 8px 0 30px rgba(0, 0, 0, 0.35);
+  color: var(--r-ivory);
+  padding: 20px 14px 26px;
 }
+
+[data-skin='ronin'] .sidebar::after {
+  content: '浪人';
+  position: absolute;
+  right: 9px;
+  bottom: 20px;
+  writing-mode: vertical-rl;
+  font-family: var(--r-mincho);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  color: rgba(198, 161, 91, 0.3);
+  pointer-events: none;
+  user-select: none;
+}
+
 [data-skin='ronin'] .brand {
-  border-bottom-color: rgba(247, 241, 230, 0.14);
+  border-bottom: 1px solid rgba(198, 161, 91, 0.18);
+  padding: 4px 8px 18px;
+  gap: 12px;
 }
+
 [data-skin='ronin'] .brand-mark {
-  background: var(--coral);
-  color: #fff8ec;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  width: 40px;
+  height: 40px;
+  border-radius: 3px;
+  background: linear-gradient(145deg, #c22a20 0%, #8d1711 58%, #6c100c 100%);
+  color: #fff3e2;
+  font-size: 0;
+  transform: none;
+  box-shadow: 0 0 0 1px rgba(198, 161, 91, 0.5), 0 8px 18px rgba(0, 0, 0, 0.5);
 }
+
+[data-skin='ronin'] .brand-mark::before {
+  content: '浪';
+  font-family: var(--r-mincho);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+[data-skin='ronin'] .brand strong {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 19px;
+  letter-spacing: 0.16em;
+  color: #f6eee0;
+}
+
 [data-skin='ronin'] .brand small,
 [data-skin='ronin'] .me-btn small,
 [data-skin='ronin'] .skin-btn small {
-  color: #d9b46a;
-  opacity: 1;
+  color: var(--r-gold-2);
+  opacity: 0.9;
+  font-family: var(--r-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
+
 [data-skin='ronin'] .nav-item {
-  color: #c9bfb0;
+  color: #b7a68f;
+  border-radius: 2px;
+  border-left: 2px solid transparent;
+  font-family: var(--r-body);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
-[data-skin='ronin'] .nav-item:hover,
-[data-skin='ronin'] .me-btn:hover {
-  background: rgba(247, 241, 230, 0.08);
-  color: #fff8ec;
+
+[data-skin='ronin'] .nav-item:hover {
+  background: rgba(243, 235, 219, 0.055);
+  color: #f5edde;
+  border-left-color: rgba(198, 161, 91, 0.55);
 }
+
 [data-skin='ronin'] .nav-item.on {
-  background: linear-gradient(180deg, #c22d22, #a01d15);
-  color: #fff8ec;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  background: linear-gradient(90deg, rgba(176, 35, 26, 0.95), rgba(125, 19, 14, 0.72));
+  color: #fff5e6;
+  border-left-color: var(--r-gold);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(198, 161, 91, 0.22);
 }
+
+[data-skin='ronin'] .nav-badge {
+  background: rgba(243, 235, 219, 0.14);
+  color: #f6eee0;
+  border-radius: 2px;
+  font-family: var(--r-mono);
+}
+
 [data-skin='ronin'] .side-foot {
-  border-top-color: rgba(247, 241, 230, 0.14);
+  border-top: 1px solid rgba(198, 161, 91, 0.16);
 }
+
 [data-skin='ronin'] .me-btn,
 [data-skin='ronin'] .skin-btn {
-  color: #f7f1e6;
+  color: #f3ebdb;
   opacity: 1;
+  border-radius: 2px;
 }
+
 [data-skin='ronin'] .skin-btn {
-  border-color: rgba(247, 241, 230, 0.4);
-}
-[data-skin='ronin'] .skin-btn:hover {
-  background: rgba(247, 241, 230, 0.08);
+  border: 1px solid rgba(198, 161, 91, 0.35);
+  background: rgba(243, 235, 219, 0.03);
 }
 
-/* ---- topbar ---- */
+[data-skin='ronin'] .skin-btn:hover,
+[data-skin='ronin'] .me-btn:hover {
+  background: rgba(243, 235, 219, 0.07);
+}
+
 [data-skin='ronin'] .topbar {
-  background: rgba(245, 240, 230, 0.9);
-  border-bottom-color: var(--line);
-  box-shadow: 0 1px 0 rgba(199, 154, 59, 0.12);
+  background: rgba(11, 9, 8, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(198, 161, 91, 0.2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  color: var(--r-ivory);
 }
+
 [data-skin='ronin'] .top-title strong {
-  color: var(--ink);
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.16em;
+  color: #f6eee0;
 }
+
 [data-skin='ronin'] .conn {
-  background: var(--card);
-  border-color: var(--line);
-  color: var(--ink-soft);
+  background: rgba(243, 235, 219, 0.05);
+  border-color: rgba(198, 161, 91, 0.25);
+  color: #c9b79d;
+  border-radius: 2px;
+  font-family: var(--r-mono);
+  letter-spacing: 0.12em;
 }
+
 [data-skin='ronin'] .conn.live .pip {
-  background: var(--coral);
+  background: var(--r-blood-3);
+  box-shadow: 0 0 0 3px rgba(212, 58, 46, 0.18);
 }
+
+[data-skin='ronin'] .conn.connecting .pip {
+  background: var(--r-gold);
+}
+
+[data-skin='ronin'] .share-btn {
+  background: linear-gradient(180deg, #c22a20 0%, #961b14 100%);
+  border: 1px solid rgba(198, 161, 91, 0.32);
+  border-radius: 2px;
+  color: #fff5e6;
+  letter-spacing: 0.08em;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
 [data-skin='ronin'] .share-btn:hover {
-  background: #2c2520;
+  background: #a71e16;
 }
+
+[data-skin='ronin'] .install-btn {
+  background: rgba(243, 235, 219, 0.05);
+  border: 1px solid rgba(198, 161, 91, 0.35);
+  border-radius: 2px;
+  color: #f1e5d2;
+  letter-spacing: 0.08em;
+}
+
+[data-skin='ronin'] .install-btn:hover {
+  background: rgba(243, 235, 219, 0.12);
+  border-color: var(--r-gold);
+}
+
 [data-skin='ronin'] .online-stack .av {
-  border-color: var(--bg);
+  border-color: #0d0b0a;
+  box-shadow: 0 0 0 1px rgba(198, 161, 91, 0.5);
 }
 
-/* ---- buttons: cream paper, hairline border, soft lift ---- */
-[data-skin='ronin'] .btn {
-  background: var(--card);
-  border-color: var(--line);
-  color: var(--ink);
-}
-[data-skin='ronin'] .btn:hover {
-  background: #f9f3e8;
-  box-shadow: 0 6px 16px rgba(31, 27, 24, 0.09);
-}
-[data-skin='ronin'] .btn.primary,
-[data-skin='ronin'] .gate-card button[type='submit'] {
-  background: linear-gradient(180deg, #bf2c22, #a31f17);
-  border-color: #8e1a13;
-  color: #fff8ec;
-  box-shadow: 0 4px 12px rgba(179, 37, 28, 0.24);
-}
-[data-skin='ronin'] .btn.primary:hover,
-[data-skin='ronin'] .gate-card button[type='submit']:hover {
-  background: #8e1a13;
-}
-[data-skin='ronin'] .btn.danger {
-  background: var(--card);
-  border-color: #efc9c2;
-  color: #a81f17;
-}
-[data-skin='ronin'] .btn.danger:hover {
-  background: #fbeae6;
-}
-[data-skin='ronin'] .link,
-[data-skin='ronin'] .reply-btn,
-[data-skin='ronin'] .gate-link-err {
-  color: var(--coral-deep);
-}
-[data-skin='ronin'] .icon-btn {
-  color: var(--ink-soft);
-}
-[data-skin='ronin'] .icon-btn:hover {
-  background: #f1e9da;
-  color: var(--ink);
-}
-[data-skin='ronin'] .icon-btn.danger:hover {
-  background: #fbe4e0;
-  color: #a81f17;
-}
-[data-skin='ronin'] .pin-btn.on,
-[data-skin='ronin'] .icon-btn.pin-btn.on:hover {
-  background: var(--coral);
-  color: #fff8ec;
+[data-skin='ronin'] .bottom-nav {
+  background: rgba(11, 9, 8, 0.94);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(198, 161, 91, 0.22);
+  color: #cdbb9f;
 }
 
-/* ---- cards: warm paper, hairline edge, soft shadow ---- */
+[data-skin='ronin'] .bn-item {
+  color: #a89883;
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .bn-item.on {
+  color: #f7efe0;
+  background: linear-gradient(180deg, rgba(176, 35, 26, 0.38), rgba(176, 35, 26, 0.1));
+  box-shadow: inset 0 2px 0 var(--r-blood-3);
+}
+
+[data-skin='ronin'] .bn-badge {
+  background: var(--r-blood);
+  color: #fff5e6;
+  border-radius: 2px;
+  font-family: var(--r-mono);
+}
+
+[data-skin='ronin'] .more-sheet {
+  background: #15110e;
+  border: 1px solid rgba(198, 161, 91, 0.28);
+  border-radius: 3px;
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.65);
+}
+
+[data-skin='ronin'] .more-sheet .nav-item {
+  color: #e9dcc8;
+  border-left-color: transparent;
+}
+
+[data-skin='ronin'] .more-sheet .nav-item:hover {
+  background: rgba(243, 235, 219, 0.08);
+}
+
+[data-skin='ronin'] .more-sheet .nav-item.on {
+  background: linear-gradient(90deg, #be2a20, #8d1711);
+  color: #fff5e6;
+  border-left-color: var(--r-gold);
+}
+
+[data-skin='ronin'] .toast {
+  background: var(--r-paper);
+  background-image: var(--r-noise);
+  color: var(--r-text);
+  border: 1px solid rgba(27, 21, 17, 0.18);
+  border-left: 3px solid var(--r-blood);
+  border-radius: 2px;
+  font-family: var(--r-body);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+}
+
+[data-skin='ronin'] .update-banner {
+  background: var(--r-paper);
+  color: var(--r-text);
+  border: 1px solid rgba(198, 161, 91, 0.6);
+  border-left: 3px solid var(--r-blood);
+  border-radius: 2px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+[data-skin='ronin'] .update-banner button {
+  background: linear-gradient(180deg, #c22a20, #961b14);
+  border-radius: 2px;
+  color: #fff5e6;
+}
+
+/* =========================================================
+   SHARED COMPONENTS
+   ========================================================= */
+
+[data-skin='ronin'] .sec-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--r-ivory);
+  font-family: var(--r-display);
+  font-weight: 600;
+  font-size: 32px;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+[data-skin='ronin'] .sec-head h2::before {
+  content: '';
+  width: 4px;
+  height: 0.95em;
+  flex: none;
+  background: linear-gradient(180deg, var(--r-blood-3), var(--r-blood-2));
+  box-shadow: 0 0 0 1px rgba(198, 161, 91, 0.35);
+}
+
+[data-skin='ronin'] .sec-head p {
+  color: #b7a58d;
+  font-size: 13px;
+  line-height: 1.65;
+  margin-top: 6px;
+}
+
+/* ---- cards: washi paper on ink ---- */
 [data-skin='ronin'] .card,
 [data-skin='ronin'] .stat-card,
 [data-skin='ronin'] .post-card,
@@ -182,547 +424,458 @@
 [data-skin='ronin'] .chat-room,
 [data-skin='ronin'] .chat-people,
 [data-skin='ronin'] .modal-card,
-[data-skin='ronin'] .more-sheet {
-  background: var(--card);
-  border-color: var(--line);
-  box-shadow: var(--shadow);
+[data-skin='ronin'] .notif-ask-card,
+[data-skin='ronin'] .skin-panel {
+  background-color: var(--r-paper);
+  background-image: var(--r-noise);
+  border: 1px solid rgba(27, 21, 17, 0.16);
+  border-radius: 3px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: var(--r-text);
 }
-[data-skin='ronin'] .card-head h3,
-[data-skin='ronin'] .stat-card strong,
-[data-skin='ronin'] .empty strong {
-  color: var(--ink);
+
+[data-skin='ronin'] .card-head h3 {
+  font-family: var(--r-display);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.01em;
+  color: inherit;
 }
-[data-skin='ronin'] .stat-card:hover {
-  background: var(--card);
-  box-shadow: 0 12px 28px rgba(31, 27, 24, 0.11);
+
+[data-skin='ronin'] .sec-head .link,
+[data-skin='ronin'] .card-head .link {
+  color: var(--r-blood);
+  font-family: var(--r-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
 }
+
 [data-skin='ronin'] .empty {
-  background: #faf5ec;
-  border-color: #d9cebb;
-  color: var(--ink-soft);
+  background: rgba(27, 21, 17, 0.045);
+  border: 1px dashed rgba(27, 21, 17, 0.24);
+  border-radius: 2px;
+  color: var(--r-muted);
+  padding: 34px 16px;
 }
 
-/* ---- hero: ink banner, crimson sun with a kanji seal ---- */
-[data-skin='ronin'] .hero {
-  isolation: isolate;
-  background:
-    radial-gradient(circle at 86% 18%, rgba(179, 37, 28, 0.5), transparent 44%),
-    linear-gradient(135deg, #221c18 0%, #171412 58%, #2a1a16 100%);
-  color: #f7f1e6;
-  box-shadow: 0 14px 34px rgba(23, 20, 18, 0.28);
-}
-[data-skin='ronin'] .hero::before {
-  content: '侍';
-  z-index: 0;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle at 35% 30%, #c22d22, #8e1a13 72%);
-  color: rgba(255, 248, 236, 0.2);
-  font-family: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif;
-  font-size: 92px;
-  line-height: 1;
-  box-shadow: 0 0 0 10px rgba(179, 37, 28, 0.16);
-}
-[data-skin='ronin'] .hero > div {
-  position: relative;
-  z-index: 1;
-}
-[data-skin='ronin'] .hero-hi {
-  color: #e3bc72;
-}
-[data-skin='ronin'] .hero h1 {
-  color: #fff8ec;
-}
-[data-skin='ronin'] .hero h1 span {
-  color: #f26a5a;
-}
-[data-skin='ronin'] .hero-sub {
-  color: #d9cdbc;
-}
-[data-skin='ronin'] .hero-actions .btn {
-  background: rgba(255, 248, 236, 0.08);
-  border-color: rgba(255, 248, 236, 0.32);
-  color: #fff8ec;
-}
-[data-skin='ronin'] .hero-actions .btn:hover {
-  background: rgba(255, 248, 236, 0.16);
-}
-[data-skin='ronin'] .hero-actions .btn.primary {
-  background: linear-gradient(180deg, #c22d22, #a01d15);
-  border-color: #8e1a13;
-  color: #fff8ec;
-}
-[data-skin='ronin'] .hero-actions .btn.primary:hover {
-  background: #8e1a13;
-}
-[data-skin='ronin'] .hero-note {
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+[data-skin='ronin'] .empty strong {
+  color: var(--r-text);
+  font-family: var(--r-display);
+  font-size: 19px;
+  font-weight: 700;
 }
 
-/* ---- home lists ---- */
-[data-skin='ronin'] .mini-list li {
-  background: #f7f2e8;
-  border-color: transparent;
-  color: var(--ink);
-}
-[data-skin='ronin'] .mini-list li:hover {
-  background: #f1e8d8;
-}
-[data-skin='ronin'] .mini-list small,
-[data-skin='ronin'] .home-ann p,
-[data-skin='ronin'] .home-post p,
-[data-skin='ronin'] .home-ann small {
-  color: var(--ink-soft);
+[data-skin='ronin'] .empty-icon {
+  filter: sepia(0.35);
 }
 
-/* ---- forms ---- */
+/* ---- buttons: ink ghost + vermilion lacquer primary ---- */
+[data-skin='ronin'] .btn {
+  background: rgba(243, 235, 219, 0.055);
+  border: 1px solid rgba(198, 161, 91, 0.3);
+  border-radius: 2px;
+  color: #f3ebdb;
+  font-family: var(--r-body);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+}
+
+[data-skin='ronin'] .btn:hover {
+  background: rgba(243, 235, 219, 0.12);
+  border-color: var(--r-gold);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+[data-skin='ronin'] .btn.primary,
+[data-skin='ronin'] .gate-card button[type='submit'] {
+  background: linear-gradient(180deg, #c22a20 0%, #961b14 100%);
+  border: 1px solid #7d130e;
+  border-radius: 2px;
+  color: #fff5e6;
+  box-shadow: 0 8px 20px rgba(176, 35, 26, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+[data-skin='ronin'] .btn.primary:hover,
+[data-skin='ronin'] .gate-card button[type='submit']:hover {
+  background: linear-gradient(180deg, #d0352a 0%, #a21d16 100%);
+  box-shadow: 0 10px 24px rgba(176, 35, 26, 0.42);
+}
+
+[data-skin='ronin'] .btn.danger {
+  background: rgba(176, 35, 26, 0.1);
+  border-color: rgba(176, 35, 26, 0.45);
+  color: #8e1a13;
+}
+
+[data-skin='ronin'] .btn.danger:hover {
+  background: rgba(176, 35, 26, 0.18);
+}
+
+[data-skin='ronin'] .link,
+[data-skin='ronin'] .reply-btn,
+[data-skin='ronin'] .gate-link-err {
+  color: var(--r-blood);
+}
+
+[data-skin='ronin'] .icon-btn {
+  color: #6c5c4b;
+  border-radius: 2px;
+}
+
+[data-skin='ronin'] .icon-btn:hover {
+  background: rgba(27, 21, 17, 0.08);
+  color: #1a1410;
+}
+
+[data-skin='ronin'] .icon-btn.danger:hover {
+  background: rgba(176, 35, 26, 0.14);
+  color: var(--r-blood-2);
+}
+
+[data-skin='ronin'] .topbar .icon-btn,
+[data-skin='ronin'] .chat-compose .icon-btn,
+[data-skin='ronin'] .chat-head .icon-btn {
+  color: #cbb89c;
+}
+
+[data-skin='ronin'] .topbar .icon-btn:hover,
+[data-skin='ronin'] .chat-compose .icon-btn:hover,
+[data-skin='ronin'] .chat-head .icon-btn:hover {
+  background: rgba(243, 235, 219, 0.1);
+  color: #fff5e6;
+}
+
+[data-skin='ronin'] .pin-btn.on,
+[data-skin='ronin'] .icon-btn.pin-btn.on:hover {
+  background: var(--r-blood);
+  color: #fff5e6;
+}
+
+/* ---- forms: warm paper inputs; dark lacquer inside composer/form-card ---- */
 [data-skin='ronin'] input,
 [data-skin='ronin'] textarea,
 [data-skin='ronin'] select,
-[data-skin='ronin'] .search,
 [data-skin='ronin'] .notes-box {
-  background: #fffdf8;
-  border-color: var(--line);
-  color: var(--ink);
+  background: #fbf6ec;
+  border: 1px solid #cdbb9f;
+  border-radius: 2px;
+  color: var(--r-text);
+  font-family: var(--r-body);
 }
+
 [data-skin='ronin'] input::placeholder,
 [data-skin='ronin'] textarea::placeholder {
-  color: #9a8f80;
+  color: #9a8b78;
 }
+
 [data-skin='ronin'] input:focus,
 [data-skin='ronin'] textarea:focus,
 [data-skin='ronin'] select:focus,
-[data-skin='ronin'] .search:focus,
 [data-skin='ronin'] .notes-box:focus {
-  border-color: var(--coral);
-  box-shadow: 0 0 0 3px rgba(179, 37, 28, 0.13);
-  background: #fff;
+  outline: none;
+  border-color: var(--r-blood);
+  box-shadow: 0 0 0 3px rgba(176, 35, 26, 0.14);
+  background: #fffaf1;
 }
+
+[data-skin='ronin'] .search {
+  background: #120f0d;
+  border: 1px solid rgba(198, 161, 91, 0.26);
+  border-radius: 2px;
+  color: #f1e7d6;
+}
+
+[data-skin='ronin'] .search::placeholder {
+  color: #8f7f6b;
+}
+
+[data-skin='ronin'] .search:focus {
+  border-color: var(--r-gold);
+  box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.14);
+  background: #0c0a08;
+}
+
+[data-skin='ronin'] .notes-box {
+  line-height: 1.7;
+}
+
 [data-skin='ronin'] .check-row input {
-  accent-color: var(--coral);
+  accent-color: var(--r-blood);
 }
+
 [data-skin='ronin'] .seg {
-  background: #f7f2e8;
-  border-color: var(--line);
+  background: rgba(243, 235, 219, 0.05);
+  border: 1px solid rgba(198, 161, 91, 0.24);
+  border-radius: 2px;
 }
+
+[data-skin='ronin'] .seg button {
+  color: #c6b49b;
+  border-radius: 2px;
+  font-family: var(--r-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
 [data-skin='ronin'] .seg button.on,
 [data-skin='ronin'] .cat-btn.on,
 [data-skin='ronin'] .folder-tabs button.on,
 [data-skin='ronin'] .folder-tabs button.pin-tab.on {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff8ec;
-}
-[data-skin='ronin'] .cat-btn,
-[data-skin='ronin'] .folder-tabs button {
-  background: var(--card);
-  border-color: var(--line);
-  color: var(--ink-soft);
-}
-[data-skin='ronin'] .cat-btn:hover,
-[data-skin='ronin'] .folder-tabs button:hover {
-  background: #f9f3e8;
-  color: var(--ink);
+  background: linear-gradient(180deg, #be2a20, #8d1711);
+  border-color: rgba(198, 161, 91, 0.35);
+  color: #fff5e6;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
 }
 
-/* ---- tags and pills: muted washi tones ---- */
+[data-skin='ronin'] .cat-btn,
+[data-skin='ronin'] .folder-tabs button {
+  background: rgba(243, 235, 219, 0.05);
+  border: 1px solid rgba(198, 161, 91, 0.22);
+  color: #c8b69c;
+  border-radius: 2px;
+  font-family: var(--r-body);
+}
+
+[data-skin='ronin'] .cat-btn:hover,
+[data-skin='ronin'] .folder-tabs button:hover {
+  background: rgba(243, 235, 219, 0.1);
+  color: #f5edde;
+}
+
+/* dark composer / form panels */
+[data-skin='ronin'] .composer,
+[data-skin='ronin'] .form-card {
+  background-color: #17120f;
+  background-image:
+    radial-gradient(380px 170px at 92% 0%, rgba(176, 35, 26, 0.24), transparent 66%),
+    var(--r-noise-light);
+  border: 1px solid rgba(198, 161, 91, 0.24);
+  border-top: 2px solid var(--r-gold);
+  border-radius: 3px;
+  color: var(--r-ivory);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
+}
+
+[data-skin='ronin'] .composer input,
+[data-skin='ronin'] .composer textarea,
+[data-skin='ronin'] .composer select,
+[data-skin='ronin'] .form-card input,
+[data-skin='ronin'] .form-card textarea,
+[data-skin='ronin'] .form-card select {
+  background: #0c0a08;
+  border: 1px solid rgba(198, 161, 91, 0.24);
+  border-radius: 2px;
+  color: #f3ebdc;
+}
+
+[data-skin='ronin'] .composer input::placeholder,
+[data-skin='ronin'] .composer textarea::placeholder,
+[data-skin='ronin'] .form-card input::placeholder,
+[data-skin='ronin'] .form-card textarea::placeholder {
+  color: #8f7f6b;
+}
+
+[data-skin='ronin'] .composer input:focus,
+[data-skin='ronin'] .composer textarea:focus,
+[data-skin='ronin'] .composer select:focus,
+[data-skin='ronin'] .form-card input:focus,
+[data-skin='ronin'] .form-card textarea:focus,
+[data-skin='ronin'] .form-card select:focus {
+  border-color: var(--r-gold);
+  box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.14);
+  background: #080706;
+}
+
+[data-skin='ronin'] .form-card > label > span,
+[data-skin='ronin'] .form-card label > span,
+[data-skin='ronin'] .form-card .field-label {
+  color: #c9b79f;
+  font-family: var(--r-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+[data-skin='ronin'] .form-card .muted,
+[data-skin='ronin'] .composer .muted {
+  color: #b3a18a;
+}
+
+[data-skin='ronin'] .composer .cat-btn {
+  background: rgba(243, 235, 219, 0.05);
+  border-color: rgba(198, 161, 91, 0.22);
+  color: #cdbb9f;
+}
+
+[data-skin='ronin'] .composer .cat-btn.on {
+  background: linear-gradient(180deg, #be2a20, #8d1711);
+  border-color: rgba(198, 161, 91, 0.35);
+  color: #fff5e6;
+}
+
+[data-skin='ronin'] .composer .btn,
+[data-skin='ronin'] .form-card .btn {
+  background: rgba(243, 235, 219, 0.06);
+  border-color: rgba(198, 161, 91, 0.3);
+  color: #f3ebdb;
+}
+
+[data-skin='ronin'] .composer .btn:hover,
+[data-skin='ronin'] .form-card .btn:hover {
+  background: rgba(243, 235, 219, 0.12);
+  border-color: var(--r-gold);
+}
+
+[data-skin='ronin'] .composer .btn.primary,
+[data-skin='ronin'] .form-card .btn.primary {
+  background: linear-gradient(180deg, #c22a20, #961b14);
+  border-color: #7d130e;
+  color: #fff5e6;
+}
+
+/* ---- tags, pills, seals ---- */
+[data-skin='ronin'] .tag,
+[data-skin='ronin'] .pill,
+[data-skin='ronin'] .prio-tag,
+[data-skin='ronin'] .badge,
+[data-skin='ronin'] .subject {
+  border-radius: 2px;
+  font-family: var(--r-mono);
+  letter-spacing: 0.04em;
+}
+
 [data-skin='ronin'] .prio-tag.normal,
 [data-skin='ronin'] .pill.active,
 [data-skin='ronin'] .tag.cat.work {
-  background: #efe8dc;
-  color: #5d5449;
+  background: #e9dfcb;
+  color: #5e5143;
 }
+
 [data-skin='ronin'] .prio-tag.important,
 [data-skin='ronin'] .pill.soon,
 [data-skin='ronin'] .tag.pin,
 [data-skin='ronin'] .tag.announcement {
-  background: #f6e8c9;
-  color: #85560f;
+  background: #f1e2bd;
+  color: #7a5412;
 }
+
 [data-skin='ronin'] .prio-tag.urgent,
 [data-skin='ronin'] .pill.overdue,
 [data-skin='ronin'] .tag.burned,
 [data-skin='ronin'] .tag.cat.fun {
-  background: #f8ddd8;
-  color: #9e1d15;
+  background: #f1d5cf;
+  color: #8f1811;
 }
+
+[data-skin='ronin'] .tag.done,
+[data-skin='ronin'] .pill.done,
+[data-skin='ronin'] .tag.you,
+[data-skin='ronin'] .pill.soon,
+[data-skin='ronin'] .pill.active {
+  border-radius: 2px;
+}
+
 [data-skin='ronin'] .tag.done,
 [data-skin='ronin'] .pill.done,
 [data-skin='ronin'] .tag.you {
-  background: #e0efe7;
-  color: #1f6b50;
+  background: #dbe7de;
+  color: #245a43;
 }
+
 [data-skin='ronin'] .tag.homework {
-  background: #f1e4e0;
-  color: #8e1a13;
+  background: #efe0da;
+  color: #7d1710;
 }
+
 [data-skin='ronin'] .tag.post {
-  background: #ece6dc;
-  color: #5d5449;
+  background: #e8dfd0;
+  color: #5e5143;
 }
+
+[data-skin='ronin'] .tag.bot {
+  background: #1b1511;
+  color: #f0d8a8;
+  border: 1px solid rgba(198, 161, 91, 0.4);
+}
+
+[data-skin='ronin'] .bot-role {
+  color: #7d6c5a;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 [data-skin='ronin'] .version-badge {
-  background: var(--ink);
-  color: #f3ead8;
+  background: linear-gradient(145deg, #c22a20, #8d1711);
+  color: #fff4e4;
+  border: 1px solid rgba(198, 161, 91, 0.45);
+  border-radius: 2px;
+  font-family: var(--r-mono);
+  letter-spacing: 0.06em;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
 }
 
-/* ---- homework board: sumi lacquer, washi string, paper notes ---- */
-[data-skin='ronin'] .board-wrap {
-  background:
-    radial-gradient(circle at 20% 10%, rgba(255, 248, 236, 0.06), transparent 45%),
-    linear-gradient(160deg, #26201c, #171412);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 236, 0.08), var(--shadow);
-}
-[data-skin='ronin'] .string {
-  background: linear-gradient(90deg, transparent, #d8c08d 6%, #d8c08d 94%, transparent);
-}
-[data-skin='ronin'] .note {
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
-}
-[data-skin='ronin'] .note:hover {
-  box-shadow: 0 16px 28px rgba(0, 0, 0, 0.36);
-}
-[data-skin='ronin'] .note:not(.soon):not(.overdue):not(.is-burning) {
-  background-color: #f6efdd !important;
-}
-[data-skin='ronin'] .note-done-row {
-  background: rgba(31, 27, 24, 0.08);
-  color: var(--ink);
-}
-[data-skin='ronin'] .subject,
-[data-skin='ronin'] .badge.active {
-  background: rgba(31, 27, 24, 0.08);
-}
-[data-skin='ronin'] .badge.done {
-  background: var(--ink);
-  color: #fff8ec;
-}
-[data-skin='ronin'] .chip-btn {
-  background: rgba(255, 253, 247, 0.78);
-  border-color: rgba(31, 27, 24, 0.14);
-}
-[data-skin='ronin'] .chip-btn:hover {
-  background: #fff;
-}
-[data-skin='ronin'] .chip-btn.done-btn.on {
-  background: var(--ink);
-  color: #fff8ec;
-  border-color: var(--ink);
-}
-[data-skin='ronin'] .chip-btn.done-btn.on:hover {
-  background: var(--coral);
-  border-color: var(--coral);
+/* =========================================================
+   PAGE WATERMARKS — one kanji motif per page
+   ========================================================= */
+[data-skin='ronin'] .page {
+  position: relative;
+  isolation: isolate;
 }
 
-/* ---- calendar, chat, social: same layout, warm surfaces ---- */
-[data-skin='ronin'] .cal-day,
-[data-skin='ronin'] .week-day,
-[data-skin='ronin'] .cal-detail,
-[data-skin='ronin'] .reply,
-[data-skin='ronin'] .attach-list li,
-[data-skin='ronin'] .archive-body,
-[data-skin='ronin'] .profile-stats,
-[data-skin='ronin'] .member-stats,
-[data-skin='ronin'] .privacy-box,
-[data-skin='ronin'] .done-list li {
-  background: #f8f3e9;
-  border-color: var(--line);
-}
-[data-skin='ronin'] .cal-day:hover,
-[data-skin='ronin'] .week-day:hover {
-  background: #fff;
-}
-[data-skin='ronin'] .cal-day.sel {
-  background: #fff;
-  border-color: var(--coral);
-  box-shadow: 0 0 0 2px rgba(179, 37, 28, 0.16);
-}
-[data-skin='ronin'] .week-day.today {
-  background: #f7e9e4;
-  box-shadow: inset 3px 0 0 var(--coral);
-}
-[data-skin='ronin'] .up-date,
-[data-skin='ronin'] .chat-ico,
-[data-skin='ronin'] .done-check {
-  background: var(--coral);
-  color: #fff8ec;
-}
-[data-skin='ronin'] .chat-head,
-[data-skin='ronin'] .chat-compose {
-  background: var(--card);
-  border-color: var(--line);
-}
-[data-skin='ronin'] .chat-list {
-  background: #faf5eb;
-}
-[data-skin='ronin'] .chat-tab:hover {
-  background: #f3ece0;
-}
-[data-skin='ronin'] .chat-tab.on {
-  background: var(--ink);
-  color: #fff8ec;
-}
-[data-skin='ronin'] .chat-tab.on small {
-  color: #d8cdbd;
-}
-[data-skin='ronin'] .bubble {
-  background: #fffdf8;
-  border-color: var(--line);
-  box-shadow: 0 3px 10px rgba(31, 27, 24, 0.08);
-}
-[data-skin='ronin'] .bubble-row.mine .bubble {
-  background: linear-gradient(180deg, #b82a20, #a01d15);
-  border-color: #8e1a13;
-  color: #fff8ec;
-  box-shadow: 0 4px 12px rgba(179, 37, 28, 0.2);
-}
-[data-skin='ronin'] .bubble-row.mine .bubble-head small,
-[data-skin='ronin'] .bubble-row.mine .muted {
-  color: #f6d9d4;
-}
-[data-skin='ronin'] .read-receipt.read {
-  color: var(--ink);
-}
-[data-skin='ronin'] .replying {
-  background: #f7e6e1;
-  border-color: #efc9c2;
-  color: #8e1a13;
-}
-[data-skin='ronin'] .ann-card.pinned,
-[data-skin='ronin'] .post-card.pinned {
-  background: #fffaf0;
-}
-[data-skin='ronin'] .ann-card.prio-urgent {
-  box-shadow: 0 0 0 2px #f3c9c2, var(--shadow);
-}
-[data-skin='ronin'] .ann-desc,
-[data-skin='ronin'] .post-text {
-  color: var(--ink);
-}
-[data-skin='ronin'] .react-row,
-[data-skin='ronin'] .archive-comments {
-  border-top-color: var(--line);
-}
-[data-skin='ronin'] .react {
-  background: #f7f2e8;
-}
-[data-skin='ronin'] .react:hover {
-  background: #fff;
-}
-[data-skin='ronin'] .react.on {
-  background: #f8ddd8;
-  border-color: #e9b3ab;
-}
-[data-skin='ronin'] .post-card.cat-work {
-  border-left-color: #8a8175;
-}
-[data-skin='ronin'] .post-card.cat-fun {
-  border-left-color: var(--coral);
-}
-[data-skin='ronin'] .ann-img,
-[data-skin='ronin'] .post-img,
-[data-skin='ronin'] .file-thumb {
-  border-color: var(--line);
+[data-skin='ronin'] .page-home,
+[data-skin='ronin'] .main[data-page='homework'] .content > div,
+[data-skin='ronin'] .main[data-page='announcements'] .content > div,
+[data-skin='ronin'] .main[data-page='community'] .content > div,
+[data-skin='ronin'] .main[data-page='chat'] .content > div,
+[data-skin='ronin'] .main[data-page='calendar'] .content > div,
+[data-skin='ronin'] .main[data-page='profile'] .content > div,
+[data-skin='ronin'] .main[data-page='members'] .content > div,
+[data-skin='ronin'] .main[data-page='files'] .content > div,
+[data-skin='ronin'] .main[data-page='archive'] .content > div,
+[data-skin='ronin'] .settings-page,
+[data-skin='ronin'] .notif-page {
+  position: relative;
+  isolation: isolate;
 }
 
-/* ---- profile, members, archive ---- */
-[data-skin='ronin'] .member-card.online {
-  box-shadow: 0 0 0 2px rgba(179, 37, 28, 0.45), var(--shadow);
-}
-[data-skin='ronin'] .member-card.clickable:hover {
-  box-shadow: 0 12px 28px rgba(31, 27, 24, 0.12);
-}
-[data-skin='ronin'] .color-pick button.on {
-  box-shadow: 0 0 0 2px var(--coral);
-}
-
-/* ---- modals, name gate, notifications ---- */
-[data-skin='ronin'] .modal,
-[data-skin='ronin'] .notif-ask,
-[data-skin='ronin'] .skin-overlay {
-  background: rgba(20, 17, 15, 0.58);
-}
-[data-skin='ronin'] .gate-card p,
-[data-skin='ronin'] .gate-card .ghost {
-  color: var(--ink-soft);
-}
-[data-skin='ronin'] .notif-btn {
-  background: var(--card);
-  border-color: var(--line);
-  color: var(--ink);
-}
-[data-skin='ronin'] .notif-btn:hover {
-  background: #f9f3e8;
-}
-[data-skin='ronin'] .notif-btn.on {
-  background: var(--ink);
-  color: #fff8ec;
-  border-color: var(--ink);
-}
-[data-skin='ronin'] .notif-badge {
-  background: var(--coral);
-  color: #fff8ec;
-}
-[data-skin='ronin'] .notif-panel {
-  border-color: var(--line);
-  box-shadow: 0 22px 50px rgba(23, 20, 18, 0.24);
-}
-[data-skin='ronin'] .notif-toggle {
-  background: #f8f3e9;
-  color: var(--ink);
-}
-[data-skin='ronin'] .notif-switch {
-  background: #e6dcc9;
-}
-[data-skin='ronin'] .notif-switch i {
-  background: var(--ink);
-  box-shadow: none;
-}
-[data-skin='ronin'] .notif-toggle.on .notif-switch {
-  background: var(--coral);
-}
-[data-skin='ronin'] .notif-toggle.on .notif-switch i {
-  background: #fff8ec;
-}
-[data-skin='ronin'] .notif-item:hover {
-  background: #f8f3e9;
-}
-[data-skin='ronin'] .notif-item.unread,
-[data-skin='ronin'] .notif-item.unread:hover {
-  background: #fbf3e4;
-  box-shadow: inset 3px 0 0 var(--coral);
-}
-[data-skin='ronin'] .notif-item.unread .notif-text {
-  color: var(--ink);
-}
-[data-skin='ronin'] .notif-item.unread .notif-kind {
-  color: var(--coral-deep);
-}
-[data-skin='ronin'] .notif-item.unread .notif-ico {
-  background: var(--coral);
-  color: #fff8ec;
-}
-[data-skin='ronin'] .notif-ico {
-  background: #f3ecdf;
-  border-color: var(--line);
-}
-[data-skin='ronin'] .notif-dot {
-  background: var(--coral);
-}
-[data-skin='ronin'] .notif-ask-card {
-  border-color: var(--line);
-  box-shadow: 0 24px 56px rgba(23, 20, 18, 0.28);
-}
-[data-skin='ronin'] .notif-ask-art {
-  background: #f7e6e1;
-  border-color: #efc9c2;
-}
-[data-skin='ronin'] .notif-ask .btn.primary {
-  background: var(--coral);
-  border-color: var(--coral);
-  color: #fff8ec;
+[data-skin='ronin'] .page-home::before,
+[data-skin='ronin'] .main[data-page='homework'] .content > div::before,
+[data-skin='ronin'] .main[data-page='announcements'] .content > div::before,
+[data-skin='ronin'] .main[data-page='community'] .content > div::before,
+[data-skin='ronin'] .main[data-page='chat'] .content > div::before,
+[data-skin='ronin'] .main[data-page='calendar'] .content > div::before,
+[data-skin='ronin'] .main[data-page='profile'] .content > div::before,
+[data-skin='ronin'] .main[data-page='members'] .content > div::before,
+[data-skin='ronin'] .main[data-page='files'] .content > div::before,
+[data-skin='ronin'] .main[data-page='archive'] .content > div::before,
+[data-skin='ronin'] .settings-page::before,
+[data-skin='ronin'] .notif-page::before {
+  position: absolute;
+  right: -4px;
+  top: -14px;
+  z-index: -1;
+  writing-mode: vertical-rl;
+  font-family: var(--r-mincho);
+  font-weight: 700;
+  font-size: clamp(64px, 9vw, 118px);
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: rgba(198, 161, 91, 0.1);
+  pointer-events: none;
+  user-select: none;
 }
 
-/* ---- settings ---- */
-[data-skin='ronin'] .release-rail::before {
-  background: #d8cbb6;
-}
-[data-skin='ronin'] .release-dot {
-  background: var(--card);
-  border-color: #cfc2ab;
-}
-[data-skin='ronin'] .release.current .release-dot {
-  background: var(--coral);
-  border-color: var(--coral);
-}
-[data-skin='ronin'] .release.current .release-ver,
-[data-skin='ronin'] .dev-credit a {
-  color: var(--coral-deep);
-}
-[data-skin='ronin'] .release-body h4,
-[data-skin='ronin'] .dev-credit strong {
-  color: var(--ink);
-}
-[data-skin='ronin'] .release-body ul {
-  color: var(--ink-soft);
-}
-[data-skin='ronin'] .dev-credit {
-  border-top-color: #d8cbb6;
-  color: var(--ink-soft);
-}
+[data-skin='ronin'] .page-home::before { content: '富士'; }
+[data-skin='ronin'] .main[data-page='homework'] .content > div::before { content: '学'; }
+[data-skin='ronin'] .main[data-page='announcements'] .content > div::before { content: '巻'; }
+[data-skin='ronin'] .main[data-page='community'] .content > div::before { content: '縁'; }
+[data-skin='ronin'] .main[data-page='chat'] .content > div::before { content: '談'; }
+[data-skin='ronin'] .main[data-page='calendar'] .content > div::before { content: '暦'; }
+[data-skin='ronin'] .main[data-page='profile'] .content > div::before { content: '名刺'; }
+[data-skin='ronin'] .main[data-page='members'] .content > div::before { content: '衆'; }
+[data-skin='ronin'] .main[data-page='files'] .content > div::before { content: '蔵'; }
+[data-skin='ronin'] .main[data-page='archive'] .content > div::before { content: '古'; }
+[data-skin='ronin'] .settings-page::before { content: '設'; }
+[data-skin='ronin'] .notif-page::before { content: '印'; }
 
-/* ---- skin picker ---- */
-[data-skin='ronin'] .skin-panel {
-  border-color: var(--line);
-}
-[data-skin='ronin'] .skin-opt {
-  background: #fffdf8;
-  border-color: var(--line);
-  color: var(--ink);
-}
-[data-skin='ronin'] .skin-opt:hover {
-  box-shadow: 0 6px 16px rgba(31, 27, 24, 0.1);
-}
-[data-skin='ronin'] .skin-opt.on {
-  border-color: var(--coral);
-  box-shadow: 0 0 0 2px var(--coral);
-}
-[data-skin='ronin'] .skin-preview {
-  background: #fffdf8;
-  border-color: rgba(31, 27, 24, 0.15);
-}
-[data-skin='ronin'] .skin-check {
-  background: #efe8dc;
-  color: var(--ink-soft);
-}
-[data-skin='ronin'] .skin-opt.on .skin-check {
-  background: var(--coral);
-  color: #fff8ec;
-}
-
-/* ---- mobile nav, more sheet, toast ---- */
-[data-skin='ronin'] .bottom-nav {
-  background: var(--card);
-  border-top-color: var(--line);
-  color: var(--ink);
-}
-[data-skin='ronin'] .bn-item {
-  color: var(--ink-soft);
-}
-[data-skin='ronin'] .bn-item.on {
-  color: var(--coral-deep);
-}
-[data-skin='ronin'] .bn-badge {
-  background: var(--coral);
-  color: #fff8ec;
-}
-[data-skin='ronin'] .more-sheet .nav-item {
-  color: var(--ink);
-}
-[data-skin='ronin'] .more-sheet .nav-item:hover {
-  background: #f8f3e9;
-}
-[data-skin='ronin'] .more-sheet .nav-item.on {
-  background: var(--coral);
-  color: #fff8ec;
-}
-[data-skin='ronin'] .toast {
-  background: var(--ink);
-  color: #f7f1e6;
-  box-shadow: 0 8px 20px rgba(23, 20, 18, 0.3);
-}
-
-/* ---- own-link box on the name gate ---- */
-[data-skin='ronin'] .gate-link-box {
-  background: #f8f3e9;
-  border-color: #d8cbb6;
-}
-[data-skin='ronin'] .gate-card .gate-link-row input,
-[data-skin='ronin'] .gate-create-btn {
-  border-color: var(--line);
-}
-[data-skin='ronin'] .gate-create-btn {
-  color: var(--ink);
-}
-[data-skin='ronin'] .gate-create-btn:hover {
-  background: #f8f3e9;
-}
+/* Page, social and detail sections are in skins-ronin-home.css, skins-ronin-social.css and skins-ronin-more.css (imported from main.tsx). */
