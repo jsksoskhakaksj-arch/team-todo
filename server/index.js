@@ -272,14 +272,28 @@ function migrateLegacyBots(board) {
     if (obj.data && typeof obj.data === 'object') fixItem(obj.data)
   }
 
+  const profiles = board.profiles || {}
   for (const m of board.members || []) {
     const rule = m && LEGACY_BOT_BY_ID.get(m.id)
-    if (rule && m.name !== rule.name) {
+    if (!rule) continue
+    if (m.name !== rule.name) {
       m.name = rule.name
       changed = true
     }
+    // Give every renamed test account a profile that says what it checks.
+    if (!profiles[m.id]) {
+      profiles[m.id] = {
+        name: rule.name,
+        userId: m.id,
+        bio: rule.bio,
+        avatar: '',
+        color: m.color || colorFor(rule.name),
+        privacy: { showPosts: true },
+        updatedAt: Date.now(),
+      }
+      changed = true
+    }
   }
-  const profiles = board.profiles || {}
   for (const key of Object.keys(profiles)) {
     const p = profiles[key]
     if (!p || typeof p !== 'object') continue
