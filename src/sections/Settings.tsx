@@ -2,7 +2,7 @@ import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import type { NotificationsApi } from '../notifications'
 
-export const APP_VERSION = 'UP 5.4'
+export const APP_VERSION = 'UP 5.5'
 
 interface Release {
   ver: string
@@ -13,6 +13,15 @@ interface Release {
 
 /** Full update history, from the first version to the latest. */
 export const RELEASES: Release[] = [
+  {
+    ver: 'UP 5.5',
+    date: '20 ธ.ค. 2026',
+    title: 'แยกบอทออกจากผู้ใช้จริง',
+    items: [
+      'บัญชีที่ตั้งชื่อขึ้นต้นว่า “System test build” จะมีป้าย BOT และบอกหน้าที่ให้เห็นในหน้าสมาชิกกับโปรไฟล์',
+      'ตอนตั้งชื่อมีคำแนะนำให้ระบบทดสอบตั้งชื่อแบบนี้ และใส่หน้าที่ไว้ใน Bio',
+    ],
+  },
   {
     ver: 'UP 5.4',
     date: '20 ธ.ค. 2026',
