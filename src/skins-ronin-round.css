@@ -1,0 +1,156 @@
+/* =========================================================
+   RONIN RED — soft rounded corners (match the Classic feel)
+   Loaded after the other Ronin stylesheets; overrides their
+   sharper radii only. Colours, type and motifs stay the same.
+   ========================================================= */
+
+:root[data-skin='ronin'] {
+  --radius: 18px;
+}
+
+/* ---- big surfaces: cards, panels, sheets ---- */
+[data-skin='ronin'] .card,
+[data-skin='ronin'] .stat-card,
+[data-skin='ronin'] .post-card,
+[data-skin='ronin'] .ann-card,
+[data-skin='ronin'] .member-card,
+[data-skin='ronin'] .file-card,
+[data-skin='ronin'] .cal-card,
+[data-skin='ronin'] .archive-card,
+[data-skin='ronin'] .form-card,
+[data-skin='ronin'] .composer,
+[data-skin='ronin'] .chat-room,
+[data-skin='ronin'] .chat-people,
+[data-skin='ronin'] .more-sheet,
+[data-skin='ronin'] .toast,
+[data-skin='ronin'] .notif-panel,
+[data-skin='ronin'] .notif-page-card,
+[data-skin='ronin'] .attach-preview,
+[data-skin='ronin'] .gate-link-box,
+[data-skin='ronin'] .archive-body,
+[data-skin='ronin'] .profile-card,
+[data-skin='ronin'] .profile-edit,
+[data-skin='ronin'] .profile-private,
+[data-skin='ronin'] .done-history,
+[data-skin='ronin'] .profile-post,
+[data-skin='ronin'] .profile-modal-card .profile-card,
+[data-skin='ronin'] .skin-opt {
+  border-radius: 18px !important;
+}
+
+/* modal sheets and the big hero get a little more curve */
+[data-skin='ronin'] .modal-card,
+[data-skin='ronin'] .notif-ask-card,
+[data-skin='ronin'] .gate-card,
+[data-skin='ronin'] .skin-panel,
+[data-skin='ronin'] .page-home .hero,
+[data-skin='ronin'] .main[data-page='homework'] .content > div .board-wrap {
+  border-radius: 22px !important;
+}
+
+/* ---- notes, small cards and rows ---- */
+[data-skin='ronin'] .main[data-page='homework'] .content > div .note,
+[data-skin='ronin'] .hero-note,
+[data-skin='ronin'] .mini-list li,
+[data-skin='ronin'] .reply,
+[data-skin='ronin'] .replying,
+[data-skin='ronin'] .chat-tab,
+[data-skin='ronin'] .chat-ico,
+[data-skin='ronin'] .bubble .attach-list li,
+[data-skin='ronin'] .rec-bar,
+[data-skin='ronin'] .cal-day,
+[data-skin='ronin'] .week-day,
+[data-skin='ronin'] .cal-detail,
+[data-skin='ronin'] .up-date,
+[data-skin='ronin'] .profile-card .profile-stats,
+[data-skin='ronin'] .privacy-box,
+[data-skin='ronin'] .done-list li,
+[data-skin='ronin'] .main[data-page='members'] .content > div .member-stats,
+[data-skin='ronin'] .main[data-page='files'] .content > div .file-thumb,
+[data-skin='ronin'] .main[data-page='files'] .content > div .file-ico,
+[data-skin='ronin'] .notif-item,
+[data-skin='ronin'] .notif-ico,
+[data-skin='ronin'] .notif-page-card .notif-toggle,
+[data-skin='ronin'] .notif-page-card .notif-item,
+[data-skin='ronin'] .notif-page-card .notif-ico,
+[data-skin='ronin'] .notif-ask-art,
+[data-skin='ronin'] .main[data-page='announcements'] .content > div .ann-card::before,
+[data-skin='ronin'] .ann-img,
+[data-skin='ronin'] .post-img,
+[data-skin='ronin'] .empty,
+[data-skin='ronin'] .notes-box {
+  border-radius: 12px !important;
+}
+
+/* ---- inputs, buttons, navigation, tabs ---- */
+[data-skin='ronin'] input,
+[data-skin='ronin'] textarea,
+[data-skin='ronin'] select,
+[data-skin='ronin'] .search,
+[data-skin='ronin'] .seg,
+[data-skin='ronin'] .seg button,
+[data-skin='ronin'] .cat-btn,
+[data-skin='ronin'] .folder-tabs button,
+[data-skin='ronin'] .btn,
+[data-skin='ronin'] .gate-card button[type='submit'],
+[data-skin='ronin'] .gate-create-btn,
+[data-skin='ronin'] .gate-card .ghost,
+[data-skin='ronin'] .hero-actions .btn,
+[data-skin='ronin'] .update-banner,
+[data-skin='ronin'] .update-banner button,
+[data-skin='ronin'] .icon-btn,
+[data-skin='ronin'] .share-btn,
+[data-skin='ronin'] .install-btn,
+[data-skin='ronin'] .skin-btn,
+[data-skin='ronin'] .nav-item,
+[data-skin='ronin'] .bn-item,
+[data-skin='ronin'] .notif-btn,
+[data-skin='ronin'] .skin-check,
+[data-skin='ronin'] .notif-page-card .notif-page-hint.notif-ios-hint {
+  border-radius: 12px !important;
+}
+
+/* ---- tags, chips and seals: capsule shape like the default skin ---- */
+[data-skin='ronin'] .tag,
+[data-skin='ronin'] .pill,
+[data-skin='ronin'] .pill.active,
+[data-skin='ronin'] .prio-tag,
+[data-skin='ronin'] .badge,
+[data-skin='ronin'] .subject,
+[data-skin='ronin'] .main[data-page='homework'] .content > div .chip-btn,
+[data-skin='ronin'] .react,
+[data-skin='ronin'] .cal-chip,
+[data-skin='ronin'] .version-badge,
+[data-skin='ronin'] .conn,
+[data-skin='ronin'] .nav-badge,
+[data-skin='ronin'] .bn-badge,
+[data-skin='ronin'] .subject.ghost {
+  border-radius: 999px !important;
+}
+
+/* ---- chat bubbles: round with one soft corner ---- */
+[data-skin='ronin'] .bubble {
+  border-radius: 18px 18px 18px 6px !important;
+}
+
+[data-skin='ronin'] .bubble-row.mine .bubble {
+  border-radius: 18px 18px 6px 18px !important;
+}
+
+/* ---- small marks keep their own shape ---- */
+[data-skin='ronin'] .brand-mark {
+  border-radius: 12px !important;
+}
+
+[data-skin='ronin'] .gate-emoji {
+  border-radius: 16px !important;
+}
+
+[data-skin='ronin'] .cal-dot {
+  border-radius: 6px !important;
+}
+
+[data-skin='ronin'] .main[data-page='homework'] .content > div .note.done::after,
+[data-skin='ronin'] .notif-page-card .notif-item.unread::after {
+  border-radius: 6px !important;
+}
