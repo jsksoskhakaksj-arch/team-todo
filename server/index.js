@@ -682,6 +682,28 @@ app.get('/api/health', (_req, res) =>
   res.json({ ok: true, storage: pool ? 'postgres' : 'file', boards: Object.keys(boards).length }),
 )
 
+// The manifest follows the board in the link, so an installed PWA opens the
+// same board (and the same online room) it was installed from.
+app.get('/manifest.webmanifest', (req, res) => {
+  const b = str(req.query.b, 40).replace(/[^a-zA-Z0-9_-]/g, '')
+  const built = path.join(ROOT, 'dist', 'manifest.webmanifest')
+  const source = path.join(ROOT, 'public', 'manifest.webmanifest')
+  let manifest = null
+  for (const file of [built, source]) {
+    try {
+      manifest = JSON.parse(fs.readFileSync(file, 'utf8'))
+      break
+    } catch {
+      
+    }
+  }
+  if (!manifest) manifest = { name: 'Team Bulletin Board', short_name: 'Bulletin', display: 'standalone' }
+  manifest.start_url = b ? `/?b=${b}` : '/'
+  res.setHeader('Cache-Control', 'no-store')
+  res.type('application/manifest+json')
+  res.json(manifest)
+})
+
 // Used by the name screen before a person creates their own separate link.
 app.get('/api/board-exists', async (req, res) => {
   const id = str(req.query.b, 40).replace(/[^a-zA-Z0-9_-]/g, '') || ''
@@ -820,12 +842,21 @@ const roomOf = (id) => {
 }
 
 function presencePayload(boardId) {
+  // One entry per user id (many tabs share one id), then one entry per name:
+  // the browser and the installed app may keep separate storage, so the same
+  // person would otherwise show up twice.
   const byUser = new Map()
   for (const user of roomOf(boardId).values()) {
     const seen = byUser.get(user.id)
     if (!seen || user.joinedAt < seen.joinedAt) byUser.set(user.id, user)
   }
-  return { t: 'presence', members: [...byUser.values()].sort((a, b) => a.joinedAt - b.joinedAt) }
+  const byName = new Map()
+  for (const user of byUser.values()) {
+    const key = user.name.trim().toLowerCase() || user.id
+    const seen = byName.get(key)
+    if (!seen || user.joinedAt < seen.joinedAt) byName.set(key, user)
+  }
+  return { t: 'presence', members: [...byName.values()].sort((a, b) => a.joinedAt - b.joinedAt) }
 }
 
 function broadcast(boardId, msg, except) {
@@ -842,6 +873,7 @@ function send(ws, msg) {
 
 wss.on('connection', (ws) => {
   ws.isAlive = true
+  ws.lastSeen = Date.now()
   ws.on('pong', () => (ws.isAlive = true))
   let boardId = null
   let queue = Promise.resolve()
@@ -859,6 +891,7 @@ wss.on('connection', (ws) => {
       return
     }
     if (!msg || typeof msg.t !== 'string') return
+    ws.lastSeen = Date.now()
 
     if (msg.t === 'join') {
       const id = str(msg.boardId, 40).replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_BOARD
@@ -932,8 +965,11 @@ wss.on('connection', (ws) => {
 })
 
 const heartbeat = setInterval(() => {
+  const now = Date.now()
   for (const ws of wss.clients) {
-    if (ws.isAlive === false) {
+    // Browsers answer pong even when the app is frozen. Use the app's own
+    // ping too, so a paused PWA or a closed phone drops out of presence.
+    if (ws.isAlive === false || now - (ws.lastSeen || 0) > 90_000) {
       ws.terminate()
       continue
     }
