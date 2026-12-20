@@ -110,6 +110,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
+
   const go = (id: PageId, opts?: { peer?: string }) => {
     if (id === 'chat') setChatPeer(opts?.peer || '')
     setPage(id)
@@ -412,9 +413,9 @@ export default function App() {
             const res = await notify.answerAsk(true)
             if (res === 'granted') flash('🔔 เปิดการแจ้งเตือนแล้ว')
             else if (res === 'denied') flash('🔕 เบราว์เซอร์ไม่อนุญาตการแจ้งเตือน')
-            else if (res === 'unsupported') flash('เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน')
+            else if (res === 'unsupported') flash('🔔 เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน')
             else if (res === 'default') flash('🔕 ยังไม่เปิดการแจ้งเตือน · เปิดได้ที่ระฆังหรือตั้งค่า')
-            else if (res === 'off') flash('ปิดการแจ้งเตือนไว้ก่อน')
+            else if (res === 'off') flash('🔕 ปิดการแจ้งเตือนไว้ก่อน')
           }}
           onDeny={() => {
             notify.answerAsk(false)
@@ -437,6 +438,9 @@ export default function App() {
             <div className="gate-emoji">👋</div>
             <h2>WHO ARE YOU?</h2>
             <p>Your name shows on everything you post here.</p>
+            <p className="gate-bot-hint">
+              🤖 ถ้าเป็นระบบทดสอบหรือบอท ให้ตั้งชื่อขึ้นต้นว่า “System test build” แล้วระบุหน้าที่ไว้ในโปรไฟล์ (Bio) คนอื่นจะได้แยกออกจากผู้ใช้จริง
+            </p>
             <input
               autoFocus
               value={nameDraft}
