@@ -2,7 +2,7 @@ import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import type { NotificationsApi } from '../notifications'
 
-export const APP_VERSION = 'UP 5.7'
+export const APP_VERSION = 'UP 5.8'
 
 interface Release {
   ver: string
@@ -13,6 +13,16 @@ interface Release {
 
 /** Full update history, from the first version to the latest. */
 export const RELEASES: Release[] = [
+  {
+    ver: 'UP 5.8',
+    date: '20 ธ.ค. 2026',
+    title: 'Ronin Red — Japanese Dark Editorial',
+    items: [
+      'ออกแบบสกิน Ronin Red ใหม่ทั้งชุด: หมึกดำ แดงเลือด กระดาษวาชิ และทองหม่น พร้อมลวดลายญี่ปุ่น (พระอาทิตย์แดง ภูเขาฟูจิ คลื่นเซย์งาเฮีย ตราประทับแดง น้ำหมึกซูมิ)',
+      'แต่ละหน้าหน้าตาแยกกัน: Home ภาพยนตร์ญี่ปุ่น, Homework กระดานไม้, Announcements ม้วนคัมภีร์, Community นิตยสาร, Chat เลานจ์ญี่ปุ่นโทนดำ, Calendar ปฏิทินกระดาษ, Profile บัตรประจำตัวโรนิน, Members ทะเบียนตระกูล, Files คลังเอกสาร, Notifications ตราประทับแดง',
+      'เพิ่มฟอนต์ภาษาไทยที่อ่านง่าย (IBM Plex Sans Thai / Noto Serif Thai) คู่กับฟอนต์ Editorial (Cormorant Garamond, Shippori Mincho, Space Mono)',
+    ],
+  },
   {
     ver: 'UP 5.7',
     date: '20 ธ.ค. 2026',

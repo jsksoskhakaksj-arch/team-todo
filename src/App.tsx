@@ -272,7 +272,7 @@ export default function App() {
         </div>
       </aside>
 
-      <div className="main">
+      <div className="main" data-page={page}>
         <header className="topbar">
           <div className="top-title">
             <strong>TEAM BULLETIN BOARD</strong>
