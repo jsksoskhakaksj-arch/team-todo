@@ -2,7 +2,7 @@ import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import type { NotificationsApi } from '../notifications'
 
-export const APP_VERSION = 'UP 5.2'
+export const APP_VERSION = 'UP 5.3'
 
 interface Release {
   ver: string
@@ -13,6 +13,17 @@ interface Release {
 
 /** Full update history, from the first version to the latest. */
 export const RELEASES: Release[] = [
+  {
+    ver: 'UP 5.3',
+    date: '20 ธ.ค. 2026',
+    title: 'สกิน Ronin Red ใหม่',
+    items: [
+      'แยกสกินออกจากเลย์เอาต์: สกินเปลี่ยนแค่สี พื้นหลัง ขอบ และเงา ไม่แตะระยะห่าง ขนาดปุ่ม หรือเลย์เอาต์',
+      'Ronin Red ใช้โทนครีมกระดาษ หมึกดำ แดงชู และทองเก่า พร้อมตราประทับตัวอักษรญี่ปุ่น',
+      'ลดเส้นขอบหนาและเงาแข็ง เป็นเส้นบางและเงา่นุ่ม อ่านง่ายทุกหน้า',
+      'สลับ Classic ↔ Ronin Red ได้โดยขนาดกล่องและตำแหน่งทุกหน้าไม่ขยับ',
+    ],
+  },
   {
     ver: 'UP 5.2',
     date: '19 ธ.ค. 2026',
@@ -79,7 +90,7 @@ export const RELEASES: Release[] = [
     title: 'เปลี่ยนเป็น Team Bulletin Board',
     items: [
       'หน้าการบ้านแบบแผ่นโน้ตติดบอร์ด (เลยกำหนดแล้วจะไหม้และเก็บเข้าคลัง)',
-      'ประกาศ 중요/ด่วน, ปฏิทินทีม, คลังไฟล์ และคลังเก็บย้อนหลัง',
+      'ประกาศ สำคัญ/ด่วน, ปฏิทินทีม, คลังไฟล์ และคลังเก็บย้อนหลัง',
       'โน้ตทีมที่ทุกคนแก้ร่วมกันได้',
       'ติดตั้งเป็นแอปบนมือถือ/คอมพิวเตอร์ (PWA)',
     ],
@@ -161,7 +172,7 @@ export function Settings({
               onClick={notify.toggleDesktop}
               disabled={!canUseDesktop}
             >
-              {notify.desktopOn ? '🔕 ปิดการแจ้งเตือน' : '🔔 เปิดการแจ้งเตือน'}
+              {notify.desktopOn ? '🔔 ปิดการแจ้งเตือน' : '🔕 เปิดการแจ้งเตือน'}
             </button>
             <button type="button" className="btn" onClick={onOpenSkin}>
               🎨 เปลี่ยนสกิน
