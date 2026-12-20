@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export type SkinId = 'library' | 'classic' | 'curious' | 'ronin'
+export type SkinId = 'library' | 'classic' | 'curious' | 'ronin' | 'ember'
 
 export interface Skin {
   id: SkinId
@@ -35,6 +35,12 @@ export const SKINS: Skin[] = [
     tagline: 'Japanese Dark Editorial — ink black, blood red, washi ivory and muted gold.',
     swatches: ['#0f0d0b', '#b0231a', '#f3ebdb', '#c6a15b'],
   },
+  {
+    id: 'ember',
+    name: 'Ember Reef',
+    tagline: 'Light blue canvas, ink-black panels, brick-red accents.',
+    swatches: ['#c8e0f4', '#031927', '#ba1200', '#9dd1f1'],
+  },
 ]
 
 // Classic Bulletin is the base CSS; users can pick another skin in the picker.
@@ -56,7 +62,7 @@ export function applySkin(id: SkinId) {
   if (id === 'classic') html.removeAttribute('data-skin')
   else html.dataset.skin = id
   const meta = document.querySelector('meta[name="theme-color"]')
-  const theme: Record<SkinId, string> = { classic: '#faf5ec', library: '#efe6d3', curious: '#efe9da', ronin: '#0f0d0b' }
+  const theme: Record<SkinId, string> = { classic: '#faf5ec', library: '#efe6d3', curious: '#efe9da', ronin: '#0f0d0b', ember: '#c8e0f4' }
   if (meta) meta.setAttribute('content', theme[id] || '#faf5ec')
 }
 
