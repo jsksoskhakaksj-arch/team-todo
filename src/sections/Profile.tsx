@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Empty, PALETTE, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
-import { isMine, POST_CATS, profileOf, relTime, userIdOf, type Post } from '../types'
+import { isMine, isTestBot, POST_CATS, profileOf, relTime, TEST_BOT_ROLE, userIdOf, type Post } from '../types'
 
 function useProfileData(ctx: Ctx, name: string) {
   const { board } = ctx
@@ -57,8 +57,10 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
         <h3 className="profile-name">
           {name}
           {self ? <span className="tag you">YOU</span> : null}
+          {isTestBot(name) ? <span className="tag bot">BOT</span> : null}
         </h3>
         <small className="muted">{online ? '🟢 Online now' : '⚪ Offline'}</small>
+        {isTestBot(name) ? <p className="bot-role">{TEST_BOT_ROLE}</p> : null}
         {profile?.bio ? <p className="profile-bio">{profile.bio}</p> : <p className="profile-bio muted">ยังไม่มีคำแนะนำตัว</p>}
         <div className="profile-stats">
           <div><strong>{stats.posts}</strong><small>POSTS</small></div>

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, SectionHead } from '../ui'
-import { profileOf, relTime, userIdOf } from '../types'
+import { isTestBot, profileOf, relTime, TEST_BOT_ROLE, userIdOf } from '../types'
 
 interface Person {
   name: string
@@ -109,8 +109,12 @@ export function Members({ ctx }: { ctx: Ctx }) {
                 <h3>
                   {p.name}
                   {p.name === me ? <span className="tag you">YOU</span> : null}
+                  {isTestBot(p.name) ? <span className="tag bot">BOT</span> : null}
                 </h3>
                 <small>{p.online ? '🟢 Online now' : '⚪ Offline'}</small>
+                {isTestBot(p.name) && !profileOf(board, p.name, userIdOf(ctx, p.name))?.bio ? (
+                  <p className="bot-role">{TEST_BOT_ROLE}</p>
+                ) : null}
                 {profileOf(board, p.name, userIdOf(ctx, p.name))?.bio ? (
                   <p className="member-bio">{profileOf(board, p.name, userIdOf(ctx, p.name))!.bio}</p>
                 ) : null}
