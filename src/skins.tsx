@@ -37,7 +37,7 @@ export const SKINS: Skin[] = [
   },
   {
     id: 'ember',
-    name: 'Ember Reef',
+    name: 'HANGYON SNK',
     tagline: 'Light blue canvas, ink-black panels, brick-red accents.',
     swatches: ['#c8e0f4', '#031927', '#ba1200', '#9dd1f1'],
   },
