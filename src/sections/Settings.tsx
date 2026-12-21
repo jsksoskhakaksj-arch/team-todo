@@ -2,7 +2,7 @@ import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import type { NotificationsApi } from '../notifications'
 
-export const APP_VERSION = 'UP 5.8'
+export const APP_VERSION = 'UP 5.9'
 
 interface Release {
   ver: string
@@ -13,6 +13,16 @@ interface Release {
 
 /** Full update history, from the first version to the latest. */
 export const RELEASES: Release[] = [
+  {
+    ver: 'UP 5.9',
+    date: '21 ธ.ค. 2026',
+    title: 'สกิน HANGYON SNK — ฟ้าอ่อน หมึกดำ แดงอิฐ',
+    items: [
+      'เพิ่มสกินใหม่ HANGYON SNK (ชื่อเดิม Ember Reef): พื้นหลังสีฟ้าอ่อน แผงข้างสีน้ำเงินหมึกดำ ปุ่มและการเน้นสีแดงอิฐ',
+      'เพิ่มภาพตัวละครและสติกเกอร์ประจำสกิน: โลโก้แบรนด์ รูป hero การ์ด แผ่นโน้ตการบ้าน ป้ายข่าว และภาพสถานะว่าง',
+      'สกินใช้ได้ทั้งหน้าจอคอมและมือถือ และไม่เปลี่ยนข้อมูลหรือเลย์เอาต์ของบอร์ด',
+    ],
+  },
   {
     ver: 'UP 5.8',
     date: '20 ธ.ค. 2026',
