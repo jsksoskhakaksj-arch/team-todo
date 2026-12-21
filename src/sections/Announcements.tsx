@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Ctx } from '../ui'
-import { Avatar, Empty, SectionHead } from '../ui'
+import { Avatar, Emo, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { fullTime, isMine, PRIORITY_LABEL, profileOf, REACTIONS, relTime, type AnnPriority, type Announcement } from '../types'
 
@@ -123,7 +123,9 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
               <strong>{a.author}</strong>
             </button>
             <small>{relTime(a.createdAt)}</small>
-            {a.pinned ? <span className="tag pin">📌 PINNED</span> : null}
+            {a.pinned ? <span className="tag pin">
+                <Emo k="pin" /> PINNED
+              </span> : null}
             <span className={`prio-tag ${a.priority}`}>{PRIORITY_LABEL[a.priority]}</span>
           </div>
           {!editing ? (
@@ -184,7 +186,7 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
             title={a.pinned ? 'Unpin (link owner)' : 'Pin to top (link owner only)'}
             aria-pressed={a.pinned}
           >
-            📌
+            <Emo k="pin" />
           </button>
         ) : null}
         {mine ? (

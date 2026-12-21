@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
-import { Avatar, Empty } from '../ui'
+import { Avatar, Emo, Empty } from '../ui'
 import { formatDue, hwStatus, profileOf, relTime } from '../types'
 
 export function Home({ ctx, go }: { ctx: Ctx; go: (id: any) => void }) {
@@ -29,38 +29,50 @@ export function Home({ ctx, go }: { ctx: Ctx; go: (id: any) => void }) {
           </p>
           <div className="hero-actions">
             <button type="button" className="btn primary" onClick={() => go('homework')}>
-              📌 Open homework board
+              <Emo k="pin" /> Open homework board
             </button>
             <button type="button" className="btn" onClick={() => go('community')}>
-              💬 Jump to community
+              <Emo k="chat" /> Jump to community
             </button>
           </div>
         </div>
         <div className="hero-art" aria-hidden="true">
           <div className="hero-note n1">📚<br />HOMEWORK</div>
-          <div className="hero-note n2">📢<br />NEWS</div>
+          <div className="hero-note n2">
+            <Emo k="megaphone" />
+            <br />
+            NEWS
+          </div>
           <div className="hero-note n3">🔥</div>
         </div>
       </section>
 
       <section className="stat-grid">
         <button type="button" className="stat-card" onClick={() => go('homework')}>
-          <span className="stat-ico">📌</span>
+          <span className="stat-ico">
+            <Emo k="pin" />
+          </span>
           <strong>{open.length}</strong>
           <small>OPEN HOMEWORK</small>
         </button>
         <button type="button" className="stat-card" onClick={() => go('announcements')}>
-          <span className="stat-ico">📢</span>
+          <span className="stat-ico">
+            <Emo k="megaphone" />
+          </span>
           <strong>{ann.length}</strong>
           <small>ANNOUNCEMENTS</small>
         </button>
         <button type="button" className="stat-card" onClick={() => go('community')}>
-          <span className="stat-ico">💬</span>
+          <span className="stat-ico">
+            <Emo k="chat" />
+          </span>
           <strong>{posts.length}</strong>
           <small>COMMUNITY POSTS</small>
         </button>
         <button type="button" className="stat-card" onClick={() => go('members')}>
-          <span className="stat-ico">👥</span>
+          <span className="stat-ico">
+            <Emo k="people" />
+          </span>
           <strong>{members.length}</strong>
           <small>ONLINE NOW</small>
         </button>
@@ -94,7 +106,9 @@ export function Home({ ctx, go }: { ctx: Ctx; go: (id: any) => void }) {
 
         <section className="card">
           <div className="card-head">
-            <h3>📢 Latest announcement</h3>
+            <h3>
+              <Emo k="megaphone" /> Latest announcement
+            </h3>
             <button type="button" className="link" onClick={() => go('announcements')}>
               All →
             </button>
@@ -115,7 +129,9 @@ export function Home({ ctx, go }: { ctx: Ctx; go: (id: any) => void }) {
 
         <section className="card">
           <div className="card-head">
-            <h3>💬 From the community</h3>
+            <h3>
+              <Emo k="chat" /> From the community
+            </h3>
             <button type="button" className="link" onClick={() => go('community')}>
               All →
             </button>

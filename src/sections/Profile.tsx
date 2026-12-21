@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
-import { Avatar, Empty, PALETTE, SectionHead } from '../ui'
+import { Avatar, Emo, Empty, PALETTE, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { isMine, isTestBot, POST_CATS, profileOf, relTime, TEST_BOT_ROLE, userIdOf, type Post } from '../types'
 
@@ -141,7 +141,9 @@ function ProfilePost({ p }: { p: Post }) {
       <div className="row-inline">
         <span className={`tag cat ${cat}`}>{POST_CATS[cat]}</span>
         <small className="muted">{relTime(p.createdAt)}</small>
-        {p.pinned ? <span className="tag pin">📌</span> : null}
+        {p.pinned ? <span className="tag pin">
+            <Emo k="pin" />
+          </span> : null}
         {p.editedAt ? <small className="muted">· edited</small> : null}
       </div>
       {p.text ? <p className="post-text">{p.text}</p> : null}

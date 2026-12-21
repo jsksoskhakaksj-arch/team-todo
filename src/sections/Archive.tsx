@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
-import { Empty, SectionHead } from '../ui'
+import { Em, Empty, SectionHead } from '../ui'
 import { formatDue, fullTime, relTime, type ArchiveRec } from '../types'
 
 const KIND_LABEL: Record<string, string> = {
@@ -41,7 +41,7 @@ export function Archive({ ctx }: { ctx: Ctx }) {
       <div className="folder-tabs">
         {(['all', 'homework', 'announcement', 'post'] as const).map((k) => (
           <button key={k} type="button" className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
-            {k === 'all' ? `ALL (${board.archive.length})` : `${KIND_LABEL[k]} (${board.archive.filter((r) => r.kind === k).length})`}
+            <Em>{k === 'all' ? `ALL (${board.archive.length})` : `${KIND_LABEL[k]} (${board.archive.filter((r) => r.kind === k).length})`}</Em>
           </button>
         ))}
       </div>
@@ -62,7 +62,9 @@ export function Archive({ ctx }: { ctx: Ctx }) {
                 <div className="archive-head">
                   <div className="grow">
                     <div className="row-inline">
-                      <span className={`tag ${r.kind}`}>{KIND_LABEL[r.kind] || r.kind}</span>
+                      <span className={`tag ${r.kind}`}>
+                        <Em>{KIND_LABEL[r.kind] || r.kind}</Em>
+                      </span>
                       {r.reason === 'burned' ? <span className="tag burned">🔥 BURNED</span> : null}
                       {r.kind === 'homework' && d.done ? <span className="tag done">✓ WAS DONE</span> : null}
                     </div>

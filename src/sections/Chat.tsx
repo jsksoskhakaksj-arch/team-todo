@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
-import { Avatar, Empty, SectionHead } from '../ui'
+import { Avatar, Emo, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { fmtSize, fullTime, isMine, profileOf, relTime, type Attachment, type ChatMessage } from '../types'
 
@@ -257,7 +257,9 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
       <div className="chat-layout">
         <aside className="card chat-people">
           <button type="button" className={`chat-tab ${peer === '' ? 'on' : ''}`} onClick={() => setPeer('')}>
-            <span className="chat-ico">👥</span>
+            <span className="chat-ico">
+              <Emo k="people" />
+            </span>
             <span className="grow">
               <strong>ทุกคนในทีม</strong>
               <small>Team room · {members.length} online</small>
@@ -292,7 +294,9 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
               </>
             ) : (
               <>
-                <span className="chat-ico big">👥</span>
+                <span className="chat-ico big">
+                  <Emo k="people" />
+                </span>
                 <div className="grow">
                   <strong>Team room</strong>
                   <small className="muted">Everyone on this board can read this chat</small>

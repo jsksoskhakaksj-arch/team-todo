@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
-import { Avatar, Empty, SectionHead } from '../ui'
+import { Avatar, Emo, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { fmtSize, fullTime, isMine, POST_CATS, profileOf, relTime, type Attachment, type Post, type PostCat } from '../types'
 
@@ -227,7 +227,7 @@ export function Community({ ctx }: { ctx: Ctx }) {
           ✨ ALL ({count('all')})
         </button>
         <button type="button" className={`pin-tab ${tab === 'pinned' ? 'on' : ''}`} onClick={() => setTab('pinned')}>
-          📌 ปักหมุด ({count('pinned')})
+          <Emo k="pin" /> ปักหมุด ({count('pinned')})
         </button>
         <button type="button" className={tab === 'fun' ? 'on' : ''} onClick={() => setTab('fun')}>
           {POST_CATS.fun} ({count('fun')})
@@ -315,7 +315,9 @@ function PostCard({
             <small title={fullTime(p.createdAt)}>{relTime(p.createdAt)}</small>
             {p.editedAt ? <small className="muted">· edited</small> : null}
             <span className={`tag cat ${cat}`}>{POST_CATS[cat]}</span>
-            {p.pinned ? <span className="tag pin">📌 PINNED</span> : null}
+            {p.pinned ? <span className="tag pin">
+                <Emo k="pin" /> PINNED
+              </span> : null}
           </div>
         </div>
         {isOwner ? (
@@ -327,7 +329,7 @@ function PostCard({
             aria-pressed={p.pinned}
             onClick={() => act('post.update', { id: p.id, pinned: !p.pinned })}
           >
-            📌
+            <Emo k="pin" />
           </button>
         ) : null}
       </div>
@@ -390,7 +392,7 @@ function PostCard({
             ;(document.getElementById('c-' + p.id) as HTMLInputElement | null)?.focus()
           }}
         >
-          💬 {p.comments.length > 0 ? p.comments.length : ''}
+          <Emo k="chat" /> {p.comments.length > 0 ? p.comments.length : ''}
         </button>
         <span className="spacer" />
         {mine ? (

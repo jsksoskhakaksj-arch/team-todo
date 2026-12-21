@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
-import { Empty, SectionHead } from '../ui'
+import { Em, Empty, SectionHead } from '../ui'
 import { dateStr, todayStr } from '../types'
 
 type CalItem = {
@@ -172,7 +172,7 @@ export function Calendar({ ctx }: { ctx: Ctx }) {
                       <span className="cal-num">{d.getDate()}</span>
                       {list.slice(0, 2).map((it) => (
                         <span key={it.key} className={`cal-dot ${it.kind}`} title={`${it.title} · ${it.author}`}>
-                          {it.icon} {it.title}
+                          <Em>{it.icon}</Em> {it.title}
                         </span>
                       ))}
                       {list.length > 2 ? <span className="cal-more">+{list.length - 2}</span> : null}
@@ -229,7 +229,7 @@ export function Calendar({ ctx }: { ctx: Ctx }) {
               {selItems.map((it) => (
                 <div key={it.key} className="cal-detail">
                   <strong>
-                    {it.icon} {it.title}
+                    <Em>{it.icon}</Em> {it.title}
                   </strong>
                   <small>
                     {it.kind}
@@ -300,7 +300,7 @@ function ItemChip({ it, onClick }: { it: CalItem; onClick: () => void }) {
   return (
     <button type="button" className={`cal-chip ${it.kind}`} onClick={onClick}>
       <span>
-        {it.icon} {it.title}
+        <Em>{it.icon}</Em> {it.title}
         <small className="chip-author"> · 👤 {it.author}</small>
       </span>
       {it.time ? <small>{it.time}</small> : null}
