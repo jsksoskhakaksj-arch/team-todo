@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Member, Workspace } from './types'
 import { initials } from './types'
 
@@ -67,10 +68,39 @@ export function SectionHead({
   return (
     <div className="sec-head">
       <div>
-        <h2>{title}</h2>
+        <h2>
+          <Em>{title}</Em>
+        </h2>
         <p>{sub}</p>
       </div>
       {children ? <div className="sec-tools">{children}</div> : null}
     </div>
+  )
+}
+
+// Emoji that the HANGYON SNK skin swaps for pictures (see skins-ember-emo.css).
+// Other skins keep showing the normal emoji.
+export type EmoKind = 'pin' | 'megaphone' | 'chat' | 'people'
+const EMO_CHAR: Record<EmoKind, string> = { pin: '📌', megaphone: '📢', chat: '💬', people: '👥' }
+const EMO_KIND: Record<string, EmoKind> = { '📌': 'pin', '📢': 'megaphone', '💬': 'chat', '👥': 'people' }
+
+export function Emo({ k }: { k: EmoKind }) {
+  return (
+    <span className={`emo emo-${k}`} role="img" aria-label={k}>
+      <span className="emo-ch" aria-hidden="true">
+        {EMO_CHAR[k]}
+      </span>
+    </span>
+  )
+}
+
+/** Renders a string and turns 📌 📢 💬 👥 inside it into <Emo/>. */
+export function Em({ children }: { children?: ReactNode }) {
+  if (typeof children !== 'string') return <>{children}</>
+  const parts = children.split(/(📌|📢|💬|👥)/)
+  return (
+    <>
+      {parts.map((p, i) => (EMO_KIND[p] ? <Emo key={i} k={EMO_KIND[p]} /> : p))}
+    </>
   )
 }

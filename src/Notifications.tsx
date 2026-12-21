@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Notif, NotifKind } from './notifications'
 import { fullTime, relTime } from './types'
-import { SectionHead } from './ui'
+import { Em, SectionHead } from './ui'
 import { needsIOSInstall, pushSupported } from './push'
 
 function notifIcon(n: Notif) {
@@ -26,7 +26,9 @@ function desktopHelp(permission: NotificationPermission | 'unsupported', on: boo
 function NotifRow({ n, onOpen }: { n: Notif; onOpen: (n: Notif) => void }) {
   return (
     <button type="button" className={`notif-item ${n.read ? '' : 'unread'}`} onClick={() => onOpen(n)}>
-      <span className="notif-ico">{notifIcon(n)}</span>
+      <span className="notif-ico">
+        <Em>{notifIcon(n)}</Em>
+      </span>
       <span className="notif-body">
         <span className="notif-top">
           <strong>{n.author}</strong>
@@ -245,7 +247,7 @@ export function NotificationsPage({
       <div className="folder-tabs">
         {FILTERS.map((f) => (
           <button key={f.id} type="button" className={tab === f.id ? 'on' : ''} onClick={() => setTab(f.id)}>
-            {f.label} ({count(f.id)})
+            <Em>{f.label}</Em> ({count(f.id)})
           </button>
         ))}
       </div>

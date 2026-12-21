@@ -1,0 +1,56 @@
+/* =========================================================
+   HANGYON SNK: swap 📌 📢 💬 👥 for pictures in public/.
+   <Emo/> (ui.tsx) renders the emoji; other skins show it as-is.
+   ========================================================= */
+[data-skin='ember'] .emo {
+  display: inline-block;
+  width: 1.35em;
+  height: 1.35em;
+  vertical-align: -0.3em;
+  background: center / contain no-repeat;
+}
+[data-skin='ember'] .emo-ch {
+  display: none;
+}
+[data-skin='ember'] .emo-pin {
+  background-image: url('/ember-pin.png');
+}
+[data-skin='ember'] .emo-megaphone {
+  background-image: url('/ember-megaphone.png');
+}
+[data-skin='ember'] .emo-chat {
+  background-image: url('/ember-chat.png');
+}
+[data-skin='ember'] .emo-people {
+  background-image: url('/ember-people.png');
+}
+
+/* larger spots */
+[data-skin='ember'] .stat-ico .emo {
+  width: 44px;
+  height: 44px;
+  vertical-align: baseline;
+}
+[data-skin='ember'] .nav-ico {
+  width: 26px;
+}
+[data-skin='ember'] .nav-ico .emo,
+[data-skin='ember'] .bn-ico .emo {
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+}
+[data-skin='ember'] .chat-ico .emo {
+  width: 100%;
+  height: 100%;
+  vertical-align: top;
+}
+[data-skin='ember'] .gate-emoji .emo {
+  width: 64px;
+  height: 64px;
+}
+[data-skin='ember'] .sec-head h2 .emo {
+  width: 1.5em;
+  height: 1.5em;
+  vertical-align: -0.35em;
+}

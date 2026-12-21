@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Emo } from './ui'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -66,7 +67,9 @@ export function InstallButton() {
       {helpOpen ? (
         <div className="gate" role="dialog" aria-modal="true" aria-label="Install this board" onClick={() => setHelpOpen(false)}>
           <div className="gate-card install-card" onClick={(e) => e.stopPropagation()}>
-            <div className="gate-emoji">📌</div>
+            <div className="gate-emoji">
+              <Emo k="pin" />
+            </div>
             <h2>PUT THIS BOARD ON YOUR SCREEN</h2>
             <p>After you install it, the board opens like an app. Your work stays the same.</p>
             {ios ? (

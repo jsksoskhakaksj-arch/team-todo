@@ -3,7 +3,7 @@ import { BOARD_CODE_CHARS, useWorkspace } from './useWorkspace'
 import { useNotifications, type Notif } from './notifications'
 import { NotifAsk, NotifBell, NotificationsPage } from './Notifications'
 import type { Ctx } from './ui'
-import { Avatar } from './ui'
+import { Avatar, Em } from './ui'
 import { profileOf } from './types'
 import { InstallButton } from './InstallButton'
 import { SKINS, SkinPicker, useSkin } from './skins'
@@ -247,7 +247,9 @@ export default function App() {
                 className={`nav-item ${page === n.id ? 'on' : ''}`}
                 onClick={() => go(n.id)}
               >
-                <span className="nav-ico">{n.icon}</span>
+                <span className="nav-ico">
+                  <Em>{n.icon}</Em>
+                </span>
                 {n.label}
                 {count > 0 ? <span className="nav-badge">{badgeText(count)}</span> : null}
               </button>
@@ -360,7 +362,7 @@ export default function App() {
               onClick={() => go(n.id)}
             >
               <span className="bn-ico">
-                {n.icon}
+                <Em>{n.icon}</Em>
                 {count > 0 ? <i className="bn-badge">{badgeText(count)}</i> : null}
               </span>
               {n.label}
@@ -383,7 +385,9 @@ export default function App() {
             const count = badgeFor(n.id)
             return (
               <button key={n.id} type="button" className={`nav-item ${page === n.id ? 'on' : ''}`} onClick={() => go(n.id)}>
-                <span className="nav-ico">{n.icon}</span>
+                <span className="nav-ico">
+                  <Em>{n.icon}</Em>
+                </span>
                 {n.label}
                 {count > 0 ? <span className="nav-badge">{badgeText(count)}</span> : null}
               </button>
@@ -432,7 +436,9 @@ export default function App() {
         />
       ) : null}
 
-      {toast ? <div className="toast">{toast}</div> : null}
+      {toast ? <div className="toast">
+          <Em>{toast}</Em>
+        </div> : null}
 
       {updateReady ? (
         <div className="update-banner" role="status" aria-live="polite">
