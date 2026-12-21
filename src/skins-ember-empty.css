@@ -3,3 +3,27 @@
 [data-skin='ember'] .form-card + .empty .empty-icon {
   background-image: url('/ember-lying.png');
 }
+
+/* HANGYON SNK: replace the megaphone emoji in the Announcements heading with ember-pi.png. */
+[data-skin='ember'] .sec-head:has(+ .form-card input[placeholder='What is the news?']) h2 {
+  font-size: 0;
+}
+[data-skin='ember'] .sec-head:has(+ .form-card input[placeholder='What is the news?']) h2::before {
+  content: '';
+  display: inline-block;
+  width: 34px;
+  height: 36px;
+  margin-right: 8px;
+  vertical-align: middle;
+  background: url('/ember-pi.png') center / contain no-repeat;
+}
+[data-skin='ember'] .sec-head:has(+ .form-card input[placeholder='What is the news?']) h2::after {
+  content: 'Announcements';
+  font-size: 26px;
+  vertical-align: middle;
+}
+@media (max-width: 520px) {
+  [data-skin='ember'] .sec-head:has(+ .form-card input[placeholder='What is the news?']) h2::after {
+    font-size: 22px;
+  }
+}
