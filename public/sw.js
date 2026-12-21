@@ -1,7 +1,7 @@
 /* Team Bulletin Board service worker.
    Keeps the app shell available offline and shows phone push notifications.
    Live data (/api, /ws) is never cached. */
-const CACHE = 'bulletin-v6'
+const CACHE = 'bulletin-v7'
 const SHELL = ['/', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png']
 
 self.addEventListener('install', (event) => {
