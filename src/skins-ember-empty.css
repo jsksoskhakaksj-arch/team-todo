@@ -1,4 +1,5 @@
-/* HANGYON SNK: lying character for the Home latest-announcement empty state. */
-[data-skin='ember'] .page-home .home-cols > .card:nth-child(2) .empty-icon {
+/* HANGYON SNK: lying character for the Home latest-announcement and Announcements empty states. */
+[data-skin='ember'] .page-home .home-cols > .card:nth-child(2) .empty-icon,
+[data-skin='ember'] .form-card + .empty .empty-icon {
   background-image: url('/ember-lying.png');
 }
