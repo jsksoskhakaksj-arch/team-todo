@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Empty, SectionHead } from '../ui'
+import { ExpandableText } from '../RichText'
 import { formatDue, hwStatus, isHwDoneBy, isMine, profileOf, relTime, todayStr, type Homework as Hw } from '../types'
 
 const NOTE_COLORS = ['#fff4b8', '#ffd9e2', '#c9f2e0', '#cfe3ff', '#ffe2bd', '#e6d6ff']
@@ -243,7 +244,7 @@ function NoteCard({
         )}
       </div>
       <h3 className="note-title">{hw.title}</h3>
-      {hw.desc ? <p className="note-desc">{hw.desc}</p> : null}
+      {hw.desc ? <ExpandableText text={hw.desc} className="note-desc" max={200} /> : null}
       {donePeople.length > 0 ? (
         <div className="note-done-row">
           <span className="note-done-label">✅ ทำแล้ว:</span>
