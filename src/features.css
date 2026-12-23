@@ -190,6 +190,97 @@
   color: #12805f;
 }
 
+/* ---------- chat: reply quotes ---------- */
+.bubble-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 100%;
+  margin: 4px 0 6px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--coral);
+  border-radius: 6px;
+  background: rgba(42, 37, 64, 0.06);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.bubble-quote strong {
+  font-size: 10px;
+  font-weight: 900;
+}
+.bubble-quote span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+.bubble-reply {
+  opacity: 0.4;
+}
+.bubble:hover .bubble-reply,
+.bubble-reply:focus-visible {
+  opacity: 1;
+}
+.chat-reply-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 6px;
+}
+.chat-reply-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* ---------- community: comment pictures + collapsed replies ---------- */
+.comment-img {
+  max-width: 190px;
+  margin-top: 5px;
+}
+.comment-photo {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.comment-photo img {
+  width: 38px;
+  height: 38px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.comment-photo button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 10px;
+  line-height: 18px;
+  padding: 0;
+}
+.reply-toggle {
+  margin-left: 8px;
+}
+
+/* ---------- user numbers + link owner tag ---------- */
+.tag.owner {
+  background: #ffe4df;
+  color: #b33622;
+}
+.tag.uid {
+  background: #eef2f7;
+  color: #43506b;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- pin button + pinned tab ---------- */
 .pin-btn.on {
   background: var(--yellow);

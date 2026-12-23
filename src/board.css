@@ -554,9 +554,6 @@
   background: #faf6ee;
   border-radius: 10px;
 }
-.reply:nth-of-type(n + 4) {
-  display: none;
-}
 .comment-form {
   display: flex;
   align-items: center;
