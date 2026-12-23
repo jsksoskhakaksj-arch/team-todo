@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Emo, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
+import { RichText } from '../RichText'
 import { fmtSize, fullTime, isMine, profileOf, relTime, type Attachment, type ChatMessage } from '../types'
 
 const MAX_VOICE_SEC = 120
@@ -507,6 +508,8 @@ function Bubble({
       ? `✓✓ อ่านแล้ว: ${shownNames.join(', ')}${readerNames.length > 3 ? ` +${readerNames.length - 3}` : ''}`
       : '✓✓ อ่านแล้ว'
     : ''
+  // Everyone sees the readers, not only the sender, so the team knows who
+  // has caught up with the room.
   return (
     <div className={`bubble-row ${mine ? 'mine' : ''}`}>
       {!mine ? (
@@ -522,12 +525,13 @@ function Bubble({
             </button>
           ) : null}
           <small title={fullTime(m.createdAt)}>{relTime(m.createdAt)}</small>
-          {mine ? (
-            <small
-              className={`read-receipt ${readerIds.length ? 'read' : ''}`}
-              title={readerNames.length ? `อ่านแล้ว: ${readerNames.join(', ')}` : 'ยังไม่มีใครอ่าน'}
-            >
-              {readerIds.length ? readerText : '✓ ส่งแล้ว'}
+          {readerIds.length ? (
+            <small className="read-receipt read" title={`อ่านแล้ว: ${readerNames.join(', ')}`}>
+              {readerText}
+            </small>
+          ) : mine ? (
+            <small className="read-receipt" title="ยังไม่มีใครอ่าน">
+              ✓ ส่งแล้ว
             </small>
           ) : null}
           <button
@@ -552,7 +556,11 @@ function Bubble({
             <span>{snippet(quoted)}</span>
           </div>
         ) : null}
-        {m.text ? <p>{m.text}</p> : null}
+        {m.text ? (
+          <p>
+            <RichText text={m.text} />
+          </p>
+        ) : null}
         {m.image ? <ZoomImage src={m.image} className="post-img chat-img" alt="Chat image" /> : null}
         {m.audio ? (
           <div className="voice-msg">
