@@ -1,0 +1,50 @@
+/* ---------- links, folded text, folded comments ---------- */
+.rich-link {
+  color: var(--coral);
+  font-weight: 700;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.rich-link:hover {
+  color: #b33622;
+}
+.expandable > p {
+  margin-bottom: 0;
+}
+.expand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  padding: 2px 0 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--coral);
+  cursor: pointer;
+}
+.comments-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #eadfcc;
+  background: #fffdf7;
+  color: var(--ink-soft);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.comments-toggle:hover,
+.comments-toggle.on {
+  background: #f7efe2;
+  color: #2a2540;
+}
+.comment-gif-row {
+  flex-basis: 100%;
+}
+.comment-form .btn.file-btn.on {
+  background: #ffe4df;
+  border-color: #ffb7aa;
+}
