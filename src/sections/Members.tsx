@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, SectionHead } from '../ui'
-import { isTestBot, profileOf, relTime, TEST_BOT_ROLE, userIdOf } from '../types'
+import { isTestBot, noOf, profileOf, relTime, TEST_BOT_ROLE, userIdOf, userNo } from '../types'
 
 interface Person {
   name: string
@@ -91,7 +91,11 @@ export function Members({ ctx }: { ctx: Ctx }) {
       </SectionHead>
 
       <div className="member-grid">
-        {shown.map((p) => (
+        {shown.map((p) => {
+          const personId = userIdOf(ctx, p.name)
+          const no = userNo(noOf(ctx, p.name, personId))
+          const linkOwner = Boolean(board.ownerId && personId && board.ownerId === personId)
+          return (
           <article
             key={p.name}
             className={`card member-card clickable ${p.online ? 'online' : ''}`}
@@ -109,7 +113,9 @@ export function Members({ ctx }: { ctx: Ctx }) {
                 <h3>
                   {p.name}
                   {p.name === me ? <span className="tag you">YOU</span> : null}
+                  {linkOwner ? <span className="tag owner">OWNER</span> : null}
                   {isTestBot(p.name) ? <span className="tag bot">BOT</span> : null}
+                  {no ? <span className="tag uid">{no}</span> : null}
                 </h3>
                 <small>{p.online ? '🟢 Online now' : '⚪ Offline'}</small>
                 {isTestBot(p.name) && !profileOf(board, p.name, userIdOf(ctx, p.name))?.bio ? (
@@ -149,7 +155,8 @@ export function Members({ ctx }: { ctx: Ctx }) {
             </p>
             <span className="view-profile-hint">👤 ดูโปรไฟล์ →</span>
           </article>
-        ))}
+          )
+        })}
       </div>
     </div>
   )

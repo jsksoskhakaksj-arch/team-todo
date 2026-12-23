@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Emo, Empty, PALETTE, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
-import { isMine, isTestBot, POST_CATS, profileOf, relTime, TEST_BOT_ROLE, userIdOf, type Post } from '../types'
+import { isMine, isTestBot, noOf, POST_CATS, profileOf, relTime, TEST_BOT_ROLE, userIdOf, userNo, type Post } from '../types'
 
 function useProfileData(ctx: Ctx, name: string) {
   const { board } = ctx
@@ -48,6 +48,8 @@ function useProfileData(ctx: Ctx, name: string) {
 function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
   const { profile, self, stats, uid } = useProfileData(ctx, name)
   const online = ctx.members.some((m) => (uid ? m.id === uid : m.name === name))
+  const no = userNo(noOf(ctx, name, uid))
+  const linkOwner = Boolean(ctx.board.ownerId && uid && ctx.board.ownerId === uid)
   return (
     <div className="profile-head">
       <div className="profile-ava-wrap">
@@ -57,9 +59,14 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
         <h3 className="profile-name">
           {name}
           {self ? <span className="tag you">YOU</span> : null}
+          {linkOwner ? <span className="tag owner">OWNER</span> : null}
           {isTestBot(name) ? <span className="tag bot">BOT</span> : null}
+          {no ? <span className="tag uid">{no}</span> : null}
         </h3>
-        <small className="muted">{online ? '🟢 Online now' : '⚪ Offline'}</small>
+        <small className="muted">
+          {online ? '🟢 Online now' : '⚪ Offline'}
+          {no ? ` · USER ${no}` : ''}
+        </small>
         {isTestBot(name) ? <p className="bot-role">{TEST_BOT_ROLE}</p> : null}
         {profile?.bio ? <p className="profile-bio">{profile.bio}</p> : <p className="profile-bio muted">ยังไม่มีคำแนะนำตัว</p>}
         <div className="profile-stats">
