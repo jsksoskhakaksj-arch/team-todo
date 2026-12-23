@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Emo, Empty, PALETTE, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
+import { ExpandableText, RichText } from '../RichText'
 import { isMine, isTestBot, noOf, POST_CATS, profileOf, relTime, TEST_BOT_ROLE, userIdOf, userNo, type Post } from '../types'
 
 function useProfileData(ctx: Ctx, name: string) {
@@ -68,7 +69,13 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
           {no ? ` · USER ${no}` : ''}
         </small>
         {isTestBot(name) ? <p className="bot-role">{TEST_BOT_ROLE}</p> : null}
-        {profile?.bio ? <p className="profile-bio">{profile.bio}</p> : <p className="profile-bio muted">ยังไม่มีคำแนะนำตัว</p>}
+        {profile?.bio ? (
+          <p className="profile-bio">
+            <RichText text={profile.bio} />
+          </p>
+        ) : (
+          <p className="profile-bio muted">ยังไม่มีคำแนะนำตัว</p>
+        )}
         <div className="profile-stats">
           <div><strong>{stats.posts}</strong><small>POSTS</small></div>
           <div><strong>{stats.comments}</strong><small>COMMENTS</small></div>
@@ -153,7 +160,7 @@ function ProfilePost({ p }: { p: Post }) {
           </span> : null}
         {p.editedAt ? <small className="muted">· edited</small> : null}
       </div>
-      {p.text ? <p className="post-text">{p.text}</p> : null}
+      {p.text ? <ExpandableText text={p.text} className="post-text" max={280} /> : null}
       {p.image ? <ZoomImage src={p.image} className="post-img" alt="Post image" /> : null}
     </article>
   )
