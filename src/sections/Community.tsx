@@ -79,18 +79,16 @@ export function Community({ ctx }: { ctx: Ctx }) {
     const needle = q.trim().toLowerCase()
     return [...board.posts]
       .filter((p) => {
-        // Pinned posts live only in the Pinned tab, never in All / งาน / เล่น.
-        if (tab === 'pinned') {
-          if (!p.pinned) return false
-        } else {
-          if (p.pinned) return false
-          if (tab !== 'all' && (p.cat || 'fun') !== tab) return false
-        }
+        // Pinned posts stay in All / งาน / เล่น and also show in the pinned tab.
+        if (tab === 'pinned') return p.pinned
+        if (tab !== 'all' && (p.cat || 'fun') !== tab) return false
         return (
           !needle ||
           p.text.toLowerCase().includes(needle) ||
           p.author.toLowerCase().includes(needle) ||
-          p.comments.some((c) => c.text.toLowerCase().includes(needle))
+          p.comments.some(
+            (c) => c.text.toLowerCase().includes(needle) || c.author.toLowerCase().includes(needle),
+          )
         )
       })
       // Newest post always first.
@@ -98,10 +96,9 @@ export function Community({ ctx }: { ctx: Ctx }) {
   }, [board.posts, q, tab])
 
   const count = (c: 'all' | 'pinned' | PostCat) => {
-    const normal = board.posts.filter((p) => !p.pinned)
-    if (c === 'all') return normal.length
+    if (c === 'all') return board.posts.length
     if (c === 'pinned') return board.posts.filter((p) => p.pinned).length
-    return normal.filter((p) => (p.cat || 'fun') === c).length
+    return board.posts.filter((p) => (p.cat || 'fun') === c).length
   }
 
   return (
@@ -251,7 +248,7 @@ export function Community({ ctx }: { ctx: Ctx }) {
             q
               ? 'Try another word.'
               : tab === 'pinned'
-                ? 'Only the link owner can pin a post. Pinned posts show here, not in All.'
+                ? 'Only the link owner can pin a post. Pinned posts also stay in All, งาน and เล่น.'
                 : 'Be the first to say something.'
           }
         />
@@ -286,18 +283,46 @@ function PostCard({
   const [draft, setDraft] = useState(p.text)
   const [draftCat, setDraftCat] = useState<PostCat>(cat)
   const [showAll, setShowAll] = useState(false)
+  const [openReplies, setOpenReplies] = useState<Record<string, boolean>>({})
+  const [commentImage, setCommentImage] = useState('')
+  const [commentBusy, setCommentBusy] = useState(false)
+  const [commentErr, setCommentErr] = useState('')
 
   const liked = p.likes.includes(me)
   const top = p.comments.filter((c) => !c.parent)
   const shown = showAll ? top : top.slice(0, 3)
   const repliesOf = (id: string) => p.comments.filter((c) => c.parent === id)
-  const hidden = p.comments.length - shown.length - top.slice(0, 3).reduce((n, c) => n + repliesOf(c.id).length, 0)
+  const hidden = showAll
+    ? 0
+    : top.slice(3).reduce((n, c) => n + 1 + repliesOf(c.id).length, 0)
+  const toggleReplies = (id: string) =>
+    setOpenReplies((v) => ({ ...v, [id]: !v[id] }))
+
+  const pickCommentImage = async (file?: File) => {
+    if (!file) return
+    if (file.size > 25 * 1024 * 1024) {
+      setCommentErr('Image is too large (max 25 MB).')
+      return
+    }
+    setCommentBusy(true)
+    setCommentErr('')
+    try {
+      const r = await ctx.upload(file)
+      setCommentImage(r.url)
+    } catch {
+      setCommentErr('Upload failed. Try again.')
+    } finally {
+      setCommentBusy(false)
+    }
+  }
 
   const send = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!comment.trim()) return
-    act('post.comment', { id: p.id, text: comment, parent: replyTo?.id || '' })
+    if (!comment.trim() && !commentImage) return
+    act('post.comment', { id: p.id, text: comment, parent: replyTo?.id || '', image: commentImage })
     setComment('')
+    setCommentImage('')
+    setCommentErr('')
     setReplyTo(null)
   }
 
@@ -428,19 +453,30 @@ function PostCard({
                 <div className="grow">
                   <strong>{c.author}</strong>
                   <small>{relTime(c.createdAt)}</small>
-                  <p>{c.text}</p>
+                  {c.text ? <p>{c.text}</p> : null}
+                  {c.image ? <ZoomImage src={c.image} className="post-img comment-img" alt="Comment image" /> : null}
                   <button type="button" className="reply-btn" onClick={() => setReplyTo({ id: c.id, author: c.author })}>
                     Reply
                   </button>
-                  {repliesOf(c.id).map((r) => (
-                    <div key={r.id} className="reply">
-                      <Avatar name={r.author} size={18} src={avOf(ctx, r.author, r.authorId)} />
-                      <div>
-                        <strong>{r.author}</strong> <small>{relTime(r.createdAt)}</small>
-                        <p>{r.text}</p>
-                      </div>
-                    </div>
-                  ))}
+                  {repliesOf(c.id).length > 0 ? (
+                    <button type="button" className="reply-btn reply-toggle" onClick={() => toggleReplies(c.id)}>
+                      {openReplies[c.id]
+                        ? `ซ่อนการตอบกลับ (${repliesOf(c.id).length})`
+                        : `ดูการตอบกลับ (${repliesOf(c.id).length})`}
+                    </button>
+                  ) : null}
+                  {openReplies[c.id]
+                    ? repliesOf(c.id).map((r) => (
+                        <div key={r.id} className="reply">
+                          <Avatar name={r.author} size={18} src={avOf(ctx, r.author, r.authorId)} />
+                          <div>
+                            <strong>{r.author}</strong> <small>{relTime(r.createdAt)}</small>
+                            {r.text ? <p>{r.text}</p> : null}
+                            {r.image ? <ZoomImage src={r.image} className="post-img comment-img" alt="Reply image" /> : null}
+                          </div>
+                        </div>
+                      ))
+                    : null}
                 </div>
               </li>
             ))}
@@ -463,6 +499,14 @@ function PostCard({
             </button>
           </span>
         ) : null}
+        {commentImage ? (
+          <span className="comment-photo">
+            <img src={commentImage} alt="Comment image preview" />
+            <button type="button" onClick={() => setCommentImage('')} aria-label="Remove image">
+              ✕
+            </button>
+          </span>
+        ) : null}
         <input
           id={'c-' + p.id}
           value={comment}
@@ -470,7 +514,25 @@ function PostCard({
           placeholder={replyTo ? `Reply to ${replyTo.author}…` : 'Write a comment…'}
           maxLength={600}
         />
-        <button type="submit" className="btn primary small" disabled={!comment.trim()}>
+        <label className="btn small file-btn" title="Add a picture to your comment">
+          {commentBusy ? '…' : '🖼'}
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-file"
+            disabled={commentBusy}
+            onChange={(e) => {
+              pickCommentImage(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+        </label>
+        {commentErr ? <small className="err">{commentErr}</small> : null}
+        <button
+          type="submit"
+          className="btn primary small"
+          disabled={commentBusy || (!comment.trim() && !commentImage)}
+        >
           SEND
         </button>
       </form>
