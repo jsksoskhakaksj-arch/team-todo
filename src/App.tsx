@@ -190,6 +190,17 @@ export default function App() {
       }
     }
     const code = typed || makeBoardCode()
+    // Claim the new link before we open it, so the link owner is always the
+    // person who made it, even if someone else opens the link first.
+    try {
+      await fetch('/api/board-claim', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ b: code, userId: localStorage.getItem('todo-user-id') || '' }),
+      })
+    } catch {
+      // Offline: the server still gives the link to the first person who joins.
+    }
     localStorage.setItem('todo-name', cleanName)
     sessionStorage.setItem('todo-new-link', code)
     const url = new URL(location.href)
