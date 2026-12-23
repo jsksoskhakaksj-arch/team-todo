@@ -4,6 +4,8 @@ export interface Member {
   color: string
   joinedAt: number
   self?: boolean
+  /** Number of this user on the board, in join order (1, 2, 3…). */
+  no?: number
 }
 
 export type ConnStatus = 'connecting' | 'live' | 'offline'
@@ -33,6 +35,7 @@ export interface Comment {
   authorId?: string
   text: string
   parent?: string
+  image?: string
   createdAt: number
 }
 
@@ -87,6 +90,8 @@ export interface ChatMessage {
   audio?: Attachment | null
   /** User ids of other members who have read this message. */
   readBy?: string[]
+  /** Id of the message this one answers. */
+  replyTo?: string
   createdAt: number
 }
 
@@ -96,6 +101,8 @@ export interface Profile {
   bio: string
   avatar?: string
   color?: string
+  /** Number of this user on the board, in join order. */
+  no?: number
   privacy: { showPosts: boolean }
   updatedAt: number
 }
@@ -138,6 +145,8 @@ export interface BoardMember {
   color?: string
   joinedAt: number
   lastSeen?: number
+  /** Number of this user on the board, in join order (1, 2, 3…). */
+  no?: number
 }
 
 export interface Workspace {
@@ -197,6 +206,19 @@ export function userIdOf(ctx: { board: Workspace; members: Member[]; me: string;
   const prof = Object.values(ctx.board.profiles || {}).find((v) => v.name === name && v.userId)
   return prof?.userId || ''
 }
+/** Board user number, shown as #0001. Empty when the person has no number yet. */
+export function userNo(no?: number) {
+  return no ? `#${String(no).padStart(4, '0')}` : ''
+}
+
+/** Stable number for a person: board member record first, then presence. */
+export function noOf(ctx: { board: Workspace; members: Member[] }, name: string, userId?: string) {
+  const saved = (ctx.board.members || []).find((m) => (userId ? m.id === userId : m.name === name))
+  if (saved?.no) return saved.no
+  const live = ctx.members.find((m) => (userId ? m.id === userId : m.name === name))
+  return live?.no
+}
+
 export const PRIORITY_LABEL: Record<AnnPriority, string> = {
   normal: 'NORMAL',
   important: 'IMPORTANT',
