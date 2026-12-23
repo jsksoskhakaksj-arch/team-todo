@@ -675,9 +675,18 @@ function applyOp(board, user, kind, d) {
     case 'post.comment': {
       const p = find('posts', d.id)
       const text = str(d.text, 600)
-      if (!p || !text) return false
+      const image = mediaUrl(d.image)
+      if (!p || (!text && !image)) return false
       p.comments = p.comments || []
-      p.comments.push({ id: uid(), author: me, authorId: meId, text, parent: str(d.parent, 12), createdAt: Date.now() })
+      p.comments.push({
+        id: uid(),
+        author: me,
+        authorId: meId,
+        text,
+        image,
+        parent: str(d.parent, 12),
+        createdAt: Date.now(),
+      })
       return true
     }
     case 'post.delete': {
@@ -759,6 +768,7 @@ function applyOp(board, user, kind, d) {
         bio: 'bio' in d ? str(d.bio, 300) : prev.bio || '',
         avatar,
         color: 'color' in d ? pick(d.color, PALETTE, prev.color || colorFor(me)) : prev.color || colorFor(me),
+        no: (board.members || []).find((m) => m.id === meId)?.no || prev.no,
         privacy: {
           showPosts: 'showPosts' in d ? !!d.showPosts : prev.privacy ? prev.privacy.showPosts !== false : true,
         },
@@ -775,6 +785,9 @@ function applyOp(board, user, kind, d) {
       const audio = voice && voice.type.startsWith('audio/') ? voice : null
       if (!text && !image && files.length === 0 && !audio) return false
       const to = str(d.to, 40)
+      // A reply only points at a message that still exists on this board.
+      const replyId = str(d.replyTo, 12)
+      const replyTo = replyId && (board.chat || []).some((x) => x.id === replyId) ? replyId : ''
       board.chat = board.chat || []
       board.chat.push({
         id: uid(),
@@ -786,6 +799,7 @@ function applyOp(board, user, kind, d) {
         files,
         audio,
         readBy: [],
+        replyTo,
         createdAt: Date.now(),
       })
       if (board.chat.length > 500) board.chat = board.chat.slice(-500)
@@ -866,6 +880,26 @@ app.get('/manifest.webmanifest', (req, res) => {
   res.setHeader('Cache-Control', 'no-store')
   res.type('application/manifest+json')
   res.json(manifest)
+})
+
+// The person who creates a new link owns it, even if someone else opens the
+// link first. The browser calls this before it moves to the new link.
+app.post('/api/board-claim', express.json({ limit: '4kb' }), async (req, res) => {
+  const id = str(req.body && req.body.b, 40).replace(/[^a-zA-Z0-9_-]/g, '') || ''
+  const userId = str(req.body && req.body.userId, 40)
+  if (!id || !userId) return res.status(400).json({ error: 'bad request' })
+  if (id === DEFAULT_BOARD || id === LEGACY_BOARD) return res.json({ ok: true })
+  try {
+    const board = await ensureBoard(id)
+    if (!board.ownerId) {
+      board.ownerId = userId
+      persist(id)
+      broadcast(id, { t: 'state', board })
+    }
+    res.json({ ok: true, owner: board.ownerId === userId })
+  } catch (err) {
+    res.status(500).json({ error: 'claim failed' })
+  }
 })
 
 // Used by the name screen before a person creates their own separate link.
@@ -1076,16 +1110,27 @@ wss.on('connection', (ws) => {
       }
       // Remember every person who has joined, so Members shows everyone, not only posters.
       if (!Array.isArray(board.members)) board.members = []
-      const known = board.members.find((m) => m.id === ws.user.id)
+      let known = board.members.find((m) => m.id === ws.user.id)
       if (!known) {
-        board.members.push({ id: ws.user.id, name, color: ws.user.color, joinedAt: Date.now(), lastSeen: Date.now() })
+        // Each person gets a board number in join order: #0001, #0002, …
+        const lastNo = board.members.reduce((max, m) => Math.max(max, Number(m.no) || 0), 0)
+        known = { id: ws.user.id, name, color: ws.user.color, joinedAt: Date.now(), lastSeen: Date.now(), no: lastNo + 1 }
+        board.members.push(known)
         if (board.members.length > 300) board.members = board.members.slice(-300)
         changed = true
-      } else if (known.name !== name) {
-        known.name = name
-        known.lastSeen = Date.now()
-        changed = true
+      } else {
+        if (!known.no) {
+          // Members saved before numbers existed get one in join order.
+          known.no = board.members.reduce((max, m) => Math.max(max, Number(m.no) || 0), 0) + 1
+          changed = true
+        }
+        if (known.name !== name) {
+          known.name = name
+          known.lastSeen = Date.now()
+          changed = true
+        }
       }
+      ws.user.no = known.no
       // Old profiles were stored under the lower-case name. Copy that record
       // into this user's own slot once, so same-name accounts do not share it.
       const legacyKey = name.toLowerCase()
