@@ -48,3 +48,21 @@
   background: #ffe4df;
   border-color: #ffb7aa;
 }
+
+/* More air between the folded comments button and the comment box. */
+.comments {
+  margin-top: 14px;
+  margin-bottom: 14px;
+}
+.comments-toggle {
+  margin-bottom: 2px;
+}
+.comment-form {
+  margin-top: 10px;
+}
+
+/* Long links: keep them short, and never wider than the card. */
+.rich-link {
+  display: inline;
+  word-break: break-word;
+}

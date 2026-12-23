@@ -10,6 +10,17 @@ function trimEnd(url: string) {
   return out
 }
 
+/**
+ * Short label for a long link, so a long URL does not fill the post.
+ * The full address stays in the link and in its tooltip.
+ */
+function linkLabel(url: string) {
+  if (url.length <= 42) return url
+  const host = url.replace(/^https?:\/\//i, '').split(/[/?#]/)[0]
+  const tail = url.slice(-10)
+  return `${host}/…${tail}`
+}
+
 /** Turn plain text into text with clickable links. */
 export function linkify(text: string): ReactNode[] {
   const out: ReactNode[] = []
@@ -22,8 +33,15 @@ export function linkify(text: string): ReactNode[] {
     if (m.index > last) out.push(text.slice(last, m.index))
     const href = /^www\./i.test(url) ? `https://${url}` : url
     out.push(
-      <a key={`${m.index}-${url}`} className="rich-link" href={href} target="_blank" rel="noreferrer nofollow">
-        {url}
+      <a
+        key={`${m.index}-${url}`}
+        className="rich-link"
+        href={href}
+        title={url}
+        target="_blank"
+        rel="noreferrer nofollow"
+      >
+        {linkLabel(url)}
       </a>,
     )
     last = m.index + url.length
