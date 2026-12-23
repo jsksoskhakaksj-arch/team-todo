@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Emo, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
+import { ExpandableText, RichText } from '../RichText'
 import { fmtSize, fullTime, isMine, POST_CATS, profileOf, relTime, type Attachment, type Post, type PostCat } from '../types'
 
 const MAX_FILE = 25 * 1024 * 1024
@@ -287,6 +288,9 @@ function PostCard({
   const [commentImage, setCommentImage] = useState('')
   const [commentBusy, setCommentBusy] = useState(false)
   const [commentErr, setCommentErr] = useState('')
+  const [showGif, setShowGif] = useState(false)
+  const [gifInput, setGifInput] = useState('')
+  const [openComments, setOpenComments] = useState(false)
 
   const liked = p.likes.includes(me)
   const top = p.comments.filter((c) => !c.parent)
@@ -314,6 +318,15 @@ function PostCard({
     } finally {
       setCommentBusy(false)
     }
+  }
+
+  const addCommentGif = () => {
+    const url = gifInput.trim()
+    if (!/^https:\/\/[^\s]+$/i.test(url)) return setCommentErr('Paste a full https:// GIF link.')
+    setCommentErr('')
+    setCommentImage(url)
+    setGifInput('')
+    setShowGif(false)
   }
 
   const send = (e: React.FormEvent) => {
@@ -386,7 +399,7 @@ function PostCard({
           </div>
         </form>
       ) : (
-        p.text && <p className="post-text">{p.text}</p>
+        p.text && <ExpandableText text={p.text} className="post-text" max={280} />
       )}
 
       {p.image ? <ZoomImage src={p.image} className="post-img" alt="Post image" /> : null}
@@ -444,8 +457,18 @@ function PostCard({
         )}
       </div>
 
-      {(top.length > 0 || shown.length > 0) && (
+      {p.comments.length > 0 && (
         <div className="comments">
+          <button
+            type="button"
+            className={`comments-toggle ${openComments ? 'on' : ''}`}
+            aria-expanded={openComments}
+            onClick={() => setOpenComments((v) => !v)}
+          >
+            {openComments ? '▲ ซ่อนความคิดเห็น' : `💬 ดูความคิดเห็น (${p.comments.length})`}
+          </button>
+          {openComments && top.length > 0 ? (
+          <>
           <ul>
             {shown.map((c) => (
               <li key={c.id} className="c-item">
@@ -453,7 +476,7 @@ function PostCard({
                 <div className="grow">
                   <strong>{c.author}</strong>
                   <small>{relTime(c.createdAt)}</small>
-                  {c.text ? <p>{c.text}</p> : null}
+                  {c.text ? <p><RichText text={c.text} /></p> : null}
                   {c.image ? <ZoomImage src={c.image} className="post-img comment-img" alt="Comment image" /> : null}
                   <button type="button" className="reply-btn" onClick={() => setReplyTo({ id: c.id, author: c.author })}>
                     Reply
@@ -471,7 +494,7 @@ function PostCard({
                           <Avatar name={r.author} size={18} src={avOf(ctx, r.author, r.authorId)} />
                           <div>
                             <strong>{r.author}</strong> <small>{relTime(r.createdAt)}</small>
-                            {r.text ? <p>{r.text}</p> : null}
+                            {r.text ? <p><RichText text={r.text} /></p> : null}
                             {r.image ? <ZoomImage src={r.image} className="post-img comment-img" alt="Reply image" /> : null}
                           </div>
                         </div>
@@ -485,6 +508,8 @@ function PostCard({
             <button type="button" className="link" onClick={() => setShowAll(true)}>
               Show {hidden} more comment{hidden > 1 ? 's' : ''}
             </button>
+          ) : null}
+          </>
           ) : null}
         </div>
       )}
@@ -514,7 +539,7 @@ function PostCard({
           placeholder={replyTo ? `Reply to ${replyTo.author}…` : 'Write a comment…'}
           maxLength={600}
         />
-        <label className="btn small file-btn" title="Add a picture to your comment">
+        <label className="btn small file-btn" title="Add a picture or GIF to your comment">
           {commentBusy ? '…' : '🖼'}
           <input
             type="file"
@@ -527,6 +552,28 @@ function PostCard({
             }}
           />
         </label>
+        <button
+          type="button"
+          className={`btn small file-btn ${showGif ? 'on' : ''}`}
+          title="Add a GIF from a link"
+          aria-pressed={showGif}
+          onClick={() => setShowGif((v) => !v)}
+        >
+          GIF
+        </button>
+        {showGif ? (
+          <div className="row-inline gif-row comment-gif-row">
+            <input
+              value={gifInput}
+              onChange={(e) => setGifInput(e.target.value)}
+              placeholder="🔗 วางลิงก์ GIF (https://…) แล้วกด ADD GIF"
+              aria-label="GIF link for your comment"
+            />
+            <button type="button" className="btn small" onClick={addCommentGif} disabled={!gifInput.trim()}>
+              ADD GIF
+            </button>
+          </div>
+        ) : null}
         {commentErr ? <small className="err">{commentErr}</small> : null}
         <button
           type="submit"

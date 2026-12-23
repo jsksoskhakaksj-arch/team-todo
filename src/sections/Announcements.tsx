@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, Emo, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
+import { ExpandableText, RichText } from '../RichText'
 import { fullTime, isMine, PRIORITY_LABEL, profileOf, REACTIONS, relTime, type AnnPriority, type Announcement } from '../types'
 
 export function Announcements({ ctx }: { ctx: Ctx }) {
@@ -131,7 +132,7 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
           {!editing ? (
             <>
               <h3>{a.title}</h3>
-              {a.desc ? <p className="ann-desc">{a.desc}</p> : null}
+              {a.desc ? <ExpandableText text={a.desc} className="ann-desc" max={300} /> : null}
             </>
           ) : null}
         </div>
@@ -222,7 +223,7 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
                 <div>
                   <strong>{c.author}</strong>
                   <small>{relTime(c.createdAt)}</small>
-                  <p>{c.text}</p>
+                  <p><RichText text={c.text} /></p>
                 </div>
               </li>
             ))}
