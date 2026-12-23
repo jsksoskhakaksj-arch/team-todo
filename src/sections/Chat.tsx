@@ -7,6 +7,16 @@ import { fmtSize, fullTime, isMine, profileOf, relTime, type Attachment, type Ch
 const MAX_VOICE_SEC = 120
 const VOICE_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
 
+/** Short text for a quoted message. */
+function snippet(m?: ChatMessage) {
+  if (!m) return 'ข้อความนี้ถูกลบแล้ว'
+  if (m.text) return m.text
+  if (m.image) return '🖼 รูปภาพ'
+  if (m.audio) return '🎤 ข้อความเสียง'
+  if (m.files && m.files.length) return '📎 ' + m.files[0].name
+  return ''
+}
+
 function voiceExt(type: string) {
   if (type.includes('mp4')) return 'm4a'
   if (type.includes('ogg')) return 'ogg'
@@ -24,6 +34,7 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [q, setQ] = useState('')
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null)
   const [recording, setRecording] = useState(false)
   const [recSec, setRecSec] = useState(0)
   const endRef = useRef<HTMLDivElement | null>(null)
@@ -53,6 +64,16 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
 
   const onlineNames = useMemo(() => new Set(members.map((m) => m.name)), [members])
 
+  // Name of a reader id, so team chat can show who has read a message.
+  const nameOfId = (id: string) => {
+    const live = members.find((m) => m.id === id)
+    if (live) return live.name
+    const saved = (board.members || []).find((m) => m.id === id)
+    if (saved) return saved.name
+    const prof = Object.values(board.profiles || {}).find((p) => p.userId === id)
+    return prof?.name || '?'
+  }
+
   const messages = useMemo(() => {
     const all = board.chat || []
     if (!peer) return all.filter((m) => !m.to)
@@ -64,6 +85,7 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
   // A notification can open this chat straight into a direct conversation.
   useEffect(() => {
     setPeer(initialPeer)
+    setReplyTo(null)
   }, [initialPeer])
 
   // Reading a room tells the sender that their messages were read.
@@ -237,11 +259,12 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
     e.preventDefault()
     if (recording) return
     if (!text.trim() && !image && files.length === 0 && !audio) return
-    act('chat.send', { to: peer, text, image, files, audio })
+    act('chat.send', { to: peer, text, image, files, audio, replyTo: replyTo?.id || '' })
     setText('')
     setImage('')
     setFiles([])
     setAudio(null)
+    setReplyTo(null)
     setErr('')
   }
 
@@ -256,7 +279,7 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
 
       <div className="chat-layout">
         <aside className="card chat-people">
-          <button type="button" className={`chat-tab ${peer === '' ? 'on' : ''}`} onClick={() => setPeer('')}>
+          <button type="button" className={`chat-tab ${peer === '' ? 'on' : ''}`} onClick={() => { setPeer(''); setReplyTo(null) }}>
             <span className="chat-ico">
               <Emo k="people" />
             </span>
@@ -268,7 +291,7 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
           <div className="chat-sep">DIRECT MESSAGES</div>
           {people.length === 0 ? <small className="muted">ยังไม่มีสมาชิกคนอื่น</small> : null}
           {people.map((n) => (
-            <button key={n} type="button" className={`chat-tab ${peer === n ? 'on' : ''}`} onClick={() => setPeer(n)}>
+            <button key={n} type="button" className={`chat-tab ${peer === n ? 'on' : ''}`} onClick={() => { setPeer(n); setReplyTo(null) }}>
               <Avatar name={n} size={30} src={profileOf(board, n)?.avatar} />
               <span className="grow">
                 <strong>{n}</strong>
@@ -313,12 +336,34 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
                 text={peer ? 'Say hello!' : 'Start the conversation with your team.'}
               />
             ) : (
-              messages.map((m) => <Bubble key={m.id} m={m} ctx={ctx} me={me} peer={peer} openProfile={openProfile} />)
+              messages.map((m) => (
+                <Bubble
+                  key={m.id}
+                  m={m}
+                  ctx={ctx}
+                  me={me}
+                  peer={peer}
+                  openProfile={openProfile}
+                  quoted={m.replyTo ? messages.find((x) => x.id === m.replyTo) : undefined}
+                  onReply={setReplyTo}
+                  nameOfId={nameOfId}
+                />
+              ))
             )}
             <div ref={endRef} />
           </div>
 
           <form className="chat-compose" onSubmit={send}>
+            {replyTo ? (
+              <div className="replying chat-reply-bar">
+                <span className="chat-reply-text">
+                  ↩ ตอบกลับ <strong>{replyTo.author}</strong>: {snippet(replyTo).slice(0, 60)}
+                </span>
+                <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply">
+                  ✕
+                </button>
+              </div>
+            ) : null}
             {image ? (
               <div className="attach-preview">
                 <img className="thumb wide" src={image} alt="Attachment preview" />
@@ -437,17 +482,31 @@ function Bubble({
   me,
   peer,
   openProfile,
+  quoted,
+  onReply,
+  nameOfId,
 }: {
   m: ChatMessage
   ctx: Ctx
   me: string
   peer: string
   openProfile: (name: string) => void
+  quoted?: ChatMessage
+  onReply: (m: ChatMessage) => void
+  nameOfId: (id: string) => string
 }) {
   const { act, userId } = ctx
   const mine = isMine(m, me, userId)
   const av = profileOf(ctx.board, m.author, m.authorId)?.avatar
-  const readers = (m.readBy || []).filter((id) => id !== m.authorId && id !== userId)
+  const readerIds = (m.readBy || []).filter((id) => id !== m.authorId && id !== userId)
+  const readerNames = readerIds.map(nameOfId).filter(Boolean)
+  const shownNames = readerNames.slice(0, 3)
+  // Team chat says who read; a direct chat only needs to know that it was read.
+  const readerText = shownNames.length
+    ? !peer
+      ? `✓✓ อ่านแล้ว: ${shownNames.join(', ')}${readerNames.length > 3 ? ` +${readerNames.length - 3}` : ''}`
+      : '✓✓ อ่านแล้ว'
+    : ''
   return (
     <div className={`bubble-row ${mine ? 'mine' : ''}`}>
       {!mine ? (
@@ -465,12 +524,21 @@ function Bubble({
           <small title={fullTime(m.createdAt)}>{relTime(m.createdAt)}</small>
           {mine ? (
             <small
-              className={`read-receipt ${readers.length ? 'read' : ''}`}
-              title={readers.length ? 'มีคนอ่านข้อความนี้แล้ว' : 'ยังไม่มีใครอ่าน'}
+              className={`read-receipt ${readerIds.length ? 'read' : ''}`}
+              title={readerNames.length ? `อ่านแล้ว: ${readerNames.join(', ')}` : 'ยังไม่มีใครอ่าน'}
             >
-              {readers.length ? `✓✓ อ่านแล้ว${peer ? '' : ' ' + readers.length}` : '✓ ส่งแล้ว'}
+              {readerIds.length ? readerText : '✓ ส่งแล้ว'}
             </small>
           ) : null}
+          <button
+            type="button"
+            className="icon-btn tiny bubble-reply"
+            title="Reply to this message"
+            aria-label={`Reply to ${m.author}`}
+            onClick={() => onReply(m)}
+          >
+            ↩
+          </button>
           {mine ? (
             <button type="button" className="icon-btn tiny" title="Delete message" onClick={() => act('chat.delete', { id: m.id })}>
               🗑
@@ -478,6 +546,12 @@ function Bubble({
           ) : null}
         </div>
         {m.to && mine ? <small className="muted">ถึง {m.to}</small> : null}
+        {m.replyTo ? (
+          <div className="bubble-quote">
+            <strong>{quoted ? quoted.author : 'ข้อความที่ถูกลบ'}</strong>
+            <span>{snippet(quoted)}</span>
+          </div>
+        ) : null}
         {m.text ? <p>{m.text}</p> : null}
         {m.image ? <ZoomImage src={m.image} className="post-img chat-img" alt="Chat image" /> : null}
         {m.audio ? (
