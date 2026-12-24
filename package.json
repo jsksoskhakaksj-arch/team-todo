@@ -7,12 +7,20 @@
     "dev:client": "vite",
     "dev:server": "node server/index.js",
     "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
-    "build": "node scripts/make-icons.mjs && vite build",
+    "build": "node scripts/server-patches.mjs && node scripts/make-icons.mjs && vite build",
     "typecheck": "tsc --noEmit",
     "start": "node server/index.js",
-    "preview": "npm run build && npm start"
+    "preview": "npm run build && npm start",
+    "temporal:server": "node temporal/server.mjs",
+    "temporal:worker": "tsx temporal/worker.mjs",
+    "temporal:start": "tsx temporal/starter.mjs",
+    "temporal:test": "node temporal/check.mjs"
   },
   "dependencies": {
+    "@temporalio/client": "1.26.0",
+    "@temporalio/envconfig": "1.26.0",
+    "@temporalio/worker": "1.26.0",
+    "@temporalio/workflow": "1.26.0",
     "express": "^4.21.2",
     "pg": "^8.13.1",
     "react": "^18.3.1",
@@ -20,10 +28,12 @@
     "ws": "^8.18.0"
   },
   "devDependencies": {
+    "@temporalio/testing": "1.26.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.0",
+    "tsx": "4.23.15",
     "typescript": "^5.7.2",
     "vite": "^5.4.11"
   }

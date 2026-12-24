@@ -1,0 +1,201 @@
+// Patch server/index.js at build time so it stays in sync with the client:
+// 1. Keep every user id in presence (two devices with the same name stay online).
+// 2. Apply a display-name change to posts, comments, chat and profiles.
+// The script is idempotent: if the file is already patched, it does nothing.
+import fs from 'node:fs'
+import path from 'node:path'
+
+const file = path.join(process.cwd(), 'server', 'index.js')
+let src = fs.readFileSync(file, 'utf8')
+let touched = false
+
+function mustFind(needle, label) {
+  if (!src.includes(needle)) throw new Error('server-patches: cannot find ' + label)
+}
+
+/* 1. presence: keep one entry per user id, never drop by name. */
+if (src.includes('const byName = new Map()')) {
+  const from = `  const byName = new Map()
+  for (const user of byUser.values()) {
+    const key = user.name.trim().toLowerCase() || user.id
+    const seen = byName.get(key)
+    if (!seen || user.joinedAt < seen.joinedAt) byName.set(key, user)
+  }
+  return { t: 'presence', members: [...byName.values()].sort((a, b) => a.joinedAt - b.joinedAt) }`
+  const to = `  return { t: 'presence', members: [...byUser.values()].sort((a, b) => a.joinedAt - b.joinedAt) }`
+  mustFind(from, 'presencePayload block')
+  src = src.replace(from, to)
+  touched = true
+}
+
+/* 2. renameUserName helper, inserted before ensureBoard. */
+if (!src.includes('function renameUserName(')) {
+  const anchor = 'async function ensureBoard(id) {'
+  mustFind(anchor, 'ensureBoard')
+  const helper = `// [rename-sync] Keep posts, comments, chat and profiles on the same name when
+// a member changes the display name. Items follow the user id first, then an
+// old name that no other member uses.
+function renameUserName(board, userId, oldNames, newName) {
+  const name = str(newName, 40)
+  if (!userId || !name) return false
+  let changed = false
+  const olds = new Set()
+  for (const n of oldNames || []) {
+    const v = str(n, 40)
+    if (v && v !== name) olds.add(v)
+  }
+  const known = (board.members || []).find((m) => m && m.id === userId)
+  if (known) {
+    if (known.name && known.name !== name) olds.add(known.name)
+    if (known.name !== name) {
+      known.name = name
+      changed = true
+    }
+  }
+  const profiles = board.profiles || (board.profiles = {})
+  // Another member still uses an old name: name-only records are ambiguous,
+  // so only records with this user id are updated.
+  const shared = (v) => (board.members || []).some((m) => m && m.id !== userId && m.name === v)
+  for (const key of Object.keys(profiles)) {
+    const p = profiles[key]
+    if (!p || typeof p !== 'object') continue
+    if (p.userId === userId || key === userId) {
+      if (p.name !== name) {
+        p.name = name
+        changed = true
+      }
+      if (p.userId !== userId) {
+        p.userId = userId
+        changed = true
+      }
+      if (key !== userId) {
+        delete profiles[key]
+        changed = true
+      }
+    }
+  }
+  // Old profiles were stored under the lower-case name with no user id.
+  for (const old of [...olds]) {
+    const legacyKey = old.toLowerCase()
+    const legacy = profiles[legacyKey]
+    if (legacy && !legacy.userId && !shared(old)) {
+      if (!profiles[userId] && legacyKey !== userId) {
+        profiles[userId] = { ...legacy, name, userId }
+        changed = true
+      }
+      if (profiles[userId]) {
+        delete profiles[legacyKey]
+        changed = true
+      }
+    }
+  }
+  if (profiles[userId] && profiles[userId].name !== name) {
+    profiles[userId].name = name
+    changed = true
+  }
+  const sharedOld = (v) => olds.has(v) && !shared(v)
+  const generic = new Set(['GUEST', 'TEAM', 'SYSTEM', ''])
+  const fixItem = (obj) => {
+    if (!obj || typeof obj !== 'object') return
+    if (typeof obj.author === 'string') {
+      if (obj.authorId === userId) {
+        if (obj.author !== name) {
+          obj.author = name
+          changed = true
+        }
+      } else if (!obj.authorId && sharedOld(obj.author) && !generic.has(obj.author.trim())) {
+        obj.author = name
+        obj.authorId = userId
+        changed = true
+      }
+    }
+    if (typeof obj.to === 'string' && obj.to && sharedOld(obj.to)) {
+      obj.to = name
+      changed = true
+    }
+    for (const field of ['doneBy', 'assignee', 'archivedBy']) {
+      if (typeof obj[field] === 'string' && obj[field] && sharedOld(obj[field])) {
+        obj[field] = name
+        changed = true
+      }
+    }
+    if (Array.isArray(obj.likes)) {
+      for (let i = 0; i < obj.likes.length; i++) {
+        if (sharedOld(obj.likes[i])) {
+          obj.likes[i] = name
+          changed = true
+        }
+      }
+    }
+    if (obj.reactions && typeof obj.reactions === 'object') {
+      for (const emoji of Object.keys(obj.reactions)) {
+        const list = obj.reactions[emoji]
+        if (!Array.isArray(list)) continue
+        for (let i = 0; i < list.length; i++) {
+          if (sharedOld(list[i])) {
+            list[i] = name
+            changed = true
+          }
+        }
+      }
+    }
+    for (const c of obj.comments || []) fixItem(c)
+    if (obj.data && typeof obj.data === 'object') fixItem(obj.data)
+  }
+  for (const k of ['homework', 'announcements', 'posts', 'events', 'files', 'chat', 'archive']) {
+    for (const item of board[k] || []) fixItem(item)
+  }
+  return changed
+}
+
+`
+  src = src.replace(anchor, helper + anchor)
+  touched = true
+}
+
+/* 3. join: call renameUserName when the member name changes, and repair
+   old data saved by builds that did not rename content. */
+if (!src.includes('renameUserName(board, ws.user.id')) {
+  const from = `        if (known.name !== name) {
+          known.name = name
+          known.lastSeen = Date.now()
+          changed = true
+        }`
+  const to = `        const own = board.profiles && board.profiles[ws.user.id]
+        if (known.name !== name) {
+          if (renameUserName(board, ws.user.id, [known.name, own && own.name], name)) changed = true
+          known.name = name
+          known.lastSeen = Date.now()
+          changed = true
+        } else if (own && own.name && own.name !== known.name) {
+          if (renameUserName(board, ws.user.id, [own.name], known.name)) changed = true
+        }`
+  mustFind(from, 'join rename block')
+  src = src.replace(from, to)
+  touched = true
+}
+
+/* 4. drop the legacy name-keyed profile copy after it is copied to the user id. */
+if (!src.includes('delete board.profiles[legacyKey]')) {
+  const from = `      if (ws.user.id && legacy && !legacy.userId && !board.profiles[ws.user.id]) {
+        board.profiles[ws.user.id] = { ...legacy, name, userId: ws.user.id }
+        changed = true
+      }`
+  const to = `      if (ws.user.id && legacy && !legacy.userId && legacyKey !== ws.user.id) {
+        if (!board.profiles[ws.user.id]) {
+          board.profiles[ws.user.id] = { ...legacy, name, userId: ws.user.id }
+        }
+        delete board.profiles[legacyKey]
+        changed = true
+      }`
+  mustFind(from, 'legacy profile copy block')
+  src = src.replace(from, to)
+  touched = true
+}
+
+if (touched) {
+  fs.writeFileSync(file, src)
+  console.log('server-patches: server/index.js updated')
+} else {
+  console.log('server-patches: server/index.js already up to date')
+}
