@@ -3,8 +3,7 @@ import type { Ctx } from '../ui'
 import { Avatar, Emo, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { ExpandableText, RichText } from '../RichText'
-import { fmtSize, fullTime, isMine, POST_CATS, profileOf, relTime, type Attachment, type Comment, type Post, type PostCat } from '../types'
-import { commentMeta, commentSummary, DuplicateWarn, findDuplicateComments, flashDupeTarget } from '../duplicates'
+import { fmtSize, fullTime, isMine, POST_CATS, profileOf, relTime, type Attachment, type Post, type PostCat } from '../types'
 
 const MAX_FILE = 25 * 1024 * 1024
 const avOf = (ctx: Ctx, name: string, userId?: string) => profileOf(ctx.board, name, userId)?.avatar
@@ -292,7 +291,6 @@ function PostCard({
   const [showGif, setShowGif] = useState(false)
   const [gifInput, setGifInput] = useState('')
   const [openComments, setOpenComments] = useState(false)
-  const [dupes, setDupes] = useState<Comment[] | null>(null)
 
   const liked = p.likes.includes(me)
   const top = p.comments.filter((c) => !c.parent)
@@ -331,35 +329,14 @@ function PostCard({
     setShowGif(false)
   }
 
-  const sendNow = () => {
+  const send = (e: React.FormEvent) => {
+    e.preventDefault()
     if (!comment.trim() && !commentImage) return
     act('post.comment', { id: p.id, text: comment, parent: replyTo?.id || '', image: commentImage })
     setComment('')
     setCommentImage('')
     setCommentErr('')
     setReplyTo(null)
-    setDupes(null)
-  }
-
-  const send = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!comment.trim() && !commentImage) return
-    if (comment.trim()) {
-      const found = findDuplicateComments(p.comments, comment)
-      if (found.length > 0) {
-        setDupes(found.map((f) => f.comment))
-        return
-      }
-    }
-    sendNow()
-  }
-
-  const openOldComment = (id: string) => {
-    setOpenComments(true)
-    setShowAll(true)
-    const target = p.comments.find((c) => c.id === id)
-    if (target?.parent) setOpenReplies((v) => ({ ...v, [target.parent!]: true }))
-    flashDupeTarget('cm-' + id)
   }
 
   return (
@@ -537,25 +514,6 @@ function PostCard({
         </div>
       )}
 
-      {dupes ? (
-        <div className="comment-dupe">
-          <DuplicateWarn
-            heading="พบความคิดเห็นที่อาจซ้ำ"
-            badge="อาจเป็นคอมเมนต์เดียวกัน"
-            openLabel="เปิดดูคอมเมนต์เดิม"
-            confirmLabel="ยืนยันส่งคอมเมนต์ใหม่"
-            onCancel={() => setDupes(null)}
-            onConfirm={sendNow}
-            rows={dupes.map((c) => ({
-              key: c.id,
-              title: commentSummary(c),
-              meta: commentMeta(c),
-              onOpen: () => openOldComment(c.id),
-            }))}
-          />
-        </div>
-      ) : null}
-
       <form className="comment-form" onSubmit={send}>
         <Avatar name={me} size={22} src={avOf(ctx, me, ctx.userId)} />
         {replyTo ? (
@@ -577,10 +535,7 @@ function PostCard({
         <input
           id={'c-' + p.id}
           value={comment}
-          onChange={(e) => {
-            setComment(e.target.value)
-            setDupes(null)
-          }}
+          onChange={(e) => setComment(e.target.value)}
           placeholder={replyTo ? `Reply to ${replyTo.author}…` : 'Write a comment…'}
           maxLength={600}
         />
