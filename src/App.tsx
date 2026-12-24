@@ -475,6 +475,19 @@ export default function App() {
       {updateReady ? (
         <div className="update-banner" role="status" aria-live="polite">
           <span>🚀 มีเวอร์ชันใหม่แล้ว · รีหน้าเพื่ออัปเดต</span>
+          <a
+            className="update-banner-link"
+            href="#settings"
+            onClick={(e) => {
+              e.preventDefault()
+              go('settings')
+              window.setTimeout(() => {
+                document.querySelector('.release-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }, 150)
+            }}
+          >
+            ดูข้อมูลได้ที่ ตั้งค่า → ประวัติการอัพเดท
+          </a>
           <button type="button" onClick={() => location.reload()}>
             รีหน้าเลย
           </button>

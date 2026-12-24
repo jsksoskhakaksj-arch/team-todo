@@ -34,11 +34,27 @@
   filter: brightness(1.08);
 }
 
+.update-banner-link {
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.update-banner-link:hover {
+  opacity: 1;
+}
+
 @media (max-width: 760px) {
   .update-banner {
     bottom: 82px;
     width: max-content;
     max-width: calc(100vw - 20px);
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 18px;
     font-size: 12px;
   }
 }
