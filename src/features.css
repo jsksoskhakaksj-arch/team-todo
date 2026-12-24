@@ -385,6 +385,23 @@
   flex-wrap: wrap;
   margin-top: 4px;
 }
+.google-linked {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.google-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--line, #000);
+}
+.google-btn-wrap {
+  margin-top: 8px;
+  min-height: 40px;
+}
 .dev-card {
   display: flex;
   align-items: center;
