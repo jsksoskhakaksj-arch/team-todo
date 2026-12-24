@@ -3,7 +3,8 @@ import type { Ctx } from '../ui'
 import { Avatar, Emo, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { ExpandableText, RichText } from '../RichText'
-import { fullTime, isMine, PRIORITY_LABEL, profileOf, REACTIONS, relTime, type AnnPriority, type Announcement } from '../types'
+import { fullTime, isMine, PRIORITY_LABEL, profileOf, REACTIONS, relTime, type AnnPriority, type Announcement, type Comment } from '../types'
+import { commentMeta, commentSummary, DuplicateWarn, findDuplicateComments, flashDupeTarget } from '../duplicates'
 
 export function Announcements({ ctx }: { ctx: Ctx }) {
   const { board, act, me, upload } = ctx
@@ -108,9 +109,17 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
   const { act, openProfile, isOwner } = ctx
   const mine = isMine(a, me, ctx.userId)
   const [comment, setComment] = useState('')
+  const [dupes, setDupes] = useState<Comment[] | null>(null)
   const [editing, setEditing] = useState(false)
   const [t, setT] = useState(a.title)
   const [d, setD] = useState(a.desc)
+
+  const sendComment = () => {
+    if (!comment.trim()) return
+    act('ann.comment', { id: a.id, text: comment })
+    setComment('')
+    setDupes(null)
+  }
 
   return (
     <article className={`card ann-card prio-${a.priority} ${a.pinned ? 'pinned' : ''}`}>
@@ -218,7 +227,7 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
         {(a.comments || []).length > 0 ? (
           <ul>
             {a.comments.map((c) => (
-              <li key={c.id}>
+              <li key={c.id} id={'cm-' + c.id}>
                 <Avatar name={c.author} size={22} src={profileOf(ctx.board, c.author, c.authorId)?.avatar} />
                 <div>
                   <strong>{c.author}</strong>
@@ -229,17 +238,47 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
             ))}
           </ul>
         ) : null}
+        {dupes ? (
+          <div className="comment-dupe">
+            <DuplicateWarn
+              heading="พบความคิดเห็นที่อาจซ้ำ"
+              badge="อาจเป็นคอมเมนต์เดียวกัน"
+              openLabel="เปิดดูคอมเมนต์เดิม"
+              confirmLabel="ยืนยันส่งคอมเมนต์ใหม่"
+              onCancel={() => setDupes(null)}
+              onConfirm={sendComment}
+              rows={dupes.map((c) => ({
+                key: c.id,
+                title: commentSummary(c),
+                meta: commentMeta(c),
+                onOpen: () => flashDupeTarget('cm-' + c.id),
+              }))}
+            />
+          </div>
+        ) : null}
         <form
           className="comment-form"
           onSubmit={(e) => {
             e.preventDefault()
             if (!comment.trim()) return
-            act('ann.comment', { id: a.id, text: comment })
-            setComment('')
+            const found = findDuplicateComments(a.comments || [], comment)
+            if (found.length > 0) {
+              setDupes(found.map((f) => f.comment))
+              return
+            }
+            sendComment()
           }}
         >
           <Avatar name={me} size={22} src={profileOf(ctx.board, me, ctx.userId)?.avatar} />
-          <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment…" maxLength={600} />
+          <input
+            value={comment}
+            onChange={(e) => {
+              setComment(e.target.value)
+              setDupes(null)
+            }}
+            placeholder="Write a comment…"
+            maxLength={600}
+          />
           <button type="submit" className="btn primary small" disabled={!comment.trim()}>
             SEND
           </button>
