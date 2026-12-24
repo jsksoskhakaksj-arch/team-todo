@@ -4,6 +4,7 @@ import { Avatar, SectionHead } from '../ui'
 import { isTestBot, noOf, profileOf, relTime, TEST_BOT_ROLE, userIdOf, userNo } from '../types'
 
 interface Person {
+  id: string
   name: string
   online: boolean
   done: number
@@ -19,68 +20,119 @@ export function Members({ ctx }: { ctx: Ctx }) {
   const [q, setQ] = useState('')
 
   const people = useMemo<Person[]>(() => {
-    const map = new Map<string, Person>()
-    const get = (name: string, _uid?: string) => {
-      let p = map.get(name)
+    const byId = new Map<string, Person>()
+    const byName = new Map<string, Person>()
+    const nameToId = new Map<string, string>()
+    // board.members holds the current name the server saved on the last join,
+    // so old names on posts and profiles still land on one person card.
+    const currentName = new Map<string, string>()
+
+    for (const bm of board.members || []) {
+      if (!bm || !bm.id) continue
+      currentName.set(bm.id, bm.name)
+      nameToId.set(bm.name, bm.id)
+    }
+    for (const m of members) {
+      currentName.set(m.id, m.name)
+      nameToId.set(m.name, m.id)
+    }
+    for (const pr of Object.values(board.profiles || {})) {
+      if (!pr.userId) continue
+      if (!currentName.has(pr.userId)) currentName.set(pr.userId, pr.name)
+      if (!nameToId.has(pr.name)) nameToId.set(pr.name, pr.userId)
+    }
+    currentName.set(ctx.userId, me)
+    nameToId.set(me, ctx.userId)
+
+    const idForName = (name: string) => {
+      if (!name) return ''
+      const hit = nameToId.get(name)
+      if (hit) return hit
+      const id = userIdOf(ctx, name)
+      if (id) nameToId.set(name, id)
+      return id
+    }
+
+    const newPerson = (id: string, name: string): Person => ({
+      id,
+      name,
+      online: false,
+      done: 0,
+      open: 0,
+      posts: 0,
+      announcements: 0,
+      lastAt: 0,
+      lastWhat: '',
+    })
+
+    const personFor = (name: string, userId?: string): Person => {
+      const id = userId || idForName(name)
+      if (id) {
+        let p = byId.get(id)
+        if (!p) {
+          p = newPerson(id, currentName.get(id) || name)
+          byId.set(id, p)
+        }
+        return p
+      }
+      let p = byName.get(name)
       if (!p) {
-        p = { name, online: false, done: 0, open: 0, posts: 0, announcements: 0, lastAt: 0, lastWhat: '' }
-        map.set(name, p)
+        p = newPerson('', name)
+        byName.set(name, p)
       }
       return p
     }
-    // Show every member who ever joined this board, not only people who posted.
-    const nameById = new Map<string, string>()
-    for (const bm of board.members || []) {
-      get(bm.name, bm.id)
-      nameById.set(bm.id, bm.name)
-    }
+
+    // Everyone who has joined this board, not only people who posted.
+    for (const bm of board.members || []) if (bm && bm.id) personFor(bm.name, bm.id)
     for (const pr of Object.values(board.profiles || {})) {
-      get(pr.name, pr.userId)
-      if (pr.userId) nameById.set(pr.userId, pr.name)
+      if (pr.userId && !byId.has(pr.userId)) personFor(pr.name, pr.userId)
     }
-    for (const m of members) {
-      get(m.name, m.id).online = true
-      nameById.set(m.id, m.name)
-    }
-    get(me, ctx.userId)
-    nameById.set(ctx.userId, me)
-    const touch = (name: string, at: number, what: string) => {
-      const p = get(name)
+    for (const m of members) personFor(m.name, m.id).online = true
+    personFor(me, ctx.userId)
+
+    const touch = (p: Person, at: number, what: string) => {
       if (at > p.lastAt) {
         p.lastAt = at
         p.lastWhat = what
       }
     }
     for (const h of board.homework) {
-      const p = get(h.author, h.authorId)
+      const p = personFor(h.author, h.authorId)
       const completed = h.completedBy || []
       if (!h.done && completed.length === 0) p.open++
-      touch(h.author, h.createdAt, `added homework “${h.title}”`)
+      touch(p, h.createdAt, `added homework “${h.title}”`)
       for (const key of completed) {
-        const name = key === ctx.userId ? me : nameById.get(key) || key
-        get(name, key === me ? ctx.userId : key).done++
-        touch(name, h.completedAt?.[key] || h.updatedAt || h.createdAt, `ทำแล้ว: “${h.title}”`)
+        const who = key === ctx.userId ? me : currentName.get(key) || key
+        const done = personFor(who, key === ctx.userId ? ctx.userId : key)
+        done.done++
+        touch(done, h.completedAt?.[key] || h.updatedAt || h.createdAt, `ทำแล้ว: “${h.title}”`)
       }
       // Old records kept one name in doneBy.
       if (completed.length === 0 && h.done && h.doneBy) {
-        get(h.doneBy).done++
-        touch(h.doneBy, h.updatedAt || h.createdAt, `ทำแล้ว: “${h.title}”`)
+        const done = personFor(h.doneBy)
+        done.done++
+        touch(done, h.updatedAt || h.createdAt, `ทำแล้ว: “${h.title}”`)
       }
     }
     for (const p of board.posts) {
-      get(p.author).posts++
-      touch(p.author, p.createdAt, 'posted in the community')
-      for (const c of p.comments) touch(c.author, c.createdAt, 'commented on a post')
+      const who = personFor(p.author, p.authorId)
+      who.posts++
+      touch(who, p.createdAt, 'posted in the community')
+      for (const c of p.comments) touch(personFor(c.author, c.authorId), c.createdAt, 'commented on a post')
     }
     for (const a of board.announcements) {
-      get(a.author).announcements++
-      touch(a.author, a.createdAt, `announced “${a.title}”`)
-      for (const c of a.comments) touch(c.author, c.createdAt, 'commented on an announcement')
+      const who = personFor(a.author, a.authorId)
+      who.announcements++
+      touch(who, a.createdAt, `announced “${a.title}”`)
+      for (const c of a.comments) touch(personFor(c.author, c.authorId), c.createdAt, 'commented on an announcement')
     }
-    for (const f of board.files) touch(f.author, f.createdAt, `shared ${f.name}`)
-    for (const e of board.events) touch(e.author, e.createdAt, `added event “${e.title}”`)
-    return [...map.values()].sort((a, b) => Number(b.online) - Number(a.online) || b.lastAt - a.lastAt)
-  }, [board, members, me, ctx.userId])
+    for (const f of board.files) touch(personFor(f.author, f.authorId), f.createdAt, `shared ${f.name}`)
+    for (const e of board.events) touch(personFor(e.author), e.createdAt, `added event “${e.title}”`)
+    return [...byId.values(), ...byName.values()].sort(
+      (a, b) => Number(b.online) - Number(a.online) || b.lastAt - a.lastAt,
+    )
+  }, [board, members, me, ctx])
 
   const shown = people.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()))
 
@@ -92,12 +144,14 @@ export function Members({ ctx }: { ctx: Ctx }) {
 
       <div className="member-grid">
         {shown.map((p) => {
-          const personId = userIdOf(ctx, p.name)
+          const personId = p.id || userIdOf(ctx, p.name)
           const no = userNo(noOf(ctx, p.name, personId))
+          const prof = profileOf(board, p.name, personId)
           const linkOwner = Boolean(board.ownerId && personId && board.ownerId === personId)
+          const isMe = p.id ? p.id === ctx.userId : p.name === me
           return (
           <article
-            key={p.name}
+            key={p.id || `name:${p.name}`}
             className={`card member-card clickable ${p.online ? 'online' : ''}`}
             onClick={() => openProfile(p.name)}
             role="button"
@@ -108,21 +162,21 @@ export function Members({ ctx }: { ctx: Ctx }) {
             title={`View ${p.name}'s profile`}
           >
             <div className="member-top">
-              <Avatar name={p.name} size={54} src={profileOf(board, p.name, userIdOf(ctx, p.name))?.avatar} />
+              <Avatar name={p.name} size={54} src={prof?.avatar} />
               <div className="grow">
                 <h3>
                   {p.name}
-                  {p.name === me ? <span className="tag you">YOU</span> : null}
+                  {isMe ? <span className="tag you">YOU</span> : null}
                   {linkOwner ? <span className="tag owner">OWNER</span> : null}
                   {isTestBot(p.name) ? <span className="tag bot">BOT</span> : null}
                   {no ? <span className="tag uid">{no}</span> : null}
                 </h3>
                 <small>{p.online ? '🟢 Online now' : '⚪ Offline'}</small>
-                {isTestBot(p.name) && !profileOf(board, p.name, userIdOf(ctx, p.name))?.bio ? (
+                {isTestBot(p.name) && !prof?.bio ? (
                   <p className="bot-role">{TEST_BOT_ROLE}</p>
                 ) : null}
-                {profileOf(board, p.name, userIdOf(ctx, p.name))?.bio ? (
-                  <p className="member-bio">{profileOf(board, p.name, userIdOf(ctx, p.name))!.bio}</p>
+                {prof?.bio ? (
+                  <p className="member-bio">{prof.bio}</p>
                 ) : null}
               </div>
             </div>

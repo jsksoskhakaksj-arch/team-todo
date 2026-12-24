@@ -12,8 +12,11 @@ function useProfileData(ctx: Ctx, name: string) {
   const self = name === ctx.me
   const showPosts = self || !profile || profile.privacy?.showPosts !== false
   const posts = useMemo(
-    () => board.posts.filter((p) => p.author === name).sort((a, b) => b.createdAt - a.createdAt),
-    [board.posts, name],
+    () =>
+      board.posts
+        .filter((p) => (p.authorId && uid ? p.authorId === uid : p.author === name))
+        .sort((a, b) => b.createdAt - a.createdAt),
+    [board.posts, name, uid],
   )
   // Homework this person pressed "ทำแล้ว" on (new per-user list, or old doneBy name).
   const doneHomework = useMemo(() => {
@@ -33,16 +36,18 @@ function useProfileData(ctx: Ctx, name: string) {
   }, [board.homework, uid, name])
   const stats = useMemo(() => {
     let comments = 0
-    for (const p of board.posts) for (const c of p.comments) if (c.author === name) comments++
-    for (const a of board.announcements) for (const c of a.comments || []) if (c.author === name) comments++
+    const mine = (x: { author?: string; authorId?: string }) =>
+      x.authorId && uid ? x.authorId === uid : x.author === name
+    for (const p of board.posts) for (const c of p.comments) if (mine(c)) comments++
+    for (const a of board.announcements) for (const c of a.comments || []) if (mine(c)) comments++
     return {
       posts: posts.length,
       done: doneHomework.length,
-      homework: board.homework.filter((h) => h.author === name).length,
-      files: board.files.filter((f) => f.author === name).length,
+      homework: board.homework.filter(mine).length,
+      files: board.files.filter(mine).length,
       comments,
     }
-  }, [board, name, posts.length, doneHomework.length])
+  }, [board, name, uid, posts.length, doneHomework.length])
   return { profile, self, showPosts, posts, stats, uid, doneHomework }
 }
 
