@@ -48,7 +48,13 @@ function useProfileData(ctx: Ctx, name: string) {
 
 function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
   const { profile, self, stats, uid } = useProfileData(ctx, name)
-  const online = ctx.members.some((m) => (uid ? m.id === uid : m.name === name))
+  // The server keeps one presence entry per name, which can belong to another
+  // device of the same person with a different user id. Treat the same name
+  // as online too, so the page never shows "Offline" while the app is live.
+  const nameKey = name.trim().toLowerCase()
+  const online = ctx.members.some(
+    (m) => (uid ? m.id === uid : m.name === name) || (!!nameKey && m.name.trim().toLowerCase() === nameKey),
+  )
   const no = userNo(noOf(ctx, name, uid))
   const linkOwner = Boolean(ctx.board.ownerId && uid && ctx.board.ownerId === uid)
   return (
