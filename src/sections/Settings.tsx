@@ -5,7 +5,7 @@ import type { NotificationsApi } from '../notifications'
 import type { GoogleUser } from '../useAuth'
 import { loadGoogleScript } from '../useAuth'
 
-export const APP_VERSION = 'UP 6.0'
+export const APP_VERSION = 'UP 6.1'
 
 interface Release {
   ver: string
@@ -16,6 +16,18 @@ interface Release {
 
 /** Full update history, from the first version to the latest. */
 export const RELEASES: Release[] = [
+  {
+    ver: 'UP 6.1',
+    date: '24 ธ.ค. 2026',
+    title: 'เข้าสู่ระบบด้วย Google (ผูกกับไอดีเดิม)',
+    items: [
+      'ผู้ใช้ใหม่ยังใช้งานได้ทันทีโดยไม่ต้องล็อกอิน ระบบสร้าง User ID ให้อัตโนมัติเหมือนเดิม',
+      'หน้าตั้งค่าเพิ่มการ์ด “บัญชี Google” กดปุ่ม Google เพื่อผูกบัญชีกับ User ID เดิม',
+      'หลังผูกแล้ว User ID เลขสมาชิก โพสต์ คอมเมนต์ งาน และไฟล์ยังเป็นของเดิม ไม่มีการสร้างบัญชีใหม่',
+      'เปิดเว็บจากอุปกรณ์หรือเบราว์เซอร์อื่นด้วยบัญชี Google เดียวกัน จะได้ User ID เดิมและเห็นข้อมูลเดิม',
+      'กด “ออกจากระบบ Google” เพื่อเอาบัญชีออกจากอุปกรณ์นี้ (ข้อมูลและ User ID ยังอยู่เหมือนเดิม)',
+    ],
+  },
   {
     ver: 'UP 6.0',
     date: '23 ธ.ค. 2026',
