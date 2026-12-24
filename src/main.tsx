@@ -23,6 +23,7 @@ import './skins-ember-emo.css'
 import './u52.css'
 import './bot.css'
 import './update.css'
+import './duplicates.css'
 import './notif-click'
 import { applySkin, readSkin } from './skins'
 

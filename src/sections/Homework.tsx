@@ -3,6 +3,7 @@ import type { Ctx } from '../ui'
 import { Avatar, Empty, SectionHead } from '../ui'
 import { ExpandableText } from '../RichText'
 import { formatDue, hwStatus, isHwDoneBy, isMine, profileOf, relTime, todayStr, type Homework as Hw } from '../types'
+import { DuplicateWarn, findDuplicateHomework, flashDupeTarget } from '../duplicates'
 
 const NOTE_COLORS = ['#fff4b8', '#ffd9e2', '#c9f2e0', '#cfe3ff', '#ffe2bd', '#e6d6ff']
 const noteColor = (s: string) => {
@@ -25,6 +26,7 @@ export function Homework({ ctx }: { ctx: Ctx }) {
   const [draft, setDraft] = useState<Draft>(() => emptyDraft(me))
   const [editing, setEditing] = useState<Hw | null>(null)
   const [showForm, setShowForm] = useState(false)
+  const [dupes, setDupes] = useState<Hw[] | null>(null)
   const [, tick] = useState(0)
   const asked = useRef(new Set<string>())
 
@@ -44,13 +46,29 @@ export function Homework({ ctx }: { ctx: Ctx }) {
     }
   }, [board.homework, act])
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault()
+  useEffect(() => {
+    setDupes(null)
+  }, [draft.title, draft.subject, draft.desc])
+
+  const addNow = () => {
     const title = draft.title.trim()
     if (!title) return
     act('hw.add', { ...draft, title })
     setDraft({ ...emptyDraft(me), subject: draft.subject })
+    setDupes(null)
     setShowForm(false)
+  }
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const title = draft.title.trim()
+    if (!title) return
+    const found = findDuplicateHomework(board.homework, { ...draft, title })
+    if (found.length > 0) {
+      setDupes(found)
+      return
+    }
+    addNow()
   }
 
   // Notes I marked "ทำแล้ว" move to the end for me only.
@@ -117,6 +135,23 @@ export function Homework({ ctx }: { ctx: Ctx }) {
               />
             </label>
           </div>
+          {dupes ? (
+            <DuplicateWarn
+              heading="พบโพสต์ที่อาจซ้ำ"
+              badge="อาจเป็นงานเดียวกัน"
+              openLabel="เปิดดูโพสต์เดิม"
+              confirmLabel="ยืนยันโพสต์ใหม่"
+              onCancel={() => setDupes(null)}
+              onConfirm={addNow}
+              rows={dupes.map((h) => ({
+                key: h.id,
+                title: h.title,
+                detail: [h.subject, h.desc].filter(Boolean).join(' · '),
+                meta: `ผู้โพสต์: ${h.author} · ${relTime(h.createdAt)}`,
+                onOpen: () => flashDupeTarget('hw-' + h.id),
+              }))}
+            />
+          ) : null}
           <div className="form-foot">
             <button type="submit" className="btn primary" disabled={!draft.title.trim()}>
               HANG IT ON THE BOARD
@@ -227,6 +262,7 @@ function NoteCard({
 
   return (
     <article
+      id={'hw-' + hw.id}
       className={`note ${st} ${burning ? 'is-burning' : ''}`}
       style={{ ['--rot' as any]: `${rot}deg`, background: burning ? '#e8e0d0' : bg, animationDelay: `${(index % 6) * 40}ms` }}
     >
