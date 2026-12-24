@@ -50,6 +50,16 @@ if (DATABASE_URL) {
          created_at timestamptz not null default now()
        )`,
     )
+    await pool.query(
+      `create table if not exists user_accounts (
+         google_uid text primary key,
+         user_id text not null,
+         email text,
+         name text,
+         picture text,
+         linked_at bigint not null
+       )`,
+    )
     console.log('storage: postgres')
   } catch (err) {
     console.error('db init failed, falling back to file:', err.message)
@@ -59,12 +69,42 @@ if (DATABASE_URL) {
   console.log('storage: json file')
 }
 
+const USER_FILE = path.join(DATA_DIR, 'users.json')
+/** googleUid -> { googleUid, userId, email, name, picture, linkedAt } */
+const userAccounts = {}
+
+// Load saved Google account links into memory.
+if (pool) {
+  try {
+    const res = await pool.query('select * from user_accounts')
+    for (const r of res.rows || []) {
+      userAccounts[r.google_uid] = {
+        googleUid: r.google_uid,
+        userId: r.user_id,
+        email: r.email || '',
+        name: r.name || '',
+        picture: r.picture || '',
+        linkedAt: Number(r.linked_at) || Date.now(),
+      }
+    }
+  } catch (err) {
+    console.error('user accounts load failed:', err.message)
+  }
+}
+
 // Phone push alerts live in their own store, separate from board data.
 const push = createPush({ dataDir: DATA_DIR, pool })
 
 /** boardId -> workspace object */
 const boards = {}
 const pendingSaves = new Map()
+if (!pool) {
+  try {
+    Object.assign(userAccounts, JSON.parse(fs.readFileSync(USER_FILE, 'utf8')))
+  } catch (err) {
+    if (fs.existsSync(USER_FILE)) console.error('user file could not be read:', err.message)
+  }
+}
 /** boardId -> Set<timeout> */
 const burnTimers = new Map()
 
@@ -385,6 +425,48 @@ async function flushAll() {
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => flushAll().finally(() => process.exit(0)))
+}
+
+/* ---------- user accounts (Google links) ---------- */
+
+async function persistUserAccount(acc) {
+  if (!acc) return
+  userAccounts[acc.googleUid] = acc
+  try {
+    if (pool) {
+      await pool.query(
+        `insert into user_accounts (google_uid, user_id, email, name, picture, linked_at)
+         values ($1, $2, $3, $4, $5, $6)
+         on conflict (google_uid) do update set
+           user_id = excluded.user_id,
+           email = excluded.email,
+           name = excluded.name,
+           picture = excluded.picture,
+           linked_at = excluded.linked_at`,
+        [acc.googleUid, acc.userId, acc.email || null, acc.name || null, acc.picture || null, acc.linkedAt || Date.now()],
+      )
+    } else {
+      fs.writeFileSync(USER_FILE, JSON.stringify(userAccounts, null, 2))
+    }
+  } catch (err) {
+    console.error('save user account failed:', err.message)
+  }
+}
+
+async function verifyGoogleIdToken(idToken) {
+  const res = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken))
+  if (!res.ok) throw new Error('invalid google token')
+  const info = await res.json()
+  if (!info || !info.sub) throw new Error('invalid google token')
+  const clientId = process.env.GOOGLE_CLIENT_ID || ''
+  if (clientId && info.aud !== clientId) throw new Error('google client mismatch')
+  if (info.exp && Number(info.exp) * 1000 < Date.now() - 60_000) throw new Error('google token expired')
+  return {
+    uid: info.sub,
+    email: info.email || '',
+    name: info.name || '',
+    picture: info.picture || '',
+  }
 }
 
 /* ---------- helpers ---------- */
@@ -849,6 +931,49 @@ app.get('/api/health', (_req, res) =>
 
 // Which built bundle is live now. Open pages compare it with their own script
 // and show a reload notice after a deploy.
+// Expose the Google OAuth client id to the browser.
+app.get('/api/auth/config', (_req, res) => {
+  res.json({ clientId: process.env.GOOGLE_CLIENT_ID || '' })
+})
+
+// Verify a Google ID token and link it to the current anonymous user id.
+app.post('/api/auth/google', express.json({ limit: '16kb' }), async (req, res) => {
+  const idToken = str(req.body && req.body.idToken, 4000)
+  const currentUserId = str(req.body && req.body.currentUserId, 40)
+  if (!idToken) return res.status(400).json({ error: 'missing token' })
+  try {
+    const info = await verifyGoogleIdToken(idToken)
+    let acc = userAccounts[info.uid]
+    if (!acc) {
+      const userId = currentUserId || crypto.randomUUID().slice(0, 8)
+      acc = {
+        googleUid: info.uid,
+        userId,
+        email: info.email,
+        name: info.name,
+        picture: info.picture,
+        linkedAt: Date.now(),
+      }
+      await persistUserAccount(acc)
+    } else {
+      acc.email = info.email || acc.email
+      acc.name = info.name || acc.name
+      acc.picture = info.picture || acc.picture
+      await persistUserAccount(acc)
+    }
+    res.json({
+      ok: true,
+      googleUid: info.uid,
+      userId: acc.userId,
+      email: acc.email,
+      name: acc.name,
+      picture: acc.picture,
+    })
+  } catch (err) {
+    res.status(401).json({ error: err.message || 'auth failed' })
+  }
+})
+
 app.get('/api/version', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store')
   try {
