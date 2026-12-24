@@ -1,6 +1,9 @@
+import { useEffect, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import type { NotificationsApi } from '../notifications'
+import type { GoogleUser } from '../useAuth'
+import { loadGoogleScript } from '../useAuth'
 
 export const APP_VERSION = 'UP 6.0'
 
@@ -182,10 +185,22 @@ export function Settings({
   ctx,
   notify,
   onOpenSkin,
+  clientId,
+  configured,
+  googleUser,
+  authBusy,
+  onCredential,
+  onSignOut,
 }: {
   ctx: Ctx
   notify: NotificationsApi
   onOpenSkin: () => void
+  clientId: string
+  configured: boolean
+  googleUser: GoogleUser | null
+  authBusy: boolean
+  onCredential: (credential: string) => void
+  onSignOut: () => void
 }) {
   const { board, members, me, userId } = ctx
   const ownerName =
@@ -198,6 +213,46 @@ export function Settings({
   const isOwner = Boolean(board.ownerId && board.ownerId === userId)
   const perm = notify.permission
   const canUseDesktop = perm !== 'unsupported' && perm !== 'denied'
+
+  const googleBtnRef = useRef<HTMLDivElement>(null)
+  const onCredentialRef = useRef(onCredential)
+  onCredentialRef.current = onCredential
+  const [googleErr, setGoogleErr] = useState('')
+  useEffect(() => {
+    if (!configured || !clientId || !googleBtnRef.current) return
+    let cancelled = false
+    setGoogleErr('')
+    loadGoogleScript()
+      .then(() => {
+        if (cancelled || !googleBtnRef.current) return
+        try {
+          window.google?.accounts?.id?.initialize({
+            client_id: clientId,
+            callback: (resp: any) => {
+              if (resp?.credential) onCredentialRef.current(resp.credential)
+            },
+            auto_select: false,
+          })
+          // Clear previous button
+          if (googleBtnRef.current) googleBtnRef.current.innerHTML = ''
+          window.google?.accounts?.id?.renderButton(googleBtnRef.current, {
+            theme: 'outline',
+            size: 'large',
+            text: 'continue_with',
+            shape: 'rectangular',
+            locale: 'th',
+          })
+        } catch (e: any) {
+          setGoogleErr(e?.message || 'โหลดปุ่ม Google ไม่สำเร็จ')
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setGoogleErr('โหลด Google ไม่สำเร็จ')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [configured, clientId])
 
   return (
     <div className="settings-page">
@@ -251,6 +306,42 @@ export function Settings({
           </div>
         </section>
       </div>
+
+      <section className="card settings-card">
+        <div className="card-head">
+          <h3>🔐 บัญชี Google</h3>
+        </div>
+        {!configured ? (
+          <p className="muted">
+            ยังไม่ได้ตั้งค่า Google Client ID บนเซิร์ฟเวอร์ ผู้ดูแลต้องตั้งค่า environment variable GOOGLE_CLIENT_ID จึงจะใช้ได้
+          </p>
+        ) : googleUser ? (
+          <div className="google-linked">
+            {googleUser.picture ? (
+              <img src={googleUser.picture} alt="" className="google-avatar" />
+            ) : null}
+            <div>
+              <strong>{googleUser.name || googleUser.email}</strong>
+              <p className="muted" style={{ margin: 0 }}>{googleUser.email}</p>
+              <p className="muted" style={{ margin: 0 }}>ผูกกับบัญชีนี้แล้ว · เปิดผ่านอุปกรณ์อื่นด้วย Google ได้</p>
+            </div>
+            <div className="settings-actions" style={{ marginTop: 12 }}>
+              <button type="button" className="btn" onClick={onSignOut}>
+                ออกจากระบบ Google
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <p className="muted">
+              ผูกบัญชี Google กับ User ID เดิมนี้ เพื่อเปิดใช้งานบนอุปกรณ์หรือเบราว์เซอร์อื่นได้โดยไม่สูญเสียข้อมูล
+            </p>
+            {authBusy ? <p className="muted">กำลังตรวจสอบบัญชี…</p> : null}
+            <div ref={googleBtnRef} className="google-btn-wrap" />
+            {googleErr ? <p className="muted">{googleErr}</p> : null}
+          </>
+        )}
+      </section>
 
       <section className="card release-card">
         <div className="card-head">
