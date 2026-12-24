@@ -18,6 +18,7 @@ import { Archive } from './sections/Archive'
 import { Chat } from './sections/Chat'
 import { ProfileModal, ProfilePage } from './sections/Profile'
 import { Settings } from './sections/Settings'
+import { useAuth } from './useAuth'
 import { startUpdateWatch } from './update-check'
 
 const NAV = [
@@ -63,6 +64,7 @@ export default function App() {
   const [updateReady, setUpdateReady] = useState(false)
   const activeSkin = SKINS.find((s) => s.id === skin) || SKINS[0]
   const { boardId, board, members, status, act, upload, toast, setToast, userId } = useWorkspace(name)
+  const auth = useAuth()
   const toastTimer = useRef<number | undefined>(undefined)
   const flash = useCallback(
     (msg: string) => {
@@ -72,6 +74,15 @@ export default function App() {
     },
     [setToast],
   )
+  const onGoogleCredential = useCallback(async (credential: string) => {
+    try {
+      const r = await auth.handleCredential(credential)
+      if (r.changed) location.reload()
+      else flash('ผูกบัญชี Google สำเร็จ')
+    } catch (e: any) {
+      flash('เข้าสู่ระบบ Google ไม่สำเร็จ: ' + (e?.message || ''))
+    }
+  }, [auth, flash])
   const notify = useNotifications({
     boardId,
     board,
@@ -355,7 +366,17 @@ export default function App() {
               onClear={notify.clearAll}
             />
           ) : page === 'settings' ? (
-            <Settings ctx={ctx} notify={notify} onOpenSkin={() => setSkinOpen(true)} />
+            <Settings
+              ctx={ctx}
+              notify={notify}
+              onOpenSkin={() => setSkinOpen(true)}
+              clientId={auth.clientId}
+              configured={auth.configured}
+              googleUser={auth.googleUser}
+              authBusy={auth.busy}
+              onCredential={onGoogleCredential}
+              onSignOut={auth.signOut}
+            />
           ) : (
             <Archive ctx={ctx} />
           )}
