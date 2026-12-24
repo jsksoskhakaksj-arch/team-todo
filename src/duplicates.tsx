@@ -1,6 +1,6 @@
-import { relTime, type Comment, type Homework } from './types'
+import { type Homework } from './types'
 
-/** Duplicate check shared by homework notes and comments. */
+/** Duplicate check for homework notes. */
 
 const DAY = 86_400_000
 const WINDOW_DAYS = 30
@@ -56,30 +56,6 @@ export function findDuplicateHomework(
     .sort((a, b) => b.score - a.score)
     .slice(0, 2)
     .map((r) => r.h)
-}
-
-export interface CommentDupe {
-  comment: Comment
-  score: number
-}
-
-/** Comments in the same thread whose text looks like the new comment. */
-export function findDuplicateComments(list: Comment[], text: string, now = Date.now()): CommentDupe[] {
-  const x = clean(text)
-  if (!x) return []
-  const cutoff = now - WINDOW_DAYS * DAY
-  return list
-    .filter((c) => c.text && c.createdAt >= cutoff)
-    .map((c) => {
-      const score = textSim(text, c.text)
-      // Very short words ("ok", "ขอบคุณ") only warn on an exact match.
-      const match = x.length <= 8 ? clean(c.text) === x : score >= 0.78
-      return { comment: c, score, match }
-    })
-    .filter((r) => r.match)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 2)
-    .map((r) => ({ comment: r.comment, score: r.score }))
 }
 
 /** Scroll to an old item and flash it, so the user can see the duplicate. */
@@ -144,13 +120,4 @@ export function DuplicateWarn({
       </div>
     </div>
   )
-}
-
-export function commentSummary(c: Comment): string {
-  const t = c.text.trim()
-  return t.length > 140 ? t.slice(0, 140) + '…' : t || '(รูปภาพ)'
-}
-
-export function commentMeta(c: Comment): string {
-  return `ผู้โพสต์: ${c.author} · ${relTime(c.createdAt)}`
 }

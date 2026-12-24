@@ -2,6 +2,7 @@
 // 1. Keep every user id in presence (two devices with the same name stay online).
 // 2. Apply a display-name change to posts, comments, chat and profiles,
 //    and repair old data when a board loads.
+// 3. Announcement comments accept text, image, and parent (for replies).
 // The script is idempotent: if the file is already patched, it does nothing.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -207,6 +208,39 @@ if (!src.includes('function harmonizeBoardNames(')) {
     mustFind(line, 'ensureBoard migrate line')
     src = src.split(line).join(next)
   }
+  touched = true
+}
+
+/* 6. Announcement comments use the same fields as post comments:
+   text, image, and parent (for replies). */
+if (!src.includes('if (!a || (!text && !image)) return false')) {
+  const from = `    case 'ann.comment': {
+      const a = find('announcements', d.id)
+      const text = str(d.text, 600)
+      if (!a || !text) return false
+      a.comments = a.comments || []
+      a.comments.push({ id: uid(), author: me, authorId: meId, text, createdAt: Date.now() })
+      return true
+    }`
+  const to = `    case 'ann.comment': {
+      const a = find('announcements', d.id)
+      const text = str(d.text, 600)
+      const image = mediaUrl(d.image)
+      if (!a || (!text && !image)) return false
+      a.comments = a.comments || []
+      a.comments.push({
+        id: uid(),
+        author: me,
+        authorId: meId,
+        text,
+        image,
+        parent: str(d.parent, 12),
+        createdAt: Date.now(),
+      })
+      return true
+    }`
+  mustFind(from, 'ann.comment block')
+  src = src.replace(from, to)
   touched = true
 }
 
