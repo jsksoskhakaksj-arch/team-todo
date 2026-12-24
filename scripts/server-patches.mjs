@@ -1,6 +1,7 @@
 // Patch server/index.js at build time so it stays in sync with the client:
 // 1. Keep every user id in presence (two devices with the same name stay online).
-// 2. Apply a display-name change to posts, comments, chat and profiles.
+// 2. Apply a display-name change to posts, comments, chat and profiles,
+//    and repair old data when a board loads.
 // The script is idempotent: if the file is already patched, it does nothing.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -190,6 +191,22 @@ if (!src.includes('delete board.profiles[legacyKey]')) {
       }`
   mustFind(from, 'legacy profile copy block')
   src = src.replace(from, to)
+  touched = true
+}
+
+/* 5. harmonize names when a board loads: a member record holds the current
+   name, older posts and profiles may still carry the name from before. */
+if (!src.includes('function harmonizeBoardNames(')) {
+  const anchor = 'async function ensureBoard(id) {'
+  mustFind(anchor, 'ensureBoard')
+  const helper = `// [rename-sync] Bring old posts and profiles in line with each member name.\nfunction harmonizeBoardNames(board) {\n  let changed = false\n  for (const m of board.members || []) {\n    if (!m || !m.id || !m.name) continue\n    const p = board.profiles && board.profiles[m.id]\n    if (p && p.name && p.name !== m.name) {\n      if (renameUserName(board, m.id, [p.name], m.name)) changed = true\n    }\n  }\n  return changed\n}\n\n`
+  src = src.replace(anchor, helper + anchor)
+  const line = 'if (migrateLegacyBots(boards[id])) persist(id)'
+  const next = line + '\n    if (harmonizeBoardNames(boards[id])) persist(id)'
+  if (!src.includes('harmonizeBoardNames(boards[id])')) {
+    mustFind(line, 'ensureBoard migrate line')
+    src = src.split(line).join(next)
+  }
   touched = true
 }
 
