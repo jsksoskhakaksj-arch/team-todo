@@ -5,7 +5,7 @@ import type { NotificationsApi } from '../notifications'
 import type { GoogleUser } from '../useAuth'
 import { loadGoogleScript } from '../useAuth'
 
-export const APP_VERSION = 'UP 6.1'
+export const APP_VERSION = 'UP 6.1.5'
 
 interface Release {
   ver: string
@@ -16,6 +16,17 @@ interface Release {
 
 /** Full update history, from the first version to the latest. */
 export const RELEASES: Release[] = [
+  {
+    ver: 'UP 6.1.5',
+    date: '24 ธ.ค. 2026',
+    title: 'เตือนโพสต์งานซ้ำ + คอมเมนต์ซ้ำก่อนส่ง',
+    items: [
+      'หน้า Homework เพิ่มระบบตรวจจับโพสต์ซ้ำก่อนเผยแพร่: ถ้าชื่องานหรือรายละเอียดคล้ายงานเดิม จะขึ้นเตือน “พบโพสต์ที่อาจซ้ำ” พร้อมปุ่ม “เปิดดูโพสต์เดิม” และ “ยืนยันโพสต์ใหม่”',
+      'คอมเมนต์ในโพสต์ Community (รวมการตอบกลับ) และคอมเมนต์ใน Announcements ใช้ระบบตรวจข้อความซ้ำแบบเดียวกัน ก่อนส่งจะขึ้นกล่อง “พบความคิดเห็นที่อาจซ้ำ” ให้เปิดดูคอมเมนต์เดิมหรือยืนยันส่งใหม่',
+      'ระบบเทียบเฉพาะงานและคอมเมนต์ใน 30 วันล่าสุด แสดงชื่อผู้โพสต์เดิมและเวลา และไฮไลต์รายการเดิมเมื่อกดเปิดดู',
+      'เปลี่ยนเลขเวอร์ชันเป็น UP 6.1.5',
+    ],
+  },
   {
     ver: 'UP 6.1',
     date: '24 ธ.ค. 2026',
