@@ -3,8 +3,7 @@ import type { Ctx } from '../ui'
 import { Avatar, Emo, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { ExpandableText, RichText } from '../RichText'
-import { fullTime, isMine, PRIORITY_LABEL, profileOf, REACTIONS, relTime, type AnnPriority, type Announcement, type Comment } from '../types'
-import { commentMeta, commentSummary, DuplicateWarn, findDuplicateComments, flashDupeTarget } from '../duplicates'
+import { fullTime, isMine, PRIORITY_LABEL, profileOf, REACTIONS, relTime, type AnnPriority, type Announcement } from '../types'
 
 export function Announcements({ ctx }: { ctx: Ctx }) {
   const { board, act, me, upload } = ctx
@@ -106,26 +105,63 @@ export function Announcements({ ctx }: { ctx: Ctx }) {
 }
 
 function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
-  const { act, openProfile, isOwner } = ctx
-  const mine = isMine(a, me, ctx.userId)
+  const { act, openProfile, isOwner, upload, userId } = ctx
+  const mine = isMine(a, me, userId)
+  const avOf = (name: string, id?: string) => profileOf(ctx.board, name, id)?.avatar
+
   const [comment, setComment] = useState('')
-  const [dupes, setDupes] = useState<Comment[] | null>(null)
+  const [replyTo, setReplyTo] = useState<{ id: string; author: string } | null>(null)
+  const [showAll, setShowAll] = useState(false)
+  const [openReplies, setOpenReplies] = useState<Record<string, boolean>>({})
+  const [commentImage, setCommentImage] = useState('')
+  const [commentBusy, setCommentBusy] = useState(false)
+  const [commentErr, setCommentErr] = useState('')
+  const [showGif, setShowGif] = useState(false)
+  const [gifInput, setGifInput] = useState('')
+  const [openComments, setOpenComments] = useState(false)
+
   const [editing, setEditing] = useState(false)
   const [t, setT] = useState(a.title)
   const [d, setD] = useState(a.desc)
 
-  const sendComment = () => {
-    if (!comment.trim()) return
-    act('ann.comment', { id: a.id, text: comment })
-    setComment('')
-    setDupes(null)
+  const all = a.comments || []
+  const top = all.filter((c) => !c.parent)
+  const shown = showAll ? top : top.slice(0, 3)
+  const repliesOf = (id: string) => all.filter((c) => c.parent === id)
+  const hidden = showAll ? 0 : top.slice(3).reduce((n, c) => n + 1 + repliesOf(c.id).length, 0)
+
+  const pickCommentImage = async (file?: File) => {
+    if (!file) return
+    if (file.size > 25 * 1024 * 1024) {
+      setCommentErr('Image is too large (max 25 MB).')
+      return
+    }
+    setCommentBusy(true)
+    setCommentErr('')
+    try {
+      const r = await upload(file)
+      setCommentImage(r.url)
+    } catch {
+      setCommentErr('Upload failed. Try again.')
+    } finally {
+      setCommentBusy(false)
+    }
+  }
+
+  const addCommentGif = () => {
+    const url = gifInput.trim()
+    if (!/^https:\/\/[^\s]+$/i.test(url)) return setCommentErr('Paste a full https:// GIF link.')
+    setCommentErr('')
+    setCommentImage(url)
+    setGifInput('')
+    setShowGif(false)
   }
 
   return (
     <article className={`card ann-card prio-${a.priority} ${a.pinned ? 'pinned' : ''}`}>
       <div className="ann-head">
         <button type="button" className="avatar-btn" onClick={() => openProfile(a.author)} title={`View ${a.author}'s profile`}>
-          <Avatar name={a.author} size={32} src={profileOf(ctx.board, a.author, a.authorId)?.avatar} />
+          <Avatar name={a.author} size={32} src={avOf(a.author, a.authorId)} />
         </button>
         <div className="grow">
           <div className="row-inline">
@@ -224,66 +260,153 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
       </div>
 
       <div className="comments">
-        {(a.comments || []).length > 0 ? (
-          <ul>
-            {a.comments.map((c) => (
-              <li key={c.id} id={'cm-' + c.id}>
-                <Avatar name={c.author} size={22} src={profileOf(ctx.board, c.author, c.authorId)?.avatar} />
-                <div>
-                  <strong>{c.author}</strong>
-                  <small>{relTime(c.createdAt)}</small>
-                  <p><RichText text={c.text} /></p>
-                </div>
-              </li>
-            ))}
-          </ul>
+        {all.length > 0 ? (
+          <>
+            <button
+              type="button"
+              className={`comments-toggle ${openComments ? 'on' : ''}`}
+              aria-expanded={openComments}
+              onClick={() => setOpenComments((v) => !v)}
+            >
+              {openComments ? '▲ ซ่อนความคิดเห็น' : `💬 ดูความคิดเห็น (${all.length})`}
+            </button>
+            {openComments && top.length > 0 ? (
+              <>
+                <ul>
+                  {shown.map((c) => (
+                    <li key={c.id} className="c-item">
+                      <Avatar name={c.author} size={22} src={avOf(c.author, c.authorId)} />
+                      <div className="grow">
+                        <strong>{c.author}</strong>
+                        <small>{relTime(c.createdAt)}</small>
+                        {c.text ? <p><RichText text={c.text} /></p> : null}
+                        {c.image ? <ZoomImage src={c.image} className="post-img comment-img" alt="Comment image" /> : null}
+                        <button type="button" className="reply-btn" onClick={() => setReplyTo({ id: c.id, author: c.author })}>
+                          Reply
+                        </button>
+                        {repliesOf(c.id).length > 0 ? (
+                          <button
+                            type="button"
+                            className="reply-btn reply-toggle"
+                            onClick={() => setOpenReplies((v) => ({ ...v, [c.id]: !v[c.id] }))}
+                          >
+                            {openReplies[c.id]
+                              ? `ซ่อนการตอบกลับ (${repliesOf(c.id).length})`
+                              : `ดูการตอบกลับ (${repliesOf(c.id).length})`}
+                          </button>
+                        ) : null}
+                        {openReplies[c.id]
+                          ? repliesOf(c.id).map((r) => (
+                              <div key={r.id} className="reply">
+                                <Avatar name={r.author} size={18} src={avOf(r.author, r.authorId)} />
+                                <div>
+                                  <strong>{r.author}</strong> <small>{relTime(r.createdAt)}</small>
+                                  {r.text ? <p><RichText text={r.text} /></p> : null}
+                                  {r.image ? <ZoomImage src={r.image} className="post-img comment-img" alt="Reply image" /> : null}
+                                </div>
+                              </div>
+                            ))
+                          : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {!showAll && hidden > 0 ? (
+                  <button type="button" className="link" onClick={() => setShowAll(true)}>
+                    Show {hidden} more comment{hidden > 1 ? 's' : ''}
+                  </button>
+                ) : null}
+              </>
+            ) : null}
+          </>
         ) : null}
-        {dupes ? (
-          <div className="comment-dupe">
-            <DuplicateWarn
-              heading="พบความคิดเห็นที่อาจซ้ำ"
-              badge="อาจเป็นคอมเมนต์เดียวกัน"
-              openLabel="เปิดดูคอมเมนต์เดิม"
-              confirmLabel="ยืนยันส่งคอมเมนต์ใหม่"
-              onCancel={() => setDupes(null)}
-              onConfirm={sendComment}
-              rows={dupes.map((c) => ({
-                key: c.id,
-                title: commentSummary(c),
-                meta: commentMeta(c),
-                onOpen: () => flashDupeTarget('cm-' + c.id),
-              }))}
-            />
-          </div>
-        ) : null}
+
         <form
           className="comment-form"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!comment.trim()) return
-            const found = findDuplicateComments(a.comments || [], comment)
-            if (found.length > 0) {
-              setDupes(found.map((f) => f.comment))
-              return
-            }
-            sendComment()
+            if (!comment.trim() && !commentImage) return
+            act('ann.comment', {
+              id: a.id,
+              text: comment,
+              parent: replyTo?.id || '',
+              image: commentImage,
+            })
+            setComment('')
+            setCommentImage('')
+            setCommentErr('')
+            setReplyTo(null)
           }}
         >
-          <Avatar name={me} size={22} src={profileOf(ctx.board, me, ctx.userId)?.avatar} />
+          <Avatar name={me} size={22} src={avOf(me, userId)} />
+          {replyTo ? (
+            <span className="replying">
+              Replying to {replyTo.author}
+              <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply">
+                ✕
+              </button>
+            </span>
+          ) : null}
+          {commentImage ? (
+            <span className="comment-photo">
+              <img src={commentImage} alt="Comment image preview" />
+              <button type="button" onClick={() => setCommentImage('')} aria-label="Remove image">
+                ✕
+              </button>
+            </span>
+          ) : null}
           <input
+            id={'ac-' + a.id}
             value={comment}
-            onChange={(e) => {
-              setComment(e.target.value)
-              setDupes(null)
-            }}
-            placeholder="Write a comment…"
+            onChange={(e) => setComment(e.target.value)}
+            placeholder={replyTo ? `Reply to ${replyTo.author}…` : 'Write a comment…'}
             maxLength={600}
           />
-          <button type="submit" className="btn primary small" disabled={!comment.trim()}>
+          <label className="btn small file-btn" title="Add a picture or GIF to your comment">
+            {commentBusy ? '…' : '🖼'}
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-file"
+              disabled={commentBusy}
+              onChange={(e) => {
+                pickCommentImage(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className={`btn small file-btn ${showGif ? 'on' : ''}`}
+            title="Add a GIF from a link"
+            aria-pressed={showGif}
+            onClick={() => setShowGif((v) => !v)}
+          >
+            GIF
+          </button>
+          {showGif ? (
+            <div className="row-inline gif-row comment-gif-row">
+              <input
+                value={gifInput}
+                onChange={(e) => setGifInput(e.target.value)}
+                placeholder="🔗 วางลิงก์ GIF (https://…) แล้วกด ADD GIF"
+                aria-label="GIF link for your comment"
+              />
+              <button type="button" className="btn small" onClick={addCommentGif} disabled={!gifInput.trim()}>
+                ADD GIF
+              </button>
+            </div>
+          ) : null}
+          {commentErr ? <small className="err">{commentErr}</small> : null}
+          <button
+            type="submit"
+            className="btn primary small"
+            disabled={commentBusy || (!comment.trim() && !commentImage)}
+          >
             SEND
           </button>
         </form>
-        {a.comments?.length ? <small className="muted">{a.comments.length} comment{a.comments.length > 1 ? 's' : ''}</small> : null}
+        {all.length ? <small className="muted">{all.length} comment{all.length > 1 ? 's' : ''}</small> : null}
       </div>
       <span className="sr-only">{fullTime(a.createdAt)}</span>
     </article>
