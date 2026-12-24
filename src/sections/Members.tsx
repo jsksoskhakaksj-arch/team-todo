@@ -129,12 +129,26 @@ export function Members({ ctx }: { ctx: Ctx }) {
     }
     for (const f of board.files) touch(personFor(f.author, f.authorId), f.createdAt, `shared ${f.name}`)
     for (const e of board.events) touch(personFor(e.author), e.createdAt, `added event “${e.title}”`)
+    for (const c of board.chat || []) touch(personFor(c.author, c.authorId), c.createdAt, 'sent a chat message')
     return [...byId.values(), ...byName.values()].sort(
       (a, b) => Number(b.online) - Number(a.online) || b.lastAt - a.lastAt,
     )
   }, [board, members, me, ctx])
 
-  const shown = people.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()))
+  // A phone or browser that opens a link creates an anonymous account even
+  // when the person leaves without a name or activity. Keep the list to real
+  // members: you, the owner, people online, and people with a profile or history.
+  const visible = people.filter((p) => {
+    if (p.id && (p.id === ctx.userId || p.id === board.ownerId)) return true
+    if (p.online) return true
+    if (p.name === 'GUEST') return false
+    const prof = profileOf(board, p.name, p.id || undefined)
+    const hasProfile = Boolean(prof && (prof.bio || prof.avatar))
+    const hasActivity = p.lastAt > 0 || p.posts > 0 || p.announcements > 0 || p.done > 0 || p.open > 0
+    return hasProfile || hasActivity
+  })
+
+  const shown = visible.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()))
 
   return (
     <div>
