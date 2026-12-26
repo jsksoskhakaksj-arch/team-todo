@@ -1,8 +1,18 @@
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Member, Workspace } from './types'
 import { initials } from './types'
 
 export const PALETTE = ['#e5484d', '#2f9e6e', '#d98a1f', '#3b6fd4', '#9b59d0', '#0f8b94', '#d24b86']
+
+/** Re-render every 30 s so “ออนไลน์ล่าสุด … ที่แล้ว” stays current. */
+export function useMinuteTick() {
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const id = window.setInterval(() => setTick((n) => n + 1), 30_000)
+    return () => window.clearInterval(id)
+  }, [])
+}
 
 export function colorOf(name: string) {
   let h = 0

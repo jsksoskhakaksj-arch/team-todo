@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
-import { Avatar, Emo, Empty, PALETTE, SectionHead } from '../ui'
+import { Avatar, Emo, Empty, PALETTE, SectionHead, useMinuteTick } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { ExpandableText, RichText } from '../RichText'
-import { isMine, isTestBot, noOf, POST_CATS, profileOf, relTime, TEST_BOT_ROLE, userIdOf, userNo, type Post } from '../types'
+import { isMine, isTestBot, lastSeenOf, noOf, POST_CATS, profileOf, relTime, seenAgo, TEST_BOT_ROLE, userIdOf, userNo, type Post } from '../types'
 
 function useProfileData(ctx: Ctx, name: string) {
   const { board } = ctx
@@ -60,6 +60,9 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
   const online = ctx.members.some(
     (m) => (uid ? m.id === uid : m.name === name) || (!!nameKey && m.name.trim().toLowerCase() === nameKey),
   )
+  useMinuteTick()
+  const ago = online ? '' : seenAgo(lastSeenOf(ctx.board, name, uid))
+  const status = online ? '🟢 Online now' : ago ? `⚪ Offline · ออนไลน์ล่าสุด ${ago}` : '⚪ Offline'
   const no = userNo(noOf(ctx, name, uid))
   const linkOwner = Boolean(ctx.board.ownerId && uid && ctx.board.ownerId === uid)
   return (
@@ -76,7 +79,7 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
           {no ? <span className="tag uid">{no}</span> : null}
         </h3>
         <small className="muted">
-          {online ? '🟢 Online now' : '⚪ Offline'}
+          {status}
           {no ? ` · USER ${no}` : ''}
         </small>
         {isTestBot(name) ? <p className="bot-role">{TEST_BOT_ROLE}</p> : null}
