@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
+import { askConfirm } from '../confirm'
 import { Avatar, Empty, SectionHead } from '../ui'
 import { ExpandableText } from '../RichText'
 import { formatDue, hwStatus, isHwDoneBy, isMine, profileOf, relTime, todayStr, type Homework as Hw } from '../types'
@@ -182,8 +183,9 @@ export function Homework({ ctx }: { ctx: Ctx }) {
                   }
                 }}
                 onArchive={() => act('hw.archive', { id: h.id })}
-                onDelete={() => {
-                  if (window.confirm(`Delete "${h.title}"? This cannot be undone.`)) act('hw.delete', { id: h.id })
+                onDelete={async () => {
+                  const ok = await askConfirm(`ลบการบ้าน "${h.title}"? ลบแล้วกู้คืนไม่ได้`)
+                  if (ok) act('hw.delete', { id: h.id })
                 }}
               />
             ))}
