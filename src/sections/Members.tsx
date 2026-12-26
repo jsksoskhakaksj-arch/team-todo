@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
-import { Avatar, SectionHead } from '../ui'
-import { isTestBot, noOf, profileOf, relTime, TEST_BOT_ROLE, userIdOf, userNo } from '../types'
+import { Avatar, SectionHead, useMinuteTick } from '../ui'
+import { isTestBot, lastSeenOf, noOf, profileOf, relTime, seenAgo, TEST_BOT_ROLE, userIdOf, userNo } from '../types'
 
 interface Person {
   id: string
@@ -18,6 +18,7 @@ interface Person {
 export function Members({ ctx }: { ctx: Ctx }) {
   const { board, members, me, openProfile } = ctx
   const [q, setQ] = useState('')
+  useMinuteTick()
 
   const people = useMemo<Person[]>(() => {
     const byId = new Map<string, Person>()
@@ -163,6 +164,7 @@ export function Members({ ctx }: { ctx: Ctx }) {
           const prof = profileOf(board, p.name, personId)
           const linkOwner = Boolean(board.ownerId && personId && board.ownerId === personId)
           const isMe = p.id ? p.id === ctx.userId : p.name === me
+          const ago = p.online ? '' : seenAgo(lastSeenOf(board, p.name, personId || undefined))
           return (
           <article
             key={p.id || `name:${p.name}`}
@@ -185,7 +187,9 @@ export function Members({ ctx }: { ctx: Ctx }) {
                   {isTestBot(p.name) ? <span className="tag bot">BOT</span> : null}
                   {no ? <span className="tag uid">{no}</span> : null}
                 </h3>
-                <small>{p.online ? '🟢 Online now' : '⚪ Offline'}</small>
+                <small>
+                  {p.online ? '🟢 Online now' : ago ? `⚪ Offline · ออนไลน์ล่าสุด ${ago}` : '⚪ Offline'}
+                </small>
                 {isTestBot(p.name) && !prof?.bio ? (
                   <p className="bot-role">{TEST_BOT_ROLE}</p>
                 ) : null}
