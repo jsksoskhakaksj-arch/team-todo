@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
+import { askConfirm } from '../confirm'
 import { Em, Empty, SectionHead } from '../ui'
 import { dateStr, todayStr } from '../types'
 
@@ -282,7 +283,15 @@ export function Calendar({ ctx }: { ctx: Ctx }) {
                       {e.title}
                       <small className="ev-author">👤 {e.author}</small>
                     </span>
-                    <button type="button" className="icon-btn danger" onClick={() => act('event.delete', { id: e.id })} aria-label="Delete event">
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      onClick={async () => {
+                        const ok = await askConfirm(`ลบอีเวนต์ "${e.title}"? ลบแล้วกู้คืนไม่ได้`)
+                        if (ok) act('event.delete', { id: e.id })
+                      }}
+                      aria-label="Delete event"
+                    >
                       🗑
                     </button>
                   </li>
