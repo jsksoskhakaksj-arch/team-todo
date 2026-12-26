@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
+import { askConfirm } from '../confirm'
 import { Avatar, Emo, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { RichText } from '../RichText'
@@ -286,7 +287,7 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
             </span>
             <span className="grow">
               <strong>ทุกคนในทีม</strong>
-              <small>Team room · {members.length} online</small>
+              <small>Team room · {onlineNames.size} online</small>
             </span>
           </button>
           <div className="chat-sep">DIRECT MESSAGES</div>
@@ -544,7 +545,15 @@ function Bubble({
             ↩
           </button>
           {mine ? (
-            <button type="button" className="icon-btn tiny" title="Delete message" onClick={() => act('chat.delete', { id: m.id })}>
+            <button
+              type="button"
+              className="icon-btn tiny"
+              title="Delete message"
+              onClick={async () => {
+                const ok = await askConfirm('ลบข้อความนี้? ลบแล้วกู้คืนไม่ได้', { title: 'ลบข้อความ?' })
+                if (ok) act('chat.delete', { id: m.id })
+              }}
+            >
               🗑
             </button>
           ) : null}
