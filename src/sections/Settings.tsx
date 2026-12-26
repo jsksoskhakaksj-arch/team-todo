@@ -5,7 +5,7 @@ import type { NotificationsApi } from '../notifications'
 import type { GoogleUser } from '../useAuth'
 import { loadGoogleScript } from '../useAuth'
 
-export const APP_VERSION = 'UP 6.1.6'
+export const APP_VERSION = 'UP 6.1.7'
 
 interface Release {
   ver: string
@@ -16,6 +16,17 @@ interface Release {
 
 /** Full update history, from the first version to the latest. */
 export const RELEASES: Release[] = [
+  {
+    ver: 'UP 6.1.7',
+    date: '26 ธ.ค. 2026',
+    title: 'เพิ่มเวลา “ออนไลน์ล่าสุด …” ในหน้า Members',
+    items: [
+      'การ์ดสมาชิกที่ออฟไลน์ในหน้า Members แสดงเวลาที่ออนไลน์ล่าสุด เช่น “⚪ Offline · ออนไลน์ล่าสุด 3 ชั่วโมงที่แล้ว”',
+      'ใช้รูปแบบเวลาเดียวกับหน้าโปรไฟล์และแชท และอัปเดตเองทุก 30 วินาที',
+      'ถ้ายังไม่มีข้อมูลเวลาของคนนั้น จะแสดง “⚪ Offline” เหมือนเดิม',
+      'เปลี่ยนเลขเวอร์ชันเป็น UP 6.1.7',
+    ],
+  },
   {
     ver: 'UP 6.1.6',
     date: '26 ธ.ค. 2026',
