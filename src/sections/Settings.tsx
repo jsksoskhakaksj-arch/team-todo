@@ -5,7 +5,7 @@ import type { NotificationsApi } from '../notifications'
 import type { GoogleUser } from '../useAuth'
 import { loadGoogleScript } from '../useAuth'
 
-export const APP_VERSION = 'UP 6.1.5'
+export const APP_VERSION = 'UP 6.1.6'
 
 interface Release {
   ver: string
@@ -16,6 +16,19 @@ interface Release {
 
 /** Full update history, from the first version to the latest. */
 export const RELEASES: Release[] = [
+  {
+    ver: 'UP 6.1.6',
+    date: '26 ธ.ค. 2026',
+    title: 'ถาม “แน่ใจไหม?” ก่อนลบทุกปุ่ม',
+    items: [
+      'ทุกปุ่มลบจะขึ้นกล่องถาม “แน่ใจไหม?” ก่อนลบ กดแล้วไม่ลบทันทีอีกต่อไป',
+      'ใช้กล่องยืนยันเดียวกันทั้งเว็บ เป็นภาษาไทย ใช้ได้ทั้งคอมและมือถือ',
+      'ปุ่ม “ยกเลิก” ถูกเลือกไว้ก่อน จึงกด Enter หรือกด Esc หรือคลิกนอกกล่องเพื่อยกเลิกได้ทันที',
+      'ครอบคลุมปุ่มลบทั้ง 7 จุด: ข้อความแชท โพสต์ ประกาศ การบ้าน ไฟล์ คลังเก็บงาน และอีเวนต์ในปฏิทิน',
+      'แชทและปฏิทินเคยลบได้ทันทีไม่ถาม ตอนนี้ถามก่อนแล้ว',
+      'เปลี่ยนเลขเวอร์ชันเป็น UP 6.1.6',
+    ],
+  },
   {
     ver: 'UP 6.1.5',
     date: '24 ธ.ค. 2026',
