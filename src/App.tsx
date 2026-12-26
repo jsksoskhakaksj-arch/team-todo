@@ -20,6 +20,7 @@ import { ProfileModal, ProfilePage } from './sections/Profile'
 import { Settings } from './sections/Settings'
 import { useAuth } from './useAuth'
 import { startUpdateWatch } from './update-check'
+import { ConfirmHost } from './confirm'
 
 const NAV = [
   { id: 'home', label: 'Home', icon: '🏠' },
@@ -248,6 +249,16 @@ export default function App() {
     return 0
   }
   const badgeText = (n: number) => (n > 99 ? '99+' : String(n))
+  // One avatar per name in the top bar, even when a device has another id.
+  const onlinePeople = (() => {
+    const seen = new Set<string>()
+    return members.filter((m) => {
+      const key = m.name.trim().toLowerCase() || m.id
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+  })()
 
   return (
     <div className="app">
@@ -311,10 +322,10 @@ export default function App() {
               🔗 SHARE LINK
             </button>
             <div className="online-stack" title="Online now">
-              {members.slice(0, 5).map((m) => (
+              {onlinePeople.slice(0, 5).map((m) => (
                 <Avatar key={m.id} name={m.name} size={28} src={board ? profileOf(board, m.name, m.id)?.avatar : undefined} />
               ))}
-              {members.length > 5 ? <span className="av more">+{members.length - 5}</span> : null}
+              {onlinePeople.length > 5 ? <span className="av more">+{onlinePeople.length - 5}</span> : null}
             </div>
             <NotifBell
               list={notify.list}
@@ -493,6 +504,8 @@ export default function App() {
           </button>
         </div>
       ) : null}
+
+      <ConfirmHost />
 
       {askName ? (
         <div className="gate" role="dialog" aria-modal="true" aria-label="Your name">
