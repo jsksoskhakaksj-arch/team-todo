@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Ctx } from '../ui'
+import { askConfirm } from '../confirm'
 import { Avatar, Emo, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { ExpandableText, RichText } from '../RichText'
@@ -247,8 +248,9 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
               type="button"
               className="icon-btn danger"
               title="Delete"
-              onClick={() => {
-                if (window.confirm('Delete this announcement permanently?')) act('ann.delete', { id: a.id })
+              onClick={async () => {
+                const ok = await askConfirm(`ลบประกาศ "${a.title}"? ลบแล้วกู้คืนไม่ได้`)
+                if (ok) act('ann.delete', { id: a.id })
               }}
             >
               🗑
