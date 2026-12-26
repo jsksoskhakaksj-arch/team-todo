@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
+import { askConfirm } from '../confirm'
 import { Em, Empty, SectionHead } from '../ui'
 import { formatDue, fullTime, relTime, type ArchiveRec } from '../types'
 
@@ -133,8 +134,9 @@ export function Archive({ ctx }: { ctx: Ctx }) {
                   <button
                     type="button"
                     className="btn danger small"
-                    onClick={() => {
-                      if (window.confirm(`Delete "${r.title}" from the archive forever?`)) act('archive.delete', { id: r.id })
+                    onClick={async () => {
+                      const ok = await askConfirm(`ลบ "${r.title}" ออกจากคลังถาวร? กู้คืนไม่ได้`, { title: 'ลบถาวร?' })
+                      if (ok) act('archive.delete', { id: r.id })
                     }}
                   >
                     DELETE FOREVER

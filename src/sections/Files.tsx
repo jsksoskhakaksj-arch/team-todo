@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
+import { askConfirm } from '../confirm'
 import { Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { fmtSize, fullTime, isMine, relTime } from '../types'
@@ -153,8 +154,9 @@ export function Files({ ctx }: { ctx: Ctx }) {
                       type="button"
                       className="icon-btn danger"
                       title="Delete"
-                      onClick={() => {
-                        if (window.confirm(`Remove "${f.name}" from the library?`)) act('file.delete', { id: f.id })
+                      onClick={async () => {
+                        const ok = await askConfirm(`ลบไฟล์ "${f.name}" ออกจากคลัง?`)
+                        if (ok) act('file.delete', { id: f.id })
                       }}
                     >
                       🗑

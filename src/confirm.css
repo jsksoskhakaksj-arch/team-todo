@@ -1,0 +1,64 @@
+/* One shared card that asks "แน่ใจไหม?" before any delete. */
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(20, 16, 12, 0.58);
+  backdrop-filter: blur(5px);
+  animation: fadeIn 0.18s ease both;
+}
+.confirm-card {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 24px 20px 20px;
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.38);
+  animation: popCard 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+.confirm-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 24px;
+  line-height: 1;
+}
+.confirm-card h2 {
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.confirm-card p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.confirm-actions {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+}
+.confirm-actions .btn {
+  flex: 1;
+  justify-content: center;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-weight: 800;
+}
