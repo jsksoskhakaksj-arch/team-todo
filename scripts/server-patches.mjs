@@ -2,7 +2,6 @@
 // 1. Keep every user id in presence (two devices with the same name stay online).
 // 2. Apply a display-name change to posts, comments, chat and profiles,
 //    and repair old data when a board loads.
-// 3. Announcement comments accept text, image, and parent (for replies).
 // The script is idempotent: if the file is already patched, it does nothing.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -119,6 +118,14 @@ function renameUserName(board, userId, oldNames, newName) {
       if (typeof obj[field] === 'string' && obj[field] && sharedOld(obj[field])) {
         obj[field] = name
         changed = true
+      }
+    }
+    if (Array.isArray(obj.completedBy)) {
+      for (let i = 0; i < obj.completedBy.length; i++) {
+        if (sharedOld(obj.completedBy[i])) {
+          obj.completedBy[i] = name
+          changed = true
+        }
       }
     }
     if (Array.isArray(obj.likes)) {
@@ -240,6 +247,52 @@ if (!src.includes('if (!a || (!text && !image)) return false')) {
       return true
     }`
   mustFind(from, 'ann.comment block')
+  src = src.replace(from, to)
+  touched = true
+}
+
+/* 7. Remember when each person was last online. Save lastSeen on the board
+   member record on join and when the last tab closes, and send it out. */
+if (!src.includes('[last-seen]')) {
+  const joinAnchor = `      ws.user.no = known.no`
+  mustFind(joinAnchor, 'join user.no line')
+  src = src.replace(
+    joinAnchor,
+    `      // [last-seen] Remember this visit for the profile and chat status.
+      if (!known.lastSeen || Date.now() - known.lastSeen > 30_000) {
+        known.lastSeen = Date.now()
+        changed = true
+      }
+` + joinAnchor,
+  )
+  const from = `  ws.on('close', () => {
+    if (boardId) {
+      roomOf(boardId).delete(ws)
+      broadcast(boardId, presencePayload(boardId))
+    }
+  })`
+  const to = `  ws.on('close', () => {
+    if (!boardId) return
+    const room = roomOf(boardId)
+    room.delete(ws)
+    broadcast(boardId, presencePayload(boardId))
+    // [last-seen] Last tab of this person closed: save when they were active.
+    const closedId = ws.user && ws.user.id
+    if (!closedId) return
+    for (const u of room.values()) if (u.id === closedId) return
+    const seenAt = ws.lastSeen || Date.now()
+    ensureBoard(boardId)
+      .then((board) => {
+        const known = (board.members || []).find((m) => m && m.id === closedId)
+        if (known && seenAt > (known.lastSeen || 0)) {
+          known.lastSeen = seenAt
+          persist(boardId)
+          broadcast(boardId, { t: 'state', board })
+        }
+      })
+      .catch((err) => console.error(err.message))
+  })`
+  mustFind(from, 'ws close block')
   src = src.replace(from, to)
   touched = true
 }
