@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
+import { askConfirm } from '../confirm'
 import { Avatar, Emo, Empty, SectionHead } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { ExpandableText, RichText } from '../RichText'
@@ -445,8 +446,9 @@ function PostCard({
               type="button"
               className="icon-btn danger"
               title="Delete"
-              onClick={() => {
-                if (window.confirm('Delete this post permanently?')) act('post.delete', { id: p.id })
+              onClick={async () => {
+                const ok = await askConfirm('ลบโพสต์นี้? ลบแล้วกู้คืนไม่ได้')
+                if (ok) act('post.delete', { id: p.id })
               }}
             >
               🗑
