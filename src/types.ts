@@ -303,6 +303,31 @@ export function relTime(ts: number) {
   return new Date(ts).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
 }
 
+/** Last time this person was seen online (from the board member record). */
+export function lastSeenOf(board: Workspace, name: string, userId?: string) {
+  const list = board.members || []
+  const key = name.trim().toLowerCase()
+  const hit =
+    (userId && list.find((m) => m && m.id === userId)) ||
+    list.find((m) => m && m.name === name) ||
+    (key ? list.find((m) => m && m.name.trim().toLowerCase() === key) : undefined)
+  return hit?.lastSeen || 0
+}
+
+/** Thai text for how long ago a person was last online. Empty when unknown. */
+export function seenAgo(ts?: number) {
+  if (!ts) return ''
+  const s = Math.max(0, Math.floor((Date.now() - ts) / 1000))
+  if (s < 60) return 'เมื่อสักครู่'
+  const m = Math.floor(s / 60)
+  if (m < 60) return `${m} นาทีที่แล้ว`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h} ชั่วโมงที่แล้ว`
+  const d = Math.floor(h / 24)
+  if (d < 30) return `${d} วันที่แล้ว`
+  return new Date(ts).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
+}
+
 export function fullTime(ts: number) {
   return new Date(ts).toLocaleString('en-GB', {
     day: '2-digit',
