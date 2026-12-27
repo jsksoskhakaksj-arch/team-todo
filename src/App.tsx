@@ -18,6 +18,7 @@ import { Archive } from './sections/Archive'
 import { Chat } from './sections/Chat'
 import { ProfileModal, ProfilePage } from './sections/Profile'
 import { Settings } from './sections/Settings'
+import { TeamAi } from './sections/TeamAi'
 import { useAuth } from './useAuth'
 import { startUpdateWatch } from './update-check'
 import { ConfirmHost } from './confirm'
@@ -28,6 +29,7 @@ const NAV = [
   { id: 'announcements', label: 'Announcements', icon: '📢' },
   { id: 'community', label: 'Community', icon: '💬' },
   { id: 'chat', label: 'Chat', icon: '💭' },
+  { id: 'ai', label: 'Team AI', icon: '🤖' },
   { id: 'calendar', label: 'Calendar', icon: '📅' },
   { id: 'profile', label: 'Profile', icon: '👤' },
   { id: 'members', label: 'Members', icon: '👥' },
@@ -357,6 +359,8 @@ export default function App() {
             <Community ctx={ctx} />
           ) : page === 'chat' ? (
             <Chat ctx={ctx} initialPeer={chatPeer} />
+          ) : page === 'ai' ? (
+            <TeamAi ctx={ctx} />
           ) : page === 'profile' ? (
             <ProfilePage ctx={ctx} />
           ) : page === 'calendar' ? (

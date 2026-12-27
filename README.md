@@ -50,25 +50,29 @@ npm run dev
 
 เปิด http://localhost:5173 (Vite proxy ส่ง `/ws` ไปที่พอร์ต 3003)
 
-## ฐานข้อมูล
+## ฐานข้อมูล (Supabase Postgres)
 
-ตั้งค่า environment variable `DATABASE_URL` เป็น connection string ของ PostgreSQL เช่น
+ตั้งค่า environment variable `DATABASE_URL` เป็น connection string ของ Supabase Postgres แบบ **Session pooler** (ใช้ IPv4 ได้ ผ่าน Render)
 
+1. เข้า Supabase Dashboard → โปรเจกต์ของคุณ → **Connect**
+2. เลือก **Session pooler** (พอร์ต 5432) จะได้สตริงหน้าตาแบบนี้
+   ```
+   postgresql://postgres.[PROJECT-REF]:[PASSWORD]@aws-0-[REGION].pooler.supabase.com:5432/postgres?sslmode=require
+   ```
+3. แทน `[PASSWORD]` ด้วยรหัสฐานข้อมูล (ถ้ามีอักขระพิเศษให้ encode เช่น `@` → `%40`)
+4. เอาไปใส่ใน Render → บริการ **team-todo** → **Environment** → แก้ค่า `DATABASE_URL` แล้ว Save (Render จะ deploy ใหม่)
+
+เซิร์ฟเวอร์จะสร้างตาราง `boards`, `blobs`, `user_accounts`, `push_subs`, `push_config` ให้เองตอนเริ่ม เปิด `/api/health` แล้วดู `"storage":"postgres"` เพื่อยืนยันว่าเชื่อมต่อแล้ว
+
+**ถ้ามีข้อมูลเดิมอยู่ใน Render Postgres** ให้คัดลอกไป Supabase ก่อนเปลี่ยน `DATABASE_URL`:
+
+```bash
+SOURCE_DATABASE_URL="postgresql://...ของ Render เดิม..." \
+TARGET_DATABASE_URL="postgresql://...ของ Supabase..." \
+node scripts/migrate-to-supabase.mjs
 ```
-postgresql://user:password@host:5432/dbname?sslmode=require
-```
 
-เซิร์ฟเวอร์จะสร้างตารางให้เองตอนเริ่ม
-
-```sql
-create table if not exists boards (
-  id text primary key,
-  data jsonb not null,
-  updated_at timestamptz not null default now()
-);
-```
-
-แต่ละบอร์ดเก็บเป็นหนึ่งแถว (`id` = รหัสบอร์ด, `data` = งานและโน้ตทั้งหมด) ถ้าฐานเชื่อมไม่ได้ เซิร์ฟเวอร์จะกลับไปใช้ไฟล์ JSON
+สคริปต์จะคัดลอกบอร์ด รูป/ไฟล์ บัญชี Google และข้อมูลแจ้งเตือนให้ครบ (ถ้าไม่คัดลอก ข้อมูลเก่าจะไม่โผล่ใน Supabase)
 
 ## หลายบอร์ด
 
@@ -76,6 +80,25 @@ create table if not exists boards (
 
 - `/?b=team` บอร์ดหลัก
 - `/?b=marketing` อีกบอร์ดแยกข้อมูลกัน
+
+## Team AI (Gemini API ฟรี)
+
+หน้า **Team AI** ในเว็บมี 5 เครื่องมือ ทำงานจากข้อมูลจริงในบอร์ดผ่านเซิร์ฟเวอร์ Node (คีย์ไม่เคยถูกส่งไปที่เบราว์เซอร์)
+
+1. **Duplicate Detector** — ตรวจหางาน ประกาศ หรือโพสต์ที่ซ้ำ/คล้ายกัน (ใส่ชื่องานที่จะโพสต์เพื่อเทียบกับของเดิมได้)
+2. **Homework Summary** — สรุปการบ้านที่ต้องส่ง งานค้าง เลยกำหนด และใกล้ถึงกำหนด
+3. **AI Chat** — คุยกับ Team AI เรื่องข้อมูลในบอร์ด (บุคลิก Smart · Chill · Funny · Reliable)
+4. **Task Organizer** — วิเคราะห์งานและแนะนำลำดับความสำคัญ/การแบ่งงาน
+5. **Announcement Writer** — ร่างประกาศให้ตรวจแก้ก่อนเผยแพร่
+
+วิธีเปิดใช้:
+
+1. สร้างคีย์ฟรีที่ https://aistudio.google.com/apikey (Google AI Studio)
+2. Render → บริการ **team-todo** → **Environment** → เพิ่ม `GEMINI_API_KEY` = คีย์ที่ได้
+3. (ไม่บังคับ) เพิ่ม `GEMINI_MODEL` ถ้าอยากเปลี่ยนรุ่น โมเดลเริ่มต้นคือ `gemini-4-hydrogen` ซึ่งอยู่ในโควตาฟรี
+4. Save แล้วรอ deploy เปิด `/api/ai/status` ดู `"ready":true` แล้วเข้าเมนู **Team AI**
+
+Team AI อ่านเฉพาะข้อมูลบอร์ด (การบ้าน ประกาศ โพสต์ สมาชิก อีเวนต์ บันทึกทีม) ไม่ได้แก้ไขข้อมูลในบอร์ดเอง และไม่ส่งข้อความแชทส่วนตัวไปให้โมเดล
 
 ## ขึ้นออนไลน์
 
@@ -88,9 +111,9 @@ create table if not exists boards (
 3. กด **Apply** แล้วรอ build
 4. จะได้ลิงก์ `https://<ชื่อ>.onrender.com`
 
-`render.yaml` สร้างทั้ง web service และ PostgreSQL ให้ และส่ง `DATABASE_URL` เข้า service เอง
+`render.yaml` ตั้งค่าบริการ web service ไว้ให้แล้ว ส่วนฐานข้อมูลใช้ Supabase ตามหัวข้อด้านบน (บล็อก `databases` เดิมของ Render ยังเก็บไว้ในไฟล์เพื่อไม่ให้ Blueprint ลบฐานข้อมูลเก่าทิ้ง — เปลี่ยน `DATABASE_URL` ใน Render เป็นของ Supabase เอง)
 
-หมายเหตุ: PostgreSQL แพลนฟรีของ Render มีอายุจำกัด (ประมาณ 30 วัน) ถ้าต้องการอยู่ยาวให้ใช้ Neon, Supabase หรือ Render Postgres แบบเสียเงิน แล้วเอา connection string มาใส่ `DATABASE_URL`
+หมายเหตุ: PostgreSQL แพลนฟรีของ Render มีอายุจำกัด (ประมาณ 30 วัน) จึงย้ายมาใช้ Supabase และ Render ไม่รองรับ IPv6 ต้องใช้ Session pooler ของ Supabase (พอร์ต 5432) เท่านั้น
 
 ## หมายเหตุเรื่องความปลอดภัย
 
