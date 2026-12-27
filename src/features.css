@@ -150,6 +150,16 @@
   text-align: center;
   flex: none;
 }
+.nav-item.nav-soon {
+  position: relative;
+}
+.nav-item.nav-soon .nav-badge.soon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 0;
+}
 .bn-ico {
   position: relative;
   display: inline-flex;
@@ -175,7 +185,7 @@
 }
 .more-sheet {
   max-height: calc(100vh - 96px);
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 /* ---------- chat read receipts ---------- */
