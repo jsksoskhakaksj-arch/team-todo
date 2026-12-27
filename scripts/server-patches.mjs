@@ -330,6 +330,104 @@ if (!src.includes('[presence-mode]')) {
   touched = true
 }
 
+/* 9. Alternate ID link: a person sends a request to another user id, and that
+   other id accepts. Everyone then sees that both ids are the same person.
+   One alternate ID per person. */
+if (!src.includes('[id-links]')) {
+  const normFrom = `    ownerId: typeof b.ownerId === 'string' ? b.ownerId : '',
+    members: Array.isArray(b.members) ? b.members.filter((m) => m && m.id).slice(0, 300) : [],
+  }
+}`
+  const normTo = `    ownerId: typeof b.ownerId === 'string' ? b.ownerId : '',
+    members: Array.isArray(b.members) ? b.members.filter((m) => m && m.id).slice(0, 300) : [],
+    // [id-links] Alternate ID links and open requests.
+    idLinks: Array.isArray(b.idLinks) ? b.idLinks.filter((l) => l && l.id && l.a && l.b).slice(-100) : [],
+    idLinkRequests: Array.isArray(b.idLinkRequests)
+      ? b.idLinkRequests.filter((r) => r && r.id && r.fromId && r.toId).slice(-50)
+      : [],
+  }
+}`
+  mustFind(normFrom, 'normalize members block')
+  src = src.replace(normFrom, normTo)
+  const opAnchor = `    case 'archive.delete': {
+      board.archive = board.archive.filter((x) => x.id !== d.id)
+      return true
+    }`
+  mustFind(opAnchor, 'archive.delete block')
+  const ops = opAnchor + `
+
+    // [id-links] Alternate ID: send a request to another id, and that id accepts.
+    case 'idlink.request': {
+      if (!meId) return false
+      const targetId = str(d.to, 40)
+      if (!targetId || targetId === meId) return false
+      const links = Array.isArray(board.idLinks) ? board.idLinks : []
+      const requests = Array.isArray(board.idLinkRequests) ? board.idLinkRequests : []
+      const target = (board.members || []).find((m) => m && m.id === targetId)
+      if (!target) return false
+      if (links.some((l) => l && (l.a === meId || l.b === meId || l.a === targetId || l.b === targetId))) {
+        return false
+      }
+      const rest = requests.filter((r) => r && r.fromId !== meId)
+      rest.push({
+        id: uid(),
+        fromId: meId,
+        fromName: me,
+        toId: targetId,
+        toName: target.name,
+        createdAt: Date.now(),
+      })
+      board.idLinks = links
+      board.idLinkRequests = rest.slice(-50)
+      return true
+    }
+    case 'idlink.cancel': {
+      const requests = Array.isArray(board.idLinkRequests) ? board.idLinkRequests : []
+      const next = requests.filter((r) => !(r && r.id === d.id && r.fromId === meId))
+      if (next.length === requests.length) return false
+      board.idLinkRequests = next
+      return true
+    }
+    case 'idlink.accept': {
+      const links = Array.isArray(board.idLinks) ? board.idLinks : []
+      const requests = Array.isArray(board.idLinkRequests) ? board.idLinkRequests : []
+      const req = requests.find((r) => r && r.id === d.id && r.toId === meId && r.fromId && r.fromId !== meId)
+      if (!req) return false
+      if (!(board.members || []).some((m) => m && m.id === req.fromId)) return false
+      if (links.some((l) => l && (l.a === meId || l.b === meId || l.a === req.fromId || l.b === req.fromId))) {
+        return false
+      }
+      links.push({ id: uid(), a: req.fromId, b: meId, createdAt: Date.now() })
+      board.idLinks = links.slice(-100)
+      board.idLinkRequests = requests.filter(
+        (r) =>
+          r &&
+          r.id !== req.id &&
+          r.fromId !== meId &&
+          r.toId !== meId &&
+          r.fromId !== req.fromId &&
+          r.toId !== req.fromId,
+      )
+      return true
+    }
+    case 'idlink.reject': {
+      const requests = Array.isArray(board.idLinkRequests) ? board.idLinkRequests : []
+      const next = requests.filter((r) => !(r && r.id === d.id && r.toId === meId))
+      if (next.length === requests.length) return false
+      board.idLinkRequests = next
+      return true
+    }
+    case 'idlink.unlink': {
+      const links = Array.isArray(board.idLinks) ? board.idLinks : []
+      const next = links.filter((l) => !(l && (l.a === meId || l.b === meId)))
+      if (next.length === links.length) return false
+      board.idLinks = next
+      return true
+    }`
+  src = src.replace(opAnchor, ops)
+  touched = true
+}
+
 if (touched) {
   fs.writeFileSync(file, src)
   console.log('server-patches: server/index.js updated')
