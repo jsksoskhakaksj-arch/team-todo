@@ -145,9 +145,14 @@ export interface BoardMember {
   color?: string
   joinedAt: number
   lastSeen?: number
+  /** How this person wants their status shown. Missing means 'online'. */
+  statusMode?: StatusMode
   /** Number of this user on the board, in join order (1, 2, 3…). */
   no?: number
 }
+
+/** Presence display: normal online/offline, do not disturb, or hidden. */
+export type StatusMode = 'online' | 'dnd' | 'hidden'
 
 export interface Workspace {
   id: string
@@ -312,6 +317,34 @@ export function lastSeenOf(board: Workspace, name: string, userId?: string) {
     list.find((m) => m && m.name === name) ||
     (key ? list.find((m) => m && m.name.trim().toLowerCase() === key) : undefined)
   return hit?.lastSeen || 0
+}
+
+/** How a person wants their status shown (default: normal online/offline). */
+export function statusModeOf(board: Workspace, name: string, userId?: string): StatusMode {
+  const list = board.members || []
+  const key = name.trim().toLowerCase()
+  const hit =
+    (userId && list.find((m) => m && m.id === userId)) ||
+    list.find((m) => m && m.name === name) ||
+    (key ? list.find((m) => m && m.name.trim().toLowerCase() === key) : undefined)
+  const mode = hit?.statusMode
+  return mode === 'dnd' || mode === 'hidden' ? mode : 'online'
+}
+
+/** Status line for a person: online/offline text, “ห้ามรบกวน”, or '' when hidden. */
+export function presenceText(
+  board: Workspace,
+  name: string,
+  userId: string | undefined,
+  online: boolean,
+  onlineLabel = 'Online now',
+) {
+  const mode = statusModeOf(board, name, userId)
+  if (mode === 'hidden') return ''
+  if (mode === 'dnd') return '🔴 ห้ามรบกวน'
+  if (online) return `🟢 ${onlineLabel}`
+  const ago = seenAgo(lastSeenOf(board, name, userId))
+  return ago ? `⚪ Offline · ออนไลน์ล่าสุด ${ago}` : '⚪ Offline'
 }
 
 /** Thai text for how long ago a person was last online. Empty when unknown. */

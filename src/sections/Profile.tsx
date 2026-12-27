@@ -3,7 +3,7 @@ import type { Ctx } from '../ui'
 import { Avatar, Emo, Empty, PALETTE, SectionHead, useMinuteTick } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { ExpandableText, RichText } from '../RichText'
-import { isMine, isTestBot, lastSeenOf, noOf, POST_CATS, profileOf, relTime, seenAgo, TEST_BOT_ROLE, userIdOf, userNo, type Post } from '../types'
+import { isMine, isTestBot, noOf, POST_CATS, presenceText, profileOf, relTime, statusModeOf, TEST_BOT_ROLE, userIdOf, userNo, type Post, type StatusMode } from '../types'
 
 function useProfileData(ctx: Ctx, name: string) {
   const { board } = ctx
@@ -61,8 +61,7 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
     (m) => (uid ? m.id === uid : m.name === name) || (!!nameKey && m.name.trim().toLowerCase() === nameKey),
   )
   useMinuteTick()
-  const ago = online ? '' : seenAgo(lastSeenOf(ctx.board, name, uid))
-  const status = online ? '🟢 Online now' : ago ? `⚪ Offline · ออนไลน์ล่าสุด ${ago}` : '⚪ Offline'
+  const status = presenceText(ctx.board, name, uid, online)
   const no = userNo(noOf(ctx, name, uid))
   const linkOwner = Boolean(ctx.board.ownerId && uid && ctx.board.ownerId === uid)
   return (
@@ -78,10 +77,13 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
           {isTestBot(name) ? <span className="tag bot">BOT</span> : null}
           {no ? <span className="tag uid">{no}</span> : null}
         </h3>
-        <small className="muted">
-          {status}
-          {no ? ` · USER ${no}` : ''}
-        </small>
+        {status || no ? (
+          <small className="muted">
+            {status}
+            {status && no ? ' · ' : ''}
+            {no ? `USER ${no}` : ''}
+          </small>
+        ) : null}
         {isTestBot(name) ? <p className="bot-role">{TEST_BOT_ROLE}</p> : null}
         {profile?.bio ? (
           <p className="profile-bio">
@@ -187,6 +189,7 @@ function ProfileEditor({ ctx, name }: { ctx: Ctx; name: string }) {
   const [avatar, setAvatar] = useState(profile?.avatar || '')
   const [color, setColor] = useState(profile?.color || PALETTE[0])
   const [showPosts, setShowPosts] = useState(profile?.privacy?.showPosts !== false)
+  const [statusMode, setStatusMode] = useState<StatusMode>(() => statusModeOf(ctx.board, name, ctx.userId))
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
 
@@ -209,7 +212,7 @@ function ProfileEditor({ ctx, name }: { ctx: Ctx; name: string }) {
 
   const save = (e: React.FormEvent) => {
     e.preventDefault()
-    act('profile.update', { bio, avatar, color, showPosts })
+    act('profile.update', { bio, avatar, color, showPosts, statusMode })
     setMsg('บันทึกโปรไฟล์แล้ว')
   }
 
@@ -264,6 +267,37 @@ function ProfileEditor({ ctx, name }: { ctx: Ctx; name: string }) {
           <span>แสดงประวัติการโพสต์ในโปรไฟล์ของฉัน (ให้คนอื่นดูได้)</span>
         </label>
         <small className="muted">ถ้าปิด คนอื่นจะไม่เห็นประวัติโพสต์ของคุณ</small>
+      </div>
+      <div className="privacy-box">
+        <strong>🟢 การแสดงสถานะ · Status display</strong>
+        <label className="check-row">
+          <input
+            type="radio"
+            name="status-mode"
+            checked={statusMode === 'online'}
+            onChange={() => setStatusMode('online')}
+          />
+          <span>มีออนไลน์ — แสดงออนไลน์ และตอนออฟไลน์จะขึ้นว่าใช้งานล่าสุดเมื่อไหร่ตามปกติ</span>
+        </label>
+        <label className="check-row">
+          <input
+            type="radio"
+            name="status-mode"
+            checked={statusMode === 'dnd'}
+            onChange={() => setStatusMode('dnd')}
+          />
+          <span>ห้ามรบกวน — ขึ้นว่า “🔴 ห้ามรบกวน” แทนทั้งออนไลน์และออฟไลน์</span>
+        </label>
+        <label className="check-row">
+          <input
+            type="radio"
+            name="status-mode"
+            checked={statusMode === 'hidden'}
+            onChange={() => setStatusMode('hidden')}
+          />
+          <span>ไม่แสดง — ไม่ขึ้นสถานะอะไรเลย</span>
+        </label>
+        <small className="muted">ใช้กับหน้าโปรไฟล์ แชท และหน้า Members · กด SAVE PROFILE เพื่อบันทึก</small>
       </div>
       <div className="form-foot">
         <button type="button" className="btn" onClick={openNameGate}>

@@ -297,6 +297,39 @@ if (!src.includes('[last-seen]')) {
   touched = true
 }
 
+/* 8. Presence mode: each member chooses how their status is shown:
+   normal (online + last seen), do not disturb, or hidden. */
+if (!src.includes('[presence-mode]')) {
+  const from = `        privacy: {
+          showPosts: 'showPosts' in d ? !!d.showPosts : prev.privacy ? prev.privacy.showPosts !== false : true,
+        },
+        updatedAt: Date.now(),
+      }
+      return true
+    }`
+  const to = `        privacy: {
+          showPosts: 'showPosts' in d ? !!d.showPosts : prev.privacy ? prev.privacy.showPosts !== false : true,
+        },
+        updatedAt: Date.now(),
+      }
+      // [presence-mode] Save how this person wants their status shown.
+      const member = (board.members || []).find((m) => m && m.id === meId)
+      if (member) {
+        const wanted =
+          d.statusMode === 'dnd' || d.statusMode === 'hidden'
+            ? d.statusMode
+            : d.statusMode === 'online'
+              ? 'online'
+              : member.statusMode || 'online'
+        if (member.statusMode !== wanted) member.statusMode = wanted
+      }
+      return true
+    }`
+  mustFind(from, 'profile.update block')
+  src = src.replace(from, to)
+  touched = true
+}
+
 if (touched) {
   fs.writeFileSync(file, src)
   console.log('server-patches: server/index.js updated')
