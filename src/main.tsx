@@ -25,6 +25,7 @@ import './bot.css'
 import './update.css'
 import './duplicates.css'
 import './confirm.css'
+import './ai.css'
 import './notif-click'
 import { applySkin, readSkin } from './skins'
 
