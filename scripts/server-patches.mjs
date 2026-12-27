@@ -428,6 +428,21 @@ if (!src.includes('[id-links]')) {
   touched = true
 }
 
+/* 10. Team AI gateway: free Gemini API endpoint. The key stays on the server
+   (GEMINI_API_KEY in Render → Environment), never in the browser. */
+if (!src.includes('[team-ai]')) {
+  const importAnchor = `import { createPush } from './push.js'`
+  mustFind(importAnchor, 'push import')
+  src = src.replace(importAnchor, importAnchor + `\nimport { createAi } from './ai.js' // [team-ai]`)
+  const appAnchor = `const app = express()\napp.get('/api/health'`
+  mustFind(appAnchor, 'express app')
+  src = src.replace(
+    appAnchor,
+    `const app = express()\n// [team-ai] Gemini-powered Team AI routes (/api/ai, /api/ai/status).\ncreateAi({ app, ensureBoard, pool, env: process.env })\napp.get('/api/health'`,
+  )
+  touched = true
+}
+
 if (touched) {
   fs.writeFileSync(file, src)
   console.log('server-patches: server/index.js updated')
