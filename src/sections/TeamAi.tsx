@@ -16,6 +16,29 @@ const TOOLS: { id: Mode; icon: string; title: string; desc: string }[] = [
 
 const CHAT_GREETING = 'ไง! My Bro พร้อมช่วยแล้ว 🤙 ถามเรื่องการบ้าน ประกาศ งานในบอร์ด หรือจะให้ช่วยคิดอะไรก็ได้เลย'
 
+const chatStorageKey = (boardId: string) => `team-ai-chat:${boardId}`
+
+function loadChatMessages(boardId: string): ChatMsg[] {
+  try {
+    const raw = localStorage.getItem(chatStorageKey(boardId))
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed as ChatMsg[]
+    }
+  } catch {
+    /* ignore broken storage */
+  }
+  return [{ role: 'ai', text: CHAT_GREETING }]
+}
+
+function saveChatMessages(boardId: string, msgs: ChatMsg[]) {
+  try {
+    localStorage.setItem(chatStorageKey(boardId), JSON.stringify(msgs.slice(-50)))
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
 const PERSONA_POINTS = [
   'คุยเหมือนเพื่อนในกลุ่ม เป็นธรรมชาติ',
   'กล้าแสดงความคิดเห็นและเตือนเมื่อเห็นปัญหา',
@@ -65,7 +88,7 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
   const [dDesc, setDDesc] = useState('')
   const [topic, setTopic] = useState('')
 
-  const [messages, setMessages] = useState<ChatMsg[]>([{ role: 'ai', text: CHAT_GREETING }])
+  const [messages, setMessages] = useState<ChatMsg[]>(() => loadChatMessages(boardId))
   const [chatInput, setChatInput] = useState('')
   const chatLogRef = useRef<HTMLDivElement | null>(null)
 
@@ -89,6 +112,10 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
     const el = chatLogRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [messages, busy, tool])
+
+  useEffect(() => {
+    saveChatMessages(boardId, messages)
+  }, [boardId, messages])
 
   const ready = status?.ready === true
 
@@ -367,7 +394,9 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
                   className="btn"
                   disabled={busy !== null}
                   onClick={() => {
-                    setMessages([{ role: 'ai', text: CHAT_GREETING }])
+                    const fresh: ChatMsg[] = [{ role: 'ai', text: CHAT_GREETING }]
+                    setMessages(fresh)
+                    saveChatMessages(boardId, fresh)
                     setErrors((e) => ({ ...e, chat: '' }))
                   }}
                 >
