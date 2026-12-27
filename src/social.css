@@ -593,6 +593,14 @@ label.file-btn {
   flex: none;
   accent-color: var(--coral);
 }
+.privacy-box .check-row {
+  align-items: flex-start;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.privacy-box .check-row input {
+  margin-top: 2px;
+}
 .profile-history {
   display: flex;
   flex-direction: column;

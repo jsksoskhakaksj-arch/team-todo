@@ -4,7 +4,7 @@ import { askConfirm } from '../confirm'
 import { Avatar, Emo, Empty, SectionHead, useMinuteTick } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { RichText } from '../RichText'
-import { fmtSize, fullTime, isMine, lastSeenOf, profileOf, relTime, seenAgo, type Attachment, type ChatMessage } from '../types'
+import { fmtSize, fullTime, isMine, presenceText, profileOf, relTime, type Attachment, type ChatMessage } from '../types'
 
 const MAX_VOICE_SEC = 120
 const VOICE_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
@@ -66,12 +66,8 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
 
   const onlineNames = useMemo(() => new Set(members.map((m) => m.name)), [members])
   useMinuteTick()
-  // Online now, or when this person was last online.
-  const statusText = (n: string) => {
-    if (onlineNames.has(n)) return '🟢 Online'
-    const ago = seenAgo(lastSeenOf(board, n))
-    return ago ? `⚪ Offline · ออนไลน์ล่าสุด ${ago}` : '⚪ Offline'
-  }
+  // Online now, last online, “ห้ามรบกวน”, or '' when the person hides it.
+  const statusText = (n: string) => presenceText(board, n, undefined, onlineNames.has(n), 'Online')
 
   // Name of a reader id, so team chat can show who has read a message.
   const nameOfId = (id: string) => {
@@ -304,7 +300,7 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
               <Avatar name={n} size={30} src={profileOf(board, n)?.avatar} />
               <span className="grow">
                 <strong>{n}</strong>
-                <small>{statusText(n)}</small>
+                {statusText(n) ? <small>{statusText(n)}</small> : null}
               </span>
             </button>
           ))}
@@ -321,7 +317,7 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
                   <button type="button" className="name-btn" onClick={() => openProfile(peer)}>
                     <strong>{peer}</strong>
                   </button>
-                  <small className="muted">{statusText(peer)}</small>
+                  {statusText(peer) ? <small className="muted">{statusText(peer)}</small> : null}
                 </div>
               </>
             ) : (

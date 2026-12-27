@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, SectionHead, useMinuteTick } from '../ui'
-import { isTestBot, lastSeenOf, noOf, profileOf, relTime, seenAgo, TEST_BOT_ROLE, userIdOf, userNo } from '../types'
+import { isTestBot, noOf, presenceText, profileOf, relTime, statusModeOf, TEST_BOT_ROLE, userIdOf, userNo } from '../types'
 
 interface Person {
   id: string
@@ -164,11 +164,13 @@ export function Members({ ctx }: { ctx: Ctx }) {
           const prof = profileOf(board, p.name, personId)
           const linkOwner = Boolean(board.ownerId && personId && board.ownerId === personId)
           const isMe = p.id ? p.id === ctx.userId : p.name === me
-          const ago = p.online ? '' : seenAgo(lastSeenOf(board, p.name, personId || undefined))
+          const mode = statusModeOf(board, p.name, personId || undefined)
+          const status = presenceText(board, p.name, personId || undefined, p.online)
+          const showOnline = p.online && mode === 'online'
           return (
           <article
             key={p.id || `name:${p.name}`}
-            className={`card member-card clickable ${p.online ? 'online' : ''}`}
+            className={`card member-card clickable ${showOnline ? 'online' : ''}`}
             onClick={() => openProfile(p.name)}
             role="button"
             tabIndex={0}
@@ -187,9 +189,7 @@ export function Members({ ctx }: { ctx: Ctx }) {
                   {isTestBot(p.name) ? <span className="tag bot">BOT</span> : null}
                   {no ? <span className="tag uid">{no}</span> : null}
                 </h3>
-                <small>
-                  {p.online ? '🟢 Online now' : ago ? `⚪ Offline · ออนไลน์ล่าสุด ${ago}` : '⚪ Offline'}
-                </small>
+                {status ? <small>{status}</small> : null}
                 {isTestBot(p.name) && !prof?.bio ? (
                   <p className="bot-role">{TEST_BOT_ROLE}</p>
                 ) : null}
