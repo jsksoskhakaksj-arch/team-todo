@@ -154,6 +154,26 @@ export interface BoardMember {
 /** Presence display: normal online/offline, do not disturb, or hidden. */
 export type StatusMode = 'online' | 'dnd' | 'hidden'
 
+/** Accepted link between a primary ID and an alternate ID of one person. */
+export interface IdLink {
+  id: string
+  /** User id that sent the request (primary ID). */
+  a: string
+  /** User id that accepted (alternate ID). */
+  b: string
+  createdAt: number
+}
+
+/** Open request to link another user id as an alternate ID. */
+export interface IdLinkRequest {
+  id: string
+  fromId: string
+  fromName: string
+  toId: string
+  toName: string
+  createdAt: number
+}
+
 export interface Workspace {
   id: string
   name: string
@@ -170,6 +190,10 @@ export interface Workspace {
   ownerId?: string
   /** Everyone who has joined this board at least once. */
   members?: BoardMember[]
+  /** Primary ID <-> alternate ID links accepted on this board. */
+  idLinks?: IdLink[]
+  /** Open alternate-ID requests waiting for the other ID to accept. */
+  idLinkRequests?: IdLinkRequest[]
   createdAt: number
 }
 
@@ -329,6 +353,29 @@ export function statusModeOf(board: Workspace, name: string, userId?: string): S
     (key ? list.find((m) => m && m.name.trim().toLowerCase() === key) : undefined)
   const mode = hit?.statusMode
   return mode === 'dnd' || mode === 'hidden' ? mode : 'online'
+}
+
+/** Accepted alternate-ID link of a person. Null when not linked. */
+export function idLinkOf(
+  board: Workspace,
+  userId?: string,
+): { link: IdLink; otherId: string; otherIsAlt: boolean } | null {
+  if (!userId) return null
+  const link = (board.idLinks || []).find((l) => l && (l.a === userId || l.b === userId))
+  if (!link) return null
+  if (link.a === userId) return { link, otherId: link.b, otherIsAlt: true }
+  return { link, otherId: link.a, otherIsAlt: false }
+}
+
+/** Current name of a person on this board by user id. */
+export function nameOfId(board: Workspace, id: string, live?: Member[]): string {
+  if (!id) return ''
+  const l = (live || []).find((m) => m && m.id === id)
+  if (l) return l.name
+  const s = (board.members || []).find((m) => m && m.id === id)
+  if (s) return s.name
+  const p = Object.values(board.profiles || {}).find((v) => v && v.userId === id)
+  return p?.name || ''
 }
 
 /** Status line for a person: online/offline text, “ห้ามรบกวน”, or '' when hidden. */

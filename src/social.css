@@ -666,6 +666,65 @@ label.file-btn {
   letter-spacing: 0.04em;
 }
 
+/* alternate ID link */
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--coral);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.idlink-line {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.tag.altid {
+  background: #e6f1ff;
+  color: #2c5bc4;
+}
+.altid-box {
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.altid-box h4 {
+  font-size: 15px;
+  font-weight: 900;
+}
+.altid-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: #fbf8f2;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 11px;
+  font-size: 13px;
+}
+.altid-row small {
+  display: block;
+  font-size: 11px;
+  margin-top: 2px;
+}
+.altid-form {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.altid-form select {
+  flex: 1;
+  min-width: 180px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
 @media (max-width: 760px) {
   .chat-layout {
     grid-template-columns: 1fr;
