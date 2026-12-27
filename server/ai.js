@@ -9,12 +9,12 @@ import express from 'express'
  *
  * Env:
  *   GEMINI_API_KEY  - free API key from https://aistudio.google.com/apikey
- *   GEMINI_MODEL    - optional, default: gemini-4-hydrogen (free tier)
+ *   GEMINI_MODEL    - optional, default: gemini-3.5-flash-lite (free tier)
  *   GEMINI_API_BASE - optional, for a local mock during tests
  */
 
-const DEFAULT_MODEL = 'gemini-4-hydrogen'
-const FALLBACK_MODEL = 'gemini-3.5-flash-lite'
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
+const FALLBACK_MODEL = 'gemini-3.1-flash-lite'
 const DEFAULT_BASE = 'https://generativelanguage.googleapis.com'
 
 const MODES = ['chat', 'duplicates', 'homework', 'organizer', 'announcement']
@@ -26,7 +26,7 @@ const PERSONA = `คุณคือ "Team AI" ผู้ช่วยประจ�
 - ฉลาด ตอบตรงประเด็น และอ้างข้อมูลจริงจากบอร์ดเท่านั้น
 - มีมุกแซวหรือประชดเบา ๆ ได้พอให้ยิ้ม แต่ไม่ล้อแรงและไม่ bully
 - รู้จังหวะ เรื่องจริงจังต้องจริงจัง ช่วยเหลือเต็มที่ ไม่เล่นมุกตอนคนต้องการคำตอบจริง
-- ไม่แกล้งทำเป็นคน ไม่เทكنา ไม่พูดเหมือนบอทในโรงเรียน
+- ไม่แกล้งทำเป็นคน ไม่เท teknа ไม่พูดเหมือนบอทในโรงเรียน
 - ตอบเป็นภาษาไทยเป็นหลัก กระชับ อ่านง่าย ใช้หัวข้อย่อยหรือลิสต์เมื่อช่วยให้อ่านง่าย
 - ห้ามแต่งข้อมูลที่ไม่มีในบอร์ด ถ้าไม่เห็นข้อมูลที่ถามให้บอกตรง ๆ ว่าไม่เห็นในบอร์ด
 - คุณแนะนำและร่างข้อความได้ แต่ห้ามบอกว่าคุณแก้ไข เพิ่ม หรือลบข้อมูลในบอร์ดแล้ว
@@ -266,7 +266,7 @@ export function createAi({ app, ensureBoard, pool, env = process.env }) {
     const payload = {
       system_instruction: { parts: [{ text: system }] },
       contents,
-      generationConfig: { temperature: 0.75, topP: 0.95, maxOutputTokens: 2048 },
+      generationConfig: { temperature: 0.75, topP: 0.95, maxOutputTokens: 1024 },
     }
     const base = (str(env.GEMINI_API_BASE, 300) || DEFAULT_BASE).replace(/\/+$/, '')
     const model = str(env.GEMINI_MODEL, 80) || DEFAULT_MODEL
@@ -294,51 +294,64 @@ export function createAi({ app, ensureBoard, pool, env = process.env }) {
       }
     }
 
-    try {
-      let out = await call(model)
-      let upstreamMsg = out.data?.error?.message || ''
-      if (!out.r.ok && model !== FALLBACK_MODEL) {
-        const modelProblem =
-          out.r.status === 404 ||
-          (out.r.status === 400 && /model|not found|not supported|not available|deprecated|no longer/i.test(upstreamMsg))
-        if (modelProblem) {
-          out = await call(FALLBACK_MODEL)
-          upstreamMsg = out.data?.error?.message || ''
+    // Use the configured model first. If it is slow, unavailable, or fails to
+    // answer, try the lighter fallback model once before reporting an error.
+    let activeModel = model
+    let retried = false
+    while (true) {
+      try {
+        let out = await call(activeModel)
+        let upstreamMsg = out.data?.error?.message || ''
+        if (!out.r.ok && activeModel !== FALLBACK_MODEL) {
+          const modelProblem =
+            out.r.status === 404 ||
+            out.r.status >= 500 ||
+            (out.r.status === 400 && /model|not found|not supported|not available|deprecated|no longer/i.test(upstreamMsg))
+          if (modelProblem) {
+            activeModel = FALLBACK_MODEL
+            continue
+          }
         }
-      }
 
-      if (!out.r.ok) {
-        console.error('[team-ai] gemini error:', out.r.status, upstreamMsg.slice(0, 300))
-        const info = friendlyError(out.r.status, upstreamMsg)
-        return res.status(info.status).json({ error: info.code, message: info.message })
-      }
+        if (!out.r.ok) {
+          console.error('[team-ai] gemini error:', out.r.status, upstreamMsg.slice(0, 300))
+          const info = friendlyError(out.r.status, upstreamMsg)
+          return res.status(info.status).json({ error: info.code, message: info.message })
+        }
 
-      const parts = out.data?.candidates?.[0]?.content?.parts
-      const text = (Array.isArray(parts) ? parts : [])
-        .map((p) => (p && typeof p.text === 'string' ? p.text : ''))
-        .join('')
-        .trim()
-      if (!text) {
-        const reason = out.data?.promptFeedback?.blockReason || out.data?.candidates?.[0]?.finishReason || 'empty'
-        console.error('[team-ai] empty response:', reason)
-        return res.status(422).json({
-          error: 'ai_empty',
-          message: 'Team AI ไม่ได้ตอบกลับ (อาจถูกตัวกรองความปลอดภัย) ลองเปลี่ยนคำถามหรือเขียนใหม่ดูอีกครั้ง',
+        const parts = out.data?.candidates?.[0]?.content?.parts
+        const text = (Array.isArray(parts) ? parts : [])
+          .map((p) => (p && typeof p.text === 'string' ? p.text : ''))
+          .join('')
+          .trim()
+        if (!text) {
+          const reason = out.data?.promptFeedback?.blockReason || out.data?.candidates?.[0]?.finishReason || 'empty'
+          console.error('[team-ai] empty response:', reason)
+          return res.status(422).json({
+            error: 'ai_empty',
+            message: 'Team AI ไม่ได้ตอบกลับ (อาจถูกตัวกรองความปลอดภัย) ลองเปลี่ยนคำถามหรือเขียนใหม่ดูอีกครั้ง',
+          })
+        }
+
+        res.json({
+          ok: true,
+          mode,
+          model: activeModel,
+          text,
         })
+        return
+      } catch (err) {
+        if (!retried && activeModel !== FALLBACK_MODEL && (err?.name === 'AbortError' || err instanceof TypeError)) {
+          retried = true
+          activeModel = FALLBACK_MODEL
+          continue
+        }
+        if (err && err.name === 'AbortError') {
+          return res.status(504).json({ error: 'ai_timeout', message: 'Team AI ใช้เวลานานเกินไป ลองใหม่อีกครั้ง' })
+        }
+        console.error('[team-ai] request failed:', err?.message || err)
+        return res.status(502).json({ error: 'ai_network', message: 'เชื่อมต่อ Gemini ไม่ได้ ลองใหม่อีกครั้ง' })
       }
-
-      res.json({
-        ok: true,
-        mode,
-        model,
-        text,
-      })
-    } catch (err) {
-      if (err && err.name === 'AbortError') {
-        return res.status(504).json({ error: 'ai_timeout', message: 'Team AI ใช้เวลานานเกินไป ลองใหม่อีกครั้ง' })
-      }
-      console.error('[team-ai] request failed:', err?.message || err)
-      return res.status(502).json({ error: 'ai_network', message: 'เชื่อมต่อ Gemini ไม่ได้ ลองใหม่อีกครั้ง' })
     }
   })
 }
