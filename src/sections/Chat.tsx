@@ -4,7 +4,7 @@ import { askConfirm } from '../confirm'
 import { Avatar, Emo, Empty, SectionHead, useMinuteTick } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { RichText } from '../RichText'
-import { fmtSize, fullTime, isMine, presenceText, profileOf, relTime, type Attachment, type ChatMessage } from '../types'
+import { fmtSize, fullTime, idLinkOf, isMine, presenceText, profileOf, relTime, userIdOf, type Attachment, type ChatMessage } from '../types'
 
 const MAX_VOICE_SEC = 120
 const VOICE_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
@@ -65,9 +65,24 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
   }, [board.profiles, board.members, board.chat, members, me, q])
 
   const onlineNames = useMemo(() => new Set(members.map((m) => m.name)), [members])
+  const onlineIds = useMemo(() => new Set(members.map((m) => m.id)), [members])
   useMinuteTick()
+  // Alternate id linked to a person, so everyone sees both ids are one person.
+  const altNameOf = (n: string) => {
+    const id = userIdOf(ctx, n)
+    const link = idLinkOf(board, id)
+    if (!link) return ''
+    return nameOfId(link.otherId)
+  }
   // Online now, last online, “ห้ามรบกวน”, or '' when the person hides it.
-  const statusText = (n: string) => presenceText(board, n, undefined, onlineNames.has(n), 'Online')
+  const statusText = (n: string) => {
+    const id = userIdOf(ctx, n)
+    const altId = idLinkOf(board, id)?.otherId || ''
+    const online = onlineNames.has(n) || (!!altId && onlineIds.has(altId))
+    return presenceText(board, n, id || undefined, online, 'Online')
+  }
+  const personLine = (n: string) =>
+    [statusText(n), altNameOf(n) ? `🔗 ไอดีเดียวกันกับ ${altNameOf(n)}` : ''].filter(Boolean).join(' · ')
 
   // Name of a reader id, so team chat can show who has read a message.
   const nameOfId = (id: string) => {
@@ -300,7 +315,7 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
               <Avatar name={n} size={30} src={profileOf(board, n)?.avatar} />
               <span className="grow">
                 <strong>{n}</strong>
-                {statusText(n) ? <small>{statusText(n)}</small> : null}
+                {personLine(n) ? <small>{personLine(n)}</small> : null}
               </span>
             </button>
           ))}
@@ -317,7 +332,7 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
                   <button type="button" className="name-btn" onClick={() => openProfile(peer)}>
                     <strong>{peer}</strong>
                   </button>
-                  {statusText(peer) ? <small className="muted">{statusText(peer)}</small> : null}
+                  {personLine(peer) ? <small className="muted">{personLine(peer)}</small> : null}
                 </div>
               </>
             ) : (
