@@ -1,0 +1,378 @@
+/* ---------- Team AI (Gemini) ---------- */
+
+.tai-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tai-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.tai-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.tai-pill.on {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--coral) 55%, var(--line));
+}
+.tai-pill.off {
+  color: #b23a2f;
+}
+
+.tai-warn {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px dashed color-mix(in srgb, var(--coral) 60%, var(--line));
+  background: color-mix(in srgb, var(--coral) 9%, var(--card));
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.tai-warn code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  font-size: 12px;
+}
+
+.tai-persona {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tai-persona-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tai-tag {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.tai-badge {
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #2f9e6e 22%, transparent);
+  color: #1d7a53;
+  font-size: 11px;
+  font-weight: 800;
+}
+.tai-persona h3 {
+  margin: 2px 0 0;
+  font-size: 20px;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.tai-persona-sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.tai-persona ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.tai-sample {
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.tai-sample span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.tai-sample p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.tai-main {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tai-main .card-head {
+  margin-bottom: 0;
+}
+.tai-main .card-head small {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.tai-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.tai-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+.tai-tool:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--coral) 50%, var(--line));
+}
+.tai-tool.on {
+  border-color: var(--coral);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--coral) 25%, transparent);
+  background: color-mix(in srgb, var(--coral) 5%, var(--card));
+}
+.tai-tool-ico {
+  font-size: 22px;
+  line-height: 1.1;
+  flex: none;
+}
+.tai-tool strong {
+  font-size: 13px;
+  line-height: 1.3;
+}
+.tai-tool small {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.tai-panel {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tai-panel-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.tai-panel-head h4 {
+  margin: 0 0 2px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.tai-panel-head p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.tai-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.tai-grid label,
+.tai-full {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.tai-full {
+  grid-column: 1 / -1;
+}
+.tai-grid input,
+.tai-grid textarea,
+.tai-full textarea,
+.tai-chat-row textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  resize: vertical;
+}
+.tai-grid input:focus,
+.tai-grid textarea:focus,
+.tai-full textarea:focus,
+.tai-chat-row textarea:focus {
+  outline: 2px solid color-mix(in srgb, var(--coral) 45%, transparent);
+  outline-offset: 1px;
+}
+
+.tai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.tai-actions .btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.tai-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.tai-chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 380px;
+  min-height: 160px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.tai-msg {
+  max-width: 88%;
+  padding: 10px 13px;
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tai-msg.ai {
+  align-self: flex-start;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-bottom-left-radius: 5px;
+}
+.tai-msg.user {
+  align-self: flex-end;
+  background: var(--ink);
+  color: var(--card);
+  border-bottom-right-radius: 5px;
+}
+.tai-msg.tai-typing {
+  opacity: 0.7;
+  font-style: italic;
+}
+.tai-chat-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.tai-chat-row textarea {
+  flex: 1;
+  min-height: 46px;
+  max-height: 140px;
+}
+.tai-chat-row .btn {
+  flex: none;
+  min-width: 64px;
+}
+
+.tai-error {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, #b23a2f 45%, var(--line));
+  background: color-mix(in srgb, #b23a2f 8%, var(--card));
+  color: #a1332a;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.tai-result-wrap {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.tai-result-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+.tai-result-head strong {
+  font-size: 12px;
+  color: var(--ink);
+}
+.tai-result-head small {
+  font-size: 10px;
+  color: var(--ink-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.tai-result {
+  padding: 13px;
+  max-height: 460px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .tai-tools {
+    grid-template-columns: 1fr;
+  }
+  .tai-grid {
+    grid-template-columns: 1fr;
+  }
+  .tai-persona h3 {
+    font-size: 18px;
+  }
+  .tai-chat-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tai-chat-row .btn {
+    align-self: flex-end;
+  }
+  .tai-msg {
+    max-width: 94%;
+  }
+}
