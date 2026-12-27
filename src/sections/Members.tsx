@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, SectionHead, useMinuteTick } from '../ui'
-import { isTestBot, noOf, presenceText, profileOf, relTime, statusModeOf, TEST_BOT_ROLE, userIdOf, userNo } from '../types'
+import { idLinkOf, isTestBot, nameOfId, noOf, presenceText, profileOf, relTime, statusModeOf, TEST_BOT_ROLE, userIdOf, userNo } from '../types'
 
 interface Person {
   id: string
@@ -165,8 +165,13 @@ export function Members({ ctx }: { ctx: Ctx }) {
           const linkOwner = Boolean(board.ownerId && personId && board.ownerId === personId)
           const isMe = p.id ? p.id === ctx.userId : p.name === me
           const mode = statusModeOf(board, p.name, personId || undefined)
-          const status = presenceText(board, p.name, personId || undefined, p.online)
-          const showOnline = p.online && mode === 'online'
+          const idLink = idLinkOf(board, personId)
+          const altId = idLink?.otherId || ''
+          const altName = altId ? nameOfId(board, altId, members) : ''
+          const altOnline = !!altId && members.some((m) => m.id === altId)
+          const onlineNow = p.online || altOnline
+          const status = presenceText(board, p.name, personId || undefined, onlineNow)
+          const showOnline = onlineNow && mode === 'online'
           return (
           <article
             key={p.id || `name:${p.name}`}
@@ -190,6 +195,26 @@ export function Members({ ctx }: { ctx: Ctx }) {
                   {no ? <span className="tag uid">{no}</span> : null}
                 </h3>
                 {status ? <small>{status}</small> : null}
+                {idLink ? (
+                  <small className="idlink-line">
+                    🔗 ไอดีเดียวกันกับ{' '}
+                    {altName ? (
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          openProfile(altName)
+                        }}
+                      >
+                        {altName}
+                      </button>
+                    ) : (
+                      <strong>?</strong>
+                    )}{' '}
+                    <span className="tag altid">{idLink.otherIsAlt ? 'ไอดีรอง' : 'ไอดีหลัก'}</span>
+                  </small>
+                ) : null}
                 {isTestBot(p.name) && !prof?.bio ? (
                   <p className="bot-role">{TEST_BOT_ROLE}</p>
                 ) : null}

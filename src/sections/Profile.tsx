@@ -3,7 +3,8 @@ import type { Ctx } from '../ui'
 import { Avatar, Emo, Empty, PALETTE, SectionHead, useMinuteTick } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { ExpandableText, RichText } from '../RichText'
-import { isMine, isTestBot, noOf, POST_CATS, presenceText, profileOf, relTime, statusModeOf, TEST_BOT_ROLE, userIdOf, userNo, type Post, type StatusMode } from '../types'
+import { askConfirm } from '../confirm'
+import { idLinkOf, isMine, isTestBot, nameOfId, noOf, POST_CATS, presenceText, profileOf, relTime, statusModeOf, TEST_BOT_ROLE, userIdOf, userNo, type Post, type StatusMode } from '../types'
 
 function useProfileData(ctx: Ctx, name: string) {
   const { board } = ctx
@@ -57,8 +58,14 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
   // device of the same person with a different user id. Treat the same name
   // as online too, so the page never shows "Offline" while the app is live.
   const nameKey = name.trim().toLowerCase()
+  const idLink = idLinkOf(ctx.board, uid)
+  const altId = idLink?.otherId || ''
+  const altName = altId ? nameOfId(ctx.board, altId, ctx.members) : ''
   const online = ctx.members.some(
-    (m) => (uid ? m.id === uid : m.name === name) || (!!nameKey && m.name.trim().toLowerCase() === nameKey),
+    (m) =>
+      (uid ? m.id === uid : m.name === name) ||
+      (!!altId && m.id === altId) ||
+      (!!nameKey && m.name.trim().toLowerCase() === nameKey),
   )
   useMinuteTick()
   const status = presenceText(ctx.board, name, uid, online)
@@ -83,6 +90,19 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
             {status && no ? ' · ' : ''}
             {no ? `USER ${no}` : ''}
           </small>
+        ) : null}
+        {idLink ? (
+          <p className="idlink-line">
+            🔗 ไอดีเดียวกันกับ{' '}
+            {altName ? (
+              <button type="button" className="link-btn" onClick={() => ctx.openProfile(altName)}>
+                {altName}
+              </button>
+            ) : (
+              <strong>?</strong>
+            )}{' '}
+            <span className="tag altid">{idLink.otherIsAlt ? 'ไอดีรอง' : 'ไอดีหลัก'}</span>
+          </p>
         ) : null}
         {isTestBot(name) ? <p className="bot-role">{TEST_BOT_ROLE}</p> : null}
         {profile?.bio ? (
@@ -313,6 +333,133 @@ function ProfileEditor({ ctx, name }: { ctx: Ctx; name: string }) {
   )
 }
 
+/** Link a second user id to this one: send a request, the other id accepts. */
+function AltIdBox({ ctx }: { ctx: Ctx }) {
+  const { board, act, userId } = ctx
+  const [target, setTarget] = useState('')
+  const [msg, setMsg] = useState('')
+  const idLink = idLinkOf(board, userId)
+  const links = board.idLinks || []
+  const requests = board.idLinkRequests || []
+  const incoming = requests.filter((r) => r && r.toId === userId)
+  const outgoing = requests.filter((r) => r && r.fromId === userId)
+  const nameFor = (id: string, fallback = '') => nameOfId(board, id, ctx.members) || fallback || '?'
+  const labelFor = (id: string, fallback = '') => `${nameFor(id, fallback)} ${userNo(noOf(ctx, nameFor(id, fallback), id))}`.trim()
+  const linkedIds = new Set<string>()
+  for (const l of links) {
+    if (l && l.a) linkedIds.add(l.a)
+    if (l && l.b) linkedIds.add(l.b)
+  }
+  // Another person in this board who is not linked yet. Your other id must
+  // open this board once, so it shows up here.
+  const candidates = (board.members || []).filter(
+    (m) => m && m.id && m.id !== userId && !linkedIds.has(m.id) && !isTestBot(m.name),
+  )
+  const picked = candidates.some((m) => m.id === target) ? target : ''
+
+  const sendRequest = () => {
+    if (!picked) return
+    act('idlink.request', { to: picked })
+    setTarget('')
+    setMsg('ส่งคำขอแล้ว — เปิดอีกไอดีนั้น ไปที่ Profile แล้วกด “ยอมรับ”')
+  }
+
+  return (
+    <div className="card altid-box">
+      <h4>🔗 ไอดีรอง · Alternate ID</h4>
+      <small className="muted">
+        เพิ่มไอดีที่สองของคุณ แล้วส่งคำขอไปที่ไอดีนั้น เมื่ออีกไอดีกดยอมรับ คนอื่นจะเห็นว่าเป็นคนเดียวกัน
+      </small>
+      {incoming.map((r) => (
+        <div key={r.id} className="altid-row">
+          <div className="grow">
+            <strong>📨 คำขอผูกไอดีจาก {labelFor(r.fromId, r.fromName)}</strong>
+            <small className="muted">ต้องการให้ไอดีนี้เป็นไอดีรองของเขา (คนเดียวกัน)</small>
+          </div>
+          <button
+            type="button"
+            className="btn small primary"
+            onClick={() => act('idlink.accept', { id: r.id })}
+          >
+            ยอมรับ
+          </button>
+          <button type="button" className="btn small" onClick={() => act('idlink.reject', { id: r.id })}>
+            ปฏิเสธ
+          </button>
+        </div>
+      ))}
+      {idLink ? (
+        <div className="altid-row">
+          <div className="grow">
+            <strong>✅ ผูกไอดีแล้ว: {labelFor(idLink.otherId)}</strong>
+            <small className="muted">
+              {idLink.otherIsAlt
+                ? 'อีกไอดีเป็นไอดีรองของคุณ · คนอื่นเห็นว่าเป็นคนเดียวกัน'
+                : 'อีกไอดีเป็นไอดีหลัก และไอดีนี้เป็นไอดีรอง · คนอื่นเห็นว่าเป็นคนเดียวกัน'}
+            </small>
+          </div>
+          <button
+            type="button"
+            className="btn small"
+            onClick={async () => {
+              const ok = await askConfirm('ยกเลิกการผูกไอดีนี้?', {
+                title: 'ยกเลิกการผูกไอดี?',
+                ok: 'ยกเลิกการผูก',
+              })
+              if (ok) act('idlink.unlink', {})
+            }}
+          >
+            ยกเลิกการผูก
+          </button>
+        </div>
+      ) : null}
+      {outgoing.map((r) => (
+        <div key={r.id} className="altid-row">
+          <div className="grow">
+            <strong>⏳ ส่งคำขอไปที่ {labelFor(r.toId, r.toName)} แล้ว</strong>
+            <small className="muted">เปิดอีกไอดีนั้น แล้วไปที่ Profile เพื่อกดยอมรับ</small>
+          </div>
+          <button type="button" className="btn small" onClick={() => act('idlink.cancel', { id: r.id })}>
+            ยกเลิกคำขอ
+          </button>
+        </div>
+      ))}
+      {!idLink && incoming.length === 0 ? (
+        candidates.length > 0 ? (
+          <div className="row-inline altid-form">
+            <select
+              value={picked}
+              onChange={(e) => {
+                setTarget(e.target.value)
+                setMsg('')
+              }}
+              aria-label="เลือกไอดีที่จะส่งคำขอ"
+            >
+              <option value="">— เลือกไอดีที่จะส่งคำขอ —</option>
+              {candidates.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {labelFor(m.id, m.name)}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="btn small primary" disabled={!picked} onClick={sendRequest}>
+              ส่งคำขอ
+            </button>
+          </div>
+        ) : (
+          <small className="muted">
+            ยังไม่มีไอดี الأخرىในบอร์ดนี้ — เปิดอีกไอดีของคุณเข้าบอร์ดนี้ก่อน แล้วกลับมาส่งคำขอ
+          </small>
+        )
+      ) : null}
+      {msg ? <small className="muted">{msg}</small> : null}
+      <small className="muted">
+        วิธีใช้: 1) เปิดอีกไอดีของคุณเข้าบอร์ดนี้ก่อน (อีกเบราว์เซอร์หรืออีกอุปกรณ์) 2) กลับมาที่ไอดีนี้ เลือกอีกไอดีแล้วกด “ส่งคำขอ” 3) เปิดอีกไอดี ไปที่ Profile แล้วกด “ยอมรับ”
+      </small>
+    </div>
+  )
+}
+
 /** Full page for your own profile. */
 export function ProfilePage({ ctx }: { ctx: Ctx }) {
   const name = ctx.me
@@ -322,6 +469,7 @@ export function ProfilePage({ ctx }: { ctx: Ctx }) {
       <section className="card profile-card">
         <ProfileHeader ctx={ctx} name={name} />
       </section>
+      <AltIdBox ctx={ctx} />
       <DoneHistory ctx={ctx} name={name} />
       <ProfileEditor ctx={ctx} name={name} />
       <PostHistory ctx={ctx} name={name} />
@@ -342,6 +490,7 @@ export function ProfileModal({ ctx, name, onClose }: { ctx: Ctx; name: string; o
           <ProfileHeader ctx={ctx} name={name} />
         </section>
         <DoneHistory ctx={ctx} name={name} />
+        {self ? <AltIdBox ctx={ctx} /> : null}
         {self ? <ProfileEditor ctx={ctx} name={name} /> : null}
         <PostHistory ctx={ctx} name={name} />
       </div>
