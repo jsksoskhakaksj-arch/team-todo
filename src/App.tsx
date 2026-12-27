@@ -447,43 +447,55 @@ export default function App() {
 
       {moreOpen ? (
         <div className="more-sheet" role="menu">
-          {MORE.map((n) => {
-            const soon = (n as any).soon === true
-            const count = badgeFor(n.id)
-            return (
-              <button
-                key={n.id}
-                type="button"
-                disabled={soon}
-                className={`nav-item ${page === n.id ? 'on' : ''} ${soon ? 'nav-soon' : ''}`}
-                onClick={() => {
-                  if (soon) {
-                    setMoreOpen(false)
-                    flash('Team AI เร็วๆ นี้')
-                    return
-                  }
-                  go(n.id)
-                }}
-              >
-                <span className="nav-ico">
-                  <Em>{n.icon}</Em>
-                </span>
-                {n.label}
-                {soon ? <span className="nav-badge soon">SOON</span> : count > 0 ? <span className="nav-badge">{badgeText(count)}</span> : null}
-              </button>
-            )
-          })}
-          <button
-            type="button"
-            className="nav-item"
-            onClick={() => {
-              setMoreOpen(false)
-              setSkinOpen(true)
-            }}
-          >
-            <span className="nav-ico">🎨</span>
-            Skin · {activeSkin.name}
-          </button>
+          <div className="more-sheet-list">
+            {MORE.filter((n) => n.id !== 'settings').map((n) => {
+              const soon = (n as any).soon === true
+              const count = badgeFor(n.id)
+              return (
+                <button
+                  key={n.id}
+                  type="button"
+                  disabled={soon}
+                  className={`nav-item ${page === n.id ? 'on' : ''} ${soon ? 'nav-soon' : ''}`}
+                  onClick={() => {
+                    if (soon) {
+                      setMoreOpen(false)
+                      flash('Team AI เร็วๆ นี้')
+                      return
+                    }
+                    go(n.id)
+                  }}
+                >
+                  <span className="nav-ico">
+                    <Em>{n.icon}</Em>
+                  </span>
+                  {n.label}
+                  {soon ? <span className="nav-badge soon">SOON</span> : count > 0 ? <span className="nav-badge">{badgeText(count)}</span> : null}
+                </button>
+              )
+            })}
+          </div>
+          <div className="more-sheet-foot">
+            <button
+              type="button"
+              className={`nav-item ${page === 'settings' ? 'on' : ''}`}
+              onClick={() => go('settings')}
+            >
+              <span className="nav-ico">⚙️</span>
+              Settings
+            </button>
+            <button
+              type="button"
+              className="nav-item"
+              onClick={() => {
+                setMoreOpen(false)
+                setSkinOpen(true)
+              }}
+            >
+              <span className="nav-ico">🎨</span>
+              Skin · {activeSkin.name}
+            </button>
+          </div>
         </div>
       ) : null}
 
