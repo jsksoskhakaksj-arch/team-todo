@@ -14,14 +14,14 @@ const TOOLS: { id: Mode; icon: string; title: string; desc: string }[] = [
   { id: 'announcement', icon: '📣', title: 'Announcement Writer', desc: 'ช่วยร่างประกาศให้สมาชิกตรวจสอบและแก้ไขก่อนเผยแพร่' },
 ]
 
-const CHAT_GREETING = 'ไง! Team AI พร้อมช่วยแล้ว 🤙 ถามเรื่องการบ้าน ประกาศ งานในบอร์ด หรือจะให้ช่วยคิดอะไรก็ได้เลย'
+const CHAT_GREETING = 'ไง! My Bro พร้อมช่วยแล้ว 🤙 ถามเรื่องการบ้าน ประกาศ งานในบอร์ด หรือจะให้ช่วยคิดอะไรก็ได้เลย'
 
 const PERSONA_POINTS = [
-  'พูดเป็นกันเองเหมือนเพื่อนในกลุ่ม',
-  'ฉลาด ตอบตรงประเด็น',
-  'มีมุกแซวและประชดเล็กน้อย',
-  'รู้จังหวะว่าเมื่อไหร่ควรเล่น เมื่อไหร่ควรจริงจัง',
-  'ไม่ทำตัวเป็นคน ไม่เทคนา ไม่พูดเหมือนบอทโรงเรียน',
+  'คุยเหมือนเพื่อนในกลุ่ม เป็นธรรมชาติ',
+  'กล้าแสดงความคิดเห็นและเตือนเมื่อเห็นปัญหา',
+  'ความถูกต้องมาก่อนความตลก',
+  'ไม่พยายามทำตัวตลกตลอดเวลา',
+  'ไม่เรียกผู้ใช้ว่า "เพื่อน" ทุกข้อความ',
 ]
 
 async function askAi(
@@ -186,7 +186,7 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
           <span className="tai-tag">TEAM AI</span>
           <span className="tai-badge">My Bro</span>
         </div>
-        <h3>Smart · Chill · Funny · Reliable</h3>
+        <h3>My Bro</h3>
         <p className="tai-persona-sub">บุคลิกเริ่มต้นของระบบ</p>
         <ul>
           {PERSONA_POINTS.map((p) => (
