@@ -102,6 +102,9 @@ p {
   flex-direction: column;
   gap: 3px;
   flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  min-height: 0;
 }
 .nav-item {
   display: flex;
@@ -341,6 +344,27 @@ p {
   flex-direction: column;
   gap: 2px;
   animation: popIn 0.18s ease both;
+  max-height: calc(100vh - 96px);
+  overflow: hidden;
+}
+.more-sheet-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+.more-sheet-foot {
+  flex: none;
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 .more-sheet .nav-item {
   color: var(--ink);
