@@ -4,7 +4,7 @@ import { useNotifications, type Notif } from './notifications'
 import { NotifAsk, NotifBell, NotificationsPage } from './Notifications'
 import type { Ctx } from './ui'
 import { Avatar, Em } from './ui'
-import { profileOf } from './types'
+import { profileOf, noOf } from './types'
 import { InstallButton } from './InstallButton'
 import { SKINS, SkinPicker, useSkin } from './skins'
 import { Home } from './sections/Home'
@@ -224,6 +224,9 @@ export default function App() {
   }
 
   const isOwner = Boolean(board && board.ownerId && board.ownerId === userId)
+  // Team AI is still locked for most users; only board users #0001 and #0005 can open it for testing.
+  const myNo = board ? noOf({ board, members }, name, userId) : undefined
+  const aiUnlocked = myNo === 1 || myNo === 5
 
   const ctx: Ctx | null = board
     ? {
@@ -274,7 +277,7 @@ export default function App() {
         </div>
         <nav className="side-nav" aria-label="Main">
           {NAV.map((n) => {
-            const soon = (n as any).soon === true
+            const soon = (n as any).soon === true && !aiUnlocked
             const count = badgeFor(n.id)
             return (
               <button
@@ -368,18 +371,22 @@ export default function App() {
           ) : page === 'chat' ? (
             <Chat ctx={ctx} initialPeer={chatPeer} />
           ) : page === 'ai' ? (
-            <div className="tai-wrap">
-              <section className="tai-hero">
-                <div className="tai-hero-ico">🤖</div>
-                <div>
-                  <h1 className="tai-title">Team AI</h1>
-                  <p className="tai-sub">เร็วๆ นี้ · SOON</p>
+            aiUnlocked && ctx ? (
+              <TeamAi ctx={ctx} />
+            ) : (
+              <div className="tai-wrap">
+                <section className="tai-hero">
+                  <div className="tai-hero-ico">🤖</div>
+                  <div>
+                    <h1 className="tai-title">Team AI</h1>
+                    <p className="tai-sub">เร็วๆ นี้ · SOON</p>
+                  </div>
+                </section>
+                <div className="tai-card">
+                  <p>ฟีเจอร์ Team AI กำลังอยู่ระหว่างการเตรียมการ รอการตั้งค่า AI และฐานข้อมูลให้พร้อมก่อนเปิดใช้งาน</p>
                 </div>
-              </section>
-              <div className="tai-card">
-                <p>ฟีเจอร์ Team AI กำลังอยู่ระหว่างการเตรียมการ รอการตั้งค่า AI และฐานข้อมูลให้พร้อมก่อนเปิดใช้งาน</p>
               </div>
-            </div>
+            )
           ) : page === 'profile' ? (
             <ProfilePage ctx={ctx} />
           ) : page === 'calendar' ? (
@@ -449,7 +456,7 @@ export default function App() {
         <div className="more-sheet" role="menu">
           <div className="more-sheet-list">
             {MORE.filter((n) => n.id !== 'settings').map((n) => {
-              const soon = (n as any).soon === true
+              const soon = (n as any).soon === true && !aiUnlocked
               const count = badgeFor(n.id)
               return (
                 <button
