@@ -29,7 +29,7 @@ const NAV = [
   { id: 'announcements', label: 'Announcements', icon: '📢' },
   { id: 'community', label: 'Community', icon: '💬' },
   { id: 'chat', label: 'Chat', icon: '💭' },
-  { id: 'ai', label: 'Team AI', icon: '🤖' },
+  { id: 'ai', label: 'Team AI', icon: '🤖', soon: true },
   { id: 'calendar', label: 'Calendar', icon: '📅' },
   { id: 'profile', label: 'Profile', icon: '👤' },
   { id: 'members', label: 'Members', icon: '👥' },
@@ -274,19 +274,27 @@ export default function App() {
         </div>
         <nav className="side-nav" aria-label="Main">
           {NAV.map((n) => {
+            const soon = (n as any).soon === true
             const count = badgeFor(n.id)
             return (
               <button
                 key={n.id}
                 type="button"
-                className={`nav-item ${page === n.id ? 'on' : ''}`}
-                onClick={() => go(n.id)}
+                disabled={soon}
+                className={`nav-item ${page === n.id ? 'on' : ''} ${soon ? 'nav-soon' : ''}`}
+                onClick={() => {
+                  if (soon) {
+                    flash('Team AI เร็วๆ นี้')
+                    return
+                  }
+                  go(n.id)
+                }}
               >
                 <span className="nav-ico">
                   <Em>{n.icon}</Em>
                 </span>
                 {n.label}
-                {count > 0 ? <span className="nav-badge">{badgeText(count)}</span> : null}
+                {soon ? <span className="nav-badge soon">SOON</span> : count > 0 ? <span className="nav-badge">{badgeText(count)}</span> : null}
               </button>
             )
           })}
@@ -360,7 +368,18 @@ export default function App() {
           ) : page === 'chat' ? (
             <Chat ctx={ctx} initialPeer={chatPeer} />
           ) : page === 'ai' ? (
-            <TeamAi ctx={ctx} />
+            <div className="tai-wrap">
+              <section className="tai-hero">
+                <div className="tai-hero-ico">🤖</div>
+                <div>
+                  <h1 className="tai-title">Team AI</h1>
+                  <p className="tai-sub">เร็วๆ นี้ · SOON</p>
+                </div>
+              </section>
+              <div className="tai-card">
+                <p>ฟีเจอร์ Team AI กำลังอยู่ระหว่างการเตรียมการ รอการตั้งค่า AI และฐานข้อมูลให้พร้อมก่อนเปิดใช้งาน</p>
+              </div>
+            </div>
           ) : page === 'profile' ? (
             <ProfilePage ctx={ctx} />
           ) : page === 'calendar' ? (
@@ -429,14 +448,28 @@ export default function App() {
       {moreOpen ? (
         <div className="more-sheet" role="menu">
           {MORE.map((n) => {
+            const soon = (n as any).soon === true
             const count = badgeFor(n.id)
             return (
-              <button key={n.id} type="button" className={`nav-item ${page === n.id ? 'on' : ''}`} onClick={() => go(n.id)}>
+              <button
+                key={n.id}
+                type="button"
+                disabled={soon}
+                className={`nav-item ${page === n.id ? 'on' : ''} ${soon ? 'nav-soon' : ''}`}
+                onClick={() => {
+                  if (soon) {
+                    setMoreOpen(false)
+                    flash('Team AI เร็วๆ นี้')
+                    return
+                  }
+                  go(n.id)
+                }}
+              >
                 <span className="nav-ico">
                   <Em>{n.icon}</Em>
                 </span>
                 {n.label}
-                {count > 0 ? <span className="nav-badge">{badgeText(count)}</span> : null}
+                {soon ? <span className="nav-badge soon">SOON</span> : count > 0 ? <span className="nav-badge">{badgeText(count)}</span> : null}
               </button>
             )
           })}
