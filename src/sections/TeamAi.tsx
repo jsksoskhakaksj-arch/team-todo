@@ -4,7 +4,7 @@ import { SectionHead } from '../ui'
 
 type Mode = 'duplicates' | 'homework' | 'chat' | 'organizer' | 'announcement'
 type ChatMsg = { role: 'user' | 'ai'; text: string }
-type AiStatus = { ready: boolean; model: string; free: boolean; storage: string }
+type AiStatus = { ready: boolean; provider?: string; model: string; free: boolean; storage: string }
 
 const TOOLS: { id: Mode; icon: string; title: string; desc: string }[] = [
   { id: 'duplicates', icon: '🔁', title: 'Duplicate Detector', desc: 'ตรวจจับงาน/ประกาศ/โพสต์ที่ซ้ำกับที่มีอยู่แล้ว และแจ้งเตือนให้ตรวจสอบ' },
@@ -100,7 +100,7 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
         if (alive) setStatus(d)
       })
       .catch(() => {
-        if (alive) setStatus({ ready: false, model: '', free: true, storage: '' })
+        if (alive) setStatus({ ready: false, provider: '', model: '', free: true, storage: '' })
       })
     return () => {
       alive = false
@@ -172,7 +172,7 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
     <div className="tai-page">
       <SectionHead
         title="🤖 Team AI"
-        sub="ผู้ช่วย AI ฟรีจาก Gemini API อ่านข้อมูลในบอร์ดนี้แล้วช่วยตรวจงาน สรุป และร่างข้อความให้ — ไม่แก้ข้อมูลเอง"
+        sub="ผู้ช่วย AI อ่านข้อมูลในบอร์ดนี้แล้วช่วยตรวจงาน สรุป และร่างข้อความให้ — ไม่แก้ข้อมูลเอง"
       />
 
       <div className="tai-status-row">
@@ -183,7 +183,7 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
               <span className="tai-pill">
                 ฐานข้อมูล: {status.storage === 'postgres' ? 'Postgres / Supabase' : 'ไฟล์ JSON'}
               </span>
-              <span className="tai-pill">ใช้โมเดลฟรีของ Gemini</span>
+              <span className="tai-pill">{status.provider === 'deepseek' ? 'ใช้โมเดล DeepSeek' : 'ใช้โมเดลฟรีของ Gemini'}</span>
             </>
           ) : (
             <>
@@ -202,9 +202,10 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
 
       {status && !status.ready ? (
         <div className="tai-warn" role="status">
-          ยังไม่ได้ตั้งค่า <strong>GEMINI_API_KEY</strong> — ไปที่ Render → บริการ team-todo → Environment → เพิ่ม{' '}
+          ยังไม่ได้ตั้งค่า <strong>DEEPSEEK_API_KEY</strong> หรือ <strong>GEMINI_API_KEY</strong> — ไปที่ Render → บริการ team-todo → Environment → เพิ่ม{' '}
+          <code>DEEPSEEK_API_KEY</code> ด้วยคีย์จาก DeepSeek Platform (platform.deepseek.com/api_keys) หรือ{' '}
           <code>GEMINI_API_KEY</code> ด้วยคีย์ฟรีจาก Google AI Studio (aistudio.google.com/apikey) แล้ว deploy ใหม่
-          ระบบจะเปิดใช้ Team AI ให้ทันที
+          ระบบจะเปิดใช้ Team AI ให้ทันที (ถ้ามีทั้งสองคีย์ ระบบจะใช้ DeepSeek ก่อน)
         </div>
       ) : null}
 
