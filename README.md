@@ -81,7 +81,7 @@ node scripts/migrate-to-supabase.mjs
 - `/?b=team` บอร์ดหลัก
 - `/?b=marketing` อีกบอร์ดแยกข้อมูลกัน
 
-## Team AI (DeepSeek API หรือ Gemini API)
+## Team AI (Gemini API หรือ DeepSeek API)
 
 หน้า **Team AI** ในเว็บมี 5 เครื่องมือ ทำงานจากข้อมูลจริงในบอร์ดผ่านเซิร์ฟเวอร์ Node (คีย์ไม่เคยถูกส่งไปที่เบราว์เซอร์)
 
@@ -91,21 +91,23 @@ node scripts/migrate-to-supabase.mjs
 4. **Task Organizer** — วิเคราะห์งานและแนะนำลำดับความสำคัญ/การแบ่งงาน
 5. **Announcement Writer** — ร่างประกาศให้ตรวจแก้ก่อนเผยแพร่
 
-Team AI ใช้ DeepSeek ก่อนเมื่อมี `DEEPSEEK_API_KEY` ถ้าไม่มีจะใช้ Gemini เมื่อมี `GEMINI_API_KEY`
+Team AI ใช้ Gemini ก่อน (ฟรี) เมื่อมี `GEMINI_API_KEY` ถ้าไม่มีจะใช้ DeepSeek เมื่อมี `DEEPSEEK_API_KEY`
 
-**ใช้ DeepSeek (โมเดลเริ่มต้น `deepseek-flash`):**
-
-1. สร้างคีย์ที่ https://platform.deepseek.com/api_keys แล้วเติมเครดิต (DeepSeek คิดเงินตามการใช้งาน)
-2. Render → บริการ **team-todo** → **Environment** → เพิ่ม `DEEPSEEK_API_KEY` = คีย์ที่ได้
-3. (ไม่บังคับ) เพิ่ม `DEEPSEEK_MODEL` ถ้าอยากเปลี่ยนรุ่น เช่น `deepseek-v4-pro`
-4. Save แล้วรอ deploy เปิด `/api/ai/status` ดู `"ready":true` และ `"provider":"deepseek"` แล้วเข้าเมนู **Team AI**
-
-**ใช้ Gemini (ฟรี):**
+**ใช้ Gemini (ฟรี, ค่าเริ่มต้น):**
 
 1. สร้างคีย์ฟรีที่ https://aistudio.google.com/apikey (Google AI Studio)
 2. Render → บริการ **team-todo** → **Environment** → เพิ่ม `GEMINI_API_KEY` = คีย์ที่ได้
 3. (ไม่บังคับ) เพิ่ม `GEMINI_MODEL` ถ้าอยากเปลี่ยนรุ่น โมเดลเริ่มต้นคือ `gemini-3.5-flash-lite`
-4. Save แล้วรอ deploy เปิด `/api/ai/status` ดู `"ready":true` แล้วเข้าเมนู **Team AI**
+4. Save แล้วรอ deploy เปิด `/api/ai/status` ดู `"ready":true` และ `"provider":"gemini"` แล้วเข้าเมนู **Team AI**
+
+**ใช้ DeepSeek (มีค่าใช้จ่าย, โมเดลเริ่มต้น `deepseek-flash`):**
+
+1. สร้างคีย์ที่ https://platform.deepseek.com/api_keys แล้วเติมเครดิต (DeepSeek คิดเงินตามการใช้งาน)
+2. Render → บริการ **team-todo** → **Environment** → เพิ่ม `DEEPSEEK_API_KEY` = คีย์ที่ได้ และเพิ่ม `AI_PROVIDER` = `deepseek`
+3. (ไม่บังคับ) เพิ่ม `DEEPSEEK_MODEL` ถ้าอยากเปลี่ยนรุ่น เช่น `deepseek-v4-pro`
+4. Save แล้วรอ deploy เปิด `/api/ai/status` ดู `"ready":true` และ `"provider":"deepseek"` แล้วเข้าเมนู **Team AI**
+
+ถ้าอยากกลับไปใช้ Gemini ให้ลบ `AI_PROVIDER` (หรือตั้งเป็นค่าอื่นที่ไม่ใช่ `deepseek`) แล้ว deploy ใหม่
 
 Team AI อ่านเฉพาะข้อมูลบอร์ด (การบ้าน ประกาศ โพสต์ สมาชิก อีเวนต์ บันทึกทีม) ไม่ได้แก้ไขข้อมูลในบอร์ดเอง และไม่ส่งข้อความแชทส่วนตัวไปให้โมเดล
 
