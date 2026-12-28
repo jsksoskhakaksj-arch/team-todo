@@ -1,0 +1,181 @@
+/* ---------- Discord-style markdown (Team Chat + Team AI) ---------- */
+
+.md {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  font-size: inherit;
+}
+.md > :first-child {
+  margin-top: 0;
+}
+.md > :last-child {
+  margin-bottom: 0;
+}
+
+.md .md-p {
+  margin: 0 0 8px;
+}
+.md .md-h {
+  margin: 10px 0 6px;
+  line-height: 1.3;
+  font-weight: 800;
+  color: inherit;
+}
+.md h1.md-h {
+  font-size: 1.35em;
+}
+.md h2.md-h {
+  font-size: 1.2em;
+}
+.md h3.md-h {
+  font-size: 1.08em;
+}
+.md .md-subtext {
+  display: block;
+  margin: 2px 0 6px;
+  font-size: 0.82em;
+  color: var(--ink-soft);
+  opacity: 0.8;
+}
+.tai-msg.user .md .md-subtext {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.md .md-quote {
+  margin: 6px 0;
+  padding: 2px 0 2px 10px;
+  border-left: 3px solid color-mix(in srgb, currentColor 35%, transparent);
+  font-style: normal;
+  opacity: 0.92;
+}
+
+.md .md-list {
+  margin: 4px 0 8px;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.md .md-list .md-list {
+  margin: 2px 0 0;
+}
+
+.md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+.md .md-inline-code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.md .md-pre {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #1e1c24;
+  color: #f1eef7;
+  overflow-x: auto;
+  white-space: pre;
+  font-size: 12px;
+  line-height: 1.55;
+  tab-size: 2;
+}
+.md .md-pre code {
+  color: inherit;
+  font-size: inherit;
+}
+
+.md .md-link {
+  color: #3d7eff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-word;
+}
+
+.md .md-spoiler {
+  background: #24222c;
+  color: transparent;
+  border-radius: 4px;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.md .md-spoiler:hover,
+.md .md-spoiler:focus {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  outline: none;
+}
+
+.md .md-mention {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.md .md-time {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.md .md-emoji {
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.25em;
+  display: inline-block;
+}
+
+/* Code highlighting tokens */
+.md .md-tok-com {
+  color: #8b949e;
+  font-style: italic;
+}
+.md .md-tok-str {
+  color: #a5d6a7;
+}
+.md .md-tok-num {
+  color: #f2b880;
+}
+.md .md-tok-kw {
+  color: #c792ea;
+}
+.md .md-tok-fn {
+  color: #82aaff;
+}
+.md .md-tok-tag {
+  color: #7ee787;
+}
+.md .md-tok-attr {
+  color: #79c0ff;
+}
+.md .md-tok-prop {
+  color: #79c0ff;
+}
+.md .md-diff-line {
+  display: block;
+  min-height: 1.55em;
+}
+.md .md-tok-diff-add {
+  color: #7ee787;
+}
+.md .md-tok-diff-del {
+  color: #ff7b72;
+}
+.md .md-tok-diff-hunk {
+  color: #79c0ff;
+}
+.md .md-tok-diff-meta {
+  color: #8b949e;
+}
+
+/* Team Chat bubbles */
+.bubble .md {
+  font-size: 13px;
+  line-height: 1.45;
+}
+[data-skin='ronin'] .bubble .md {
+  font-size: 13.5px;
+  line-height: 1.65;
+}
