@@ -7,17 +7,19 @@ import express from 'express'
  * API key in an environment variable (never in the browser), reads the board
  * data, and asks the AI provider for an answer.
  *
- * Provider: DeepSeek when DEEPSEEK_API_KEY is set, otherwise Gemini when
- * GEMINI_API_KEY is set.
+ * Provider: Gemini when GEMINI_API_KEY is set, otherwise DeepSeek when
+ * DEEPSEEK_API_KEY is set. To use DeepSeek now, set AI_PROVIDER=deepseek
+ * together with DEEPSEEK_API_KEY.
  *
  * Env:
+ *   AI_PROVIDER             - optional, set 'deepseek' to force DeepSeek
+ *   GEMINI_API_KEY          - free API key from https://aistudio.google.com/apikey
+ *   GEMINI_MODEL            - optional, default: gemini-3.5-flash-lite
+ *   GEMINI_API_BASE         - optional, for a local mock during tests
  *   DEEPSEEK_API_KEY        - from https://platform.deepseek.com/api_keys
  *   DEEPSEEK_MODEL          - optional, default: deepseek-flash
  *   DEEPSEEK_FALLBACK_MODEL - optional, model to retry with on failure
  *   DEEPSEEK_API_BASE       - optional, default: https://api.deepseek.com
- *   GEMINI_API_KEY          - free API key from https://aistudio.google.com/apikey
- *   GEMINI_MODEL            - optional, default: gemini-3.5-flash-lite
- *   GEMINI_API_BASE         - optional, for a local mock during tests
  */
 
 const DEEPSEEK_DEFAULT_MODEL = 'deepseek-flash'
@@ -27,31 +29,32 @@ const FALLBACK_MODEL = 'gemini-3.1-flash-lite'
 const DEFAULT_BASE = 'https://generativelanguage.googleapis.com'
 
 function resolveProvider(env) {
-  const deepseekKey = str(env.DEEPSEEK_API_KEY, 400)
-  if (deepseekKey) {
-    return {
-      name: 'deepseek',
-      label: 'DeepSeek',
-      keyName: 'DEEPSEEK_API_KEY',
-      key: deepseekKey,
-      model: str(env.DEEPSEEK_MODEL, 80) || DEEPSEEK_DEFAULT_MODEL,
-      fallback: str(env.DEEPSEEK_FALLBACK_MODEL, 80),
-      base: (str(env.DEEPSEEK_API_BASE, 300) || DEEPSEEK_DEFAULT_BASE).replace(/\/+$/, ''),
-    }
-  }
   const geminiKey = str(env.GEMINI_API_KEY, 400)
-  if (geminiKey) {
-    return {
-      name: 'gemini',
-      label: 'Gemini',
-      keyName: 'GEMINI_API_KEY',
-      key: geminiKey,
-      model: str(env.GEMINI_MODEL, 80) || DEFAULT_MODEL,
-      fallback: FALLBACK_MODEL,
-      base: (str(env.GEMINI_API_BASE, 300) || DEFAULT_BASE).replace(/\/+$/, ''),
-    }
-  }
-  return null
+  const deepseekKey = str(env.DEEPSEEK_API_KEY, 400)
+  const gemini = geminiKey
+    ? {
+        name: 'gemini',
+        label: 'Gemini',
+        keyName: 'GEMINI_API_KEY',
+        key: geminiKey,
+        model: str(env.GEMINI_MODEL, 80) || DEFAULT_MODEL,
+        fallback: FALLBACK_MODEL,
+        base: (str(env.GEMINI_API_BASE, 300) || DEFAULT_BASE).replace(/\/+$/, ''),
+      }
+    : null
+  const deepseek = deepseekKey
+    ? {
+        name: 'deepseek',
+        label: 'DeepSeek',
+        keyName: 'DEEPSEEK_API_KEY',
+        key: deepseekKey,
+        model: str(env.DEEPSEEK_MODEL, 80) || DEEPSEEK_DEFAULT_MODEL,
+        fallback: str(env.DEEPSEEK_FALLBACK_MODEL, 80),
+        base: (str(env.DEEPSEEK_API_BASE, 300) || DEEPSEEK_DEFAULT_BASE).replace(/\/+$/, ''),
+      }
+    : null
+  const preferDeepSeek = str(env.AI_PROVIDER, 20).toLowerCase() === 'deepseek'
+  return preferDeepSeek ? deepseek || gemini : gemini || deepseek
 }
 
 const MODES = ['chat', 'duplicates', 'homework', 'organizer', 'announcement']
@@ -344,7 +347,7 @@ export function createAi({ app, ensureBoard, pool, env = process.env }) {
     if (!provider) {
       return res.status(503).json({
         error: 'ai_not_configured',
-        message: 'ยังไม่ได้ตั้งค่า DEEPSEEK_API_KEY หรือ GEMINI_API_KEY ใน Render → Environment เพิ่มคีย์แล้ว deploy ใหม่',
+        message: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY หรือ DEEPSEEK_API_KEY ใน Render → Environment เพิ่มคีย์แล้ว deploy ใหม่',
       })
     }
 
