@@ -226,8 +226,8 @@ export default function App() {
   const isOwner = Boolean(board && board.ownerId && board.ownerId === userId)
   // Team AI is still locked for most users; only board users #0001 and #0005 can open it for testing.
   const myNo = board ? noOf({ board, members }, name, userId) : undefined
-  const aiUnlocked = myNo === 1 || myNo === 5
-
+  const aiUnlocked = myNo === 1 || myNo === 5 || myNo === 6
+  
   const ctx: Ctx | null = board
     ? {
         board,
