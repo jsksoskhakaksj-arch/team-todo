@@ -3,19 +3,56 @@ import express from 'express'
 /**
  * Team AI gateway.
  *
- * The browser calls /api/ai on our own Node server. The server keeps the
- * Gemini API key in an environment variable (never in the browser), reads the
- * board data, and asks the free Gemini API for an answer.
+ * The browser calls /api/ai on our own Node server. The server keeps the AI
+ * API key in an environment variable (never in the browser), reads the board
+ * data, and asks the AI provider for an answer.
+ *
+ * Provider: DeepSeek when DEEPSEEK_API_KEY is set, otherwise Gemini when
+ * GEMINI_API_KEY is set.
  *
  * Env:
- *   GEMINI_API_KEY  - free API key from https://aistudio.google.com/apikey
- *   GEMINI_MODEL    - optional, default: gemini-4-hydrogen (free tier)
- *   GEMINI_API_BASE - optional, for a local mock during tests
+ *   DEEPSEEK_API_KEY        - from https://platform.deepseek.com/api_keys
+ *   DEEPSEEK_MODEL          - optional, default: deepseek-flash
+ *   DEEPSEEK_FALLBACK_MODEL - optional, model to retry with on failure
+ *   DEEPSEEK_API_BASE       - optional, default: https://api.deepseek.com
+ *   GEMINI_API_KEY          - free API key from https://aistudio.google.com/apikey
+ *   GEMINI_MODEL            - optional, default: gemini-3.5-flash-lite
+ *   GEMINI_API_BASE         - optional, for a local mock during tests
  */
 
+const DEEPSEEK_DEFAULT_MODEL = 'deepseek-flash'
+const DEEPSEEK_DEFAULT_BASE = 'https://api.deepseek.com'
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 const FALLBACK_MODEL = 'gemini-3.1-flash-lite'
 const DEFAULT_BASE = 'https://generativelanguage.googleapis.com'
+
+function resolveProvider(env) {
+  const deepseekKey = str(env.DEEPSEEK_API_KEY, 400)
+  if (deepseekKey) {
+    return {
+      name: 'deepseek',
+      label: 'DeepSeek',
+      keyName: 'DEEPSEEK_API_KEY',
+      key: deepseekKey,
+      model: str(env.DEEPSEEK_MODEL, 80) || DEEPSEEK_DEFAULT_MODEL,
+      fallback: str(env.DEEPSEEK_FALLBACK_MODEL, 80),
+      base: (str(env.DEEPSEEK_API_BASE, 300) || DEEPSEEK_DEFAULT_BASE).replace(/\/+$/, ''),
+    }
+  }
+  const geminiKey = str(env.GEMINI_API_KEY, 400)
+  if (geminiKey) {
+    return {
+      name: 'gemini',
+      label: 'Gemini',
+      keyName: 'GEMINI_API_KEY',
+      key: geminiKey,
+      model: str(env.GEMINI_MODEL, 80) || DEFAULT_MODEL,
+      fallback: FALLBACK_MODEL,
+      base: (str(env.GEMINI_API_BASE, 300) || DEFAULT_BASE).replace(/\/+$/, ''),
+    }
+  }
+  return null
+}
 
 const MODES = ['chat', 'duplicates', 'homework', 'organizer', 'announcement']
 
@@ -123,10 +160,30 @@ My Bro: เดี๋ยวก่อนนน อันนี้ไม่จร�
 `
 const MODE_TASK = {
   chat: `ตอบคำถามของผู้ใช้โดยใช้ข้อมูลบอร์ดด้านล่างเป็นหลัก ถ้าคำถามเกี่ยวกับงานในบอร์ดให้บอกชื่อรายการและกำหนดส่งให้ชัดเจน`,
-  duplicates: `ตรวจหาการบ้าน ประกาศ หรือโพสต์ในบอร์ดที่ซ้ำหรือคล้ายกันมาก (เนื้อหาเดียวกันหรือNearly กัน) แล้วอธิบายว่าซ้ำกันตรงไหน\nรูปแบบผลลัพธ์:\n- ขึ้นต้นด้วยข้อสรุปสั้น ๆ ว่าพบรายการซ้ำกี่คู่\n- ถ้าพบ ให้ลิสต์เป็นคู่: "• [ประเภท] ชื่อรายการ A ↔ ชื่อรายการ B — เหตุผลที่คิดว่าซ้ำ"\n- ถ้าไม่พบ ให้บอกว่าไม่พบรายการซ้ำในข้อมูลตอนนี้\n- ถ้ามี "งานที่ผู้ใช้กำลังจะโพสต์" ให้เทียบกับรายการเดิมในบอร์ดเป็นพิเศษ`,
-  homework: `สรุปการบ้านในบอร์ดนี้ให้อ่านง่าย\nรูปแบบผลลัพธ์:\n- สรุปภาพรวมก่อน: งานทั้งหมดกี่รายการ ยังไม่เสร็จกี่รายการ เสร็จแล้วกี่รายการ เลยกำหนดกี่รายการ ใกล้ถึงกำหนดกี่รายการ\n- จัดกลุ่มตามสถานะหรือวิชา แสดงชื่อวิชา งาน ผู้รับผิดชอบ และกำหนดส่ง\n- เน้นงานที่เลยกำหนดหรือใกล้ถึงกำหนดเป็นพิเศษ\n- ถ้าไม่มีการบ้านในบอร์ด ให้บอกว่าไม่มีการบ้านตอนนี้`,
-  organizer: `วิเคราะห์งานในบอร์ดนี้และเสนอวิธีจัดระเบียบงานให้ทำงานง่ายขึ้น\nรูปแบบผลลัพธ์:\n- สรุปสถานการณ์สั้น ๆ\n- เสนอลำดับความสำคัญ: งานไหนควรทำก่อน งานไหนทำต่อ งานไหนเลื่อนได้ (อ้างชื่อรายการจริง)\n- ชี้ให้เห็นว่ามีใครรับงานหนักเกินไปไหม ควรแบ่งหรือช่วยกันตรงไหน\n- ปิดท้ายด้วยแผนสั้น ๆ 3–5 ข้อที่ทำได้เลย`,
-  announcement: `ร่างประกาศสำหรับบอร์ดนี้จากหัวข้อหรือใจความที่ผู้ใช้ให้\nรูปแบบผลลัพธ์:\n- บรรทัดแรก: "หัวข้อ: ..."\n- บรรทัดถัดไป: "ข้อความ: ..." ตามด้วยเนื้อหาประกาศ 2–4 ประโยค\n- บรรทัดสุดท้าย: "ระดับความสำคัญที่แนะนำ: NORMAL / IMPORTANT / URGENT"\n- ใช้ภาษาเป็นกันเอง เข้ากับกลุ่มเพื่อน แต่ข้อมูลชัดเจนและพร้อมให้สมาชิกนำไปตรวจแก้ก่อนเผยแพร่`,
+  duplicates: `ตรวจหาการบ้าน ประกาศ หรือโพสต์ในบอร์ดที่ซ้ำหรือคล้ายกันมาก (เนื้อหาเดียวกันหรือNearly กัน) แล้วอธิบายว่าซ้ำกันตรงไหน
+รูปแบบผลลัพธ์:
+- ขึ้นต้นด้วยข้อสรุปสั้น ๆ ว่าพบรายการซ้ำกี่คู่
+- ถ้าพบ ให้ลิสต์เป็นคู่: "• [ประเภท] ชื่อรายการ A ↔ ชื่อรายการ B — เหตุผลที่คิดว่าซ้ำ"
+- ถ้าไม่พบ ให้บอกว่าไม่พบรายการซ้ำในข้อมูลตอนนี้
+- ถ้ามี "งานที่ผู้ใช้กำลังจะโพสต์" ให้เทียบกับรายการเดิมในบอร์ดเป็นพิเศษ`,
+  homework: `สรุปการบ้านในบอร์ดนี้ให้อ่านง่าย
+รูปแบบผลลัพธ์:
+- สรุปภาพรวมก่อน: งานทั้งหมดกี่รายการ ยังไม่เสร็จกี่รายการ เสร็จแล้วกี่รายการ เลยกำหนดกี่รายการ ใกล้ถึงกำหนดกี่รายการ
+- จัดกลุ่มตามสถานะหรือวิชา แสดงชื่อวิชา งาน ผู้รับผิดชอบ และกำหนดส่ง
+- เน้นงานที่เลยกำหนดหรือใกล้ถึงกำหนดเป็นพิเศษ
+- ถ้าไม่มีการบ้านในบอร์ด ให้บอกว่าไม่มีการบ้านตอนนี้`,
+  organizer: `วิเคราะห์งานในบอร์ดนี้และเสนอวิธีจัดระเบียบงานให้ทำงานง่ายขึ้น
+รูปแบบผลลัพธ์:
+- สรุปสถานการณ์สั้น ๆ
+- เสนอลำดับความสำคัญ: งานไหนควรทำก่อน งานไหนทำต่อ งานไหนเลื่อนได้ (อ้างชื่อรายการจริง)
+- ชี้ให้เห็นว่ามีใครรับงานหนักเกินไปไหม ควรแบ่งหรือช่วยกันตรงไหน
+- ปิดท้ายด้วยแผนสั้น ๆ 3–5 ข้อที่ทำได้เลย`,
+  announcement: `ร่างประกาศสำหรับบอร์ดนี้จากหัวข้อหรือใจความที่ผู้ใช้ให้
+รูปแบบผลลัพธ์:
+- บรรทัดแรก: "หัวข้อ: ..."
+- บรรทัดถัดไป: "ข้อความ: ..." ตามด้วยเนื้อหาประกาศ 2–4 ประโยค
+- บรรทัดสุดท้าย: "ระดับความสำคัญที่แนะนำ: NORMAL / IMPORTANT / URGENT"
+- ใช้ภาษาเป็นกันเอง เข้ากับกลุ่มเพื่อน แต่ข้อมูลชัดเจนและพร้อมให้สมาชิกนำไปตรวจแก้ก่อนเผยแพร่`,
 }
 
 const str = (v, max = 400) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
@@ -225,17 +282,20 @@ function normalizeHistory(input) {
   return merged
 }
 
-function friendlyError(status, upstreamMessage) {
+function friendlyError(label, keyName, status, upstreamMessage) {
   if (status === 429) {
-    return { code: 'ai_rate_limited', message: 'โควตาฟรีของ Gemini เต็มหรือมีการเรียกถี่เกินไป รอสักครู่แล้วลองใหม่อีกครั้ง', status: 429 }
+    return { code: 'ai_rate_limited', message: `โควตาของ ${label} เต็มหรือมีการเรียกถี่เกินไป รอสักครู่แล้วลองใหม่อีกครั้ง`, status: 429 }
+  }
+  if (status === 402 || /insufficient balance/i.test(upstreamMessage || '')) {
+    return { code: 'ai_balance', message: `เครดิต ${label} ไม่พอ เติมเงินในบัญชี ${label} แล้วลองใหม่อีกครั้ง`, status: 402 }
   }
   if (status === 401 || status === 403) {
-    return { code: 'ai_auth_error', message: 'API key ของ Gemini ไม่ถูกต้องหรือไม่มีสิทธิ์ ตรวจสอบ GEMINI_API_KEY ใน Render อีกครั้ง', status: 502 }
+    return { code: 'ai_auth_error', message: `API key ของ ${label} ไม่ถูกต้องหรือไม่มีสิทธิ์ ตรวจสอบ ${keyName} ใน Render อีกครั้ง`, status: 502 }
   }
   if (status === 400 && /api key|api_key/i.test(upstreamMessage || '')) {
-    return { code: 'ai_auth_error', message: 'API key ของ Gemini ไม่ถูกต้อง ตรวจสอบ GEMINI_API_KEY ใน Render อีกครั้ง', status: 502 }
+    return { code: 'ai_auth_error', message: `API key ของ ${label} ไม่ถูกต้อง ตรวจสอบ ${keyName} ใน Render อีกครั้ง`, status: 502 }
   }
-  return { code: 'ai_upstream_error', message: 'เรียก Gemini ไม่สำเร็จ ลองใหม่อีกครั้งในอีกสักครู่', status: 502 }
+  return { code: 'ai_upstream_error', message: `เรียก ${label} ไม่สำเร็จ ลองใหม่อีกครั้งในอีกสักครู่`, status: 502 }
 }
 
 export function createAi({ app, ensureBoard, pool, env = process.env }) {
@@ -259,12 +319,13 @@ export function createAi({ app, ensureBoard, pool, env = process.env }) {
   }
 
   app.get('/api/ai/status', (_req, res) => {
-    const key = str(env.GEMINI_API_KEY, 400)
+    const provider = resolveProvider(env)
     res.setHeader('Cache-Control', 'no-store')
     res.json({
-      ready: Boolean(key),
-      model: str(env.GEMINI_MODEL, 80) || DEFAULT_MODEL,
-      free: true,
+      ready: Boolean(provider),
+      provider: provider?.name || '',
+      model: provider?.model || '',
+      free: provider?.name !== 'deepseek',
       storage: pool ? 'postgres' : 'file',
     })
   })
@@ -279,11 +340,11 @@ export function createAi({ app, ensureBoard, pool, env = process.env }) {
       })
     }
 
-    const key = str(env.GEMINI_API_KEY, 400)
-    if (!key) {
+    const provider = resolveProvider(env)
+    if (!provider) {
       return res.status(503).json({
         error: 'ai_not_configured',
-        message: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน Render → Environment เพิ่มคีย์ฟรีจาก Google AI Studio แล้ว deploy ใหม่',
+        message: 'ยังไม่ได้ตั้งค่า DEEPSEEK_API_KEY หรือ GEMINI_API_KEY ใน Render → Environment เพิ่มคีย์แล้ว deploy ใหม่',
       })
     }
 
@@ -310,14 +371,10 @@ export function createAi({ app, ensureBoard, pool, env = process.env }) {
     const context = buildBoardContext(board)
     const system = `${PERSONA}\n\n=== ข้อมูลบอร์ดปัจจุบัน (ใช้เป็นข้อมูลจริงเท่านั้น) ===\n${context}`
 
-    let contents
-    if (mode === 'chat') {
-      contents = [
-        ...normalizeHistory(body.history).map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
-        { role: 'user', parts: [{ text: prompt }] },
-      ]
-    } else {
-      let task = MODE_TASK[mode]
+    const history = normalizeHistory(body.history)
+    let task = ''
+    if (mode !== 'chat') {
+      task = MODE_TASK[mode]
       if (prompt) task += `\n\nคำขอเพิ่มเติมจากผู้ใช้: ${prompt}`
       if (mode === 'duplicates' && body.draft && typeof body.draft === 'object') {
         const d = {
@@ -329,25 +386,59 @@ export function createAi({ app, ensureBoard, pool, env = process.env }) {
           task += `\n\nงานที่ผู้ใช้กำลังจะโพสต์ (ให้เทียบกับรายการเดิมในบอร์ดด้วย):\nชื่อ: ${d.title || '-'}\nวิชา: ${d.subject || '-'}\nรายละเอียด: ${d.desc || '-'}`
         }
       }
-      contents = [{ role: 'user', parts: [{ text: task }] }]
     }
 
-    const payload = {
-      system_instruction: { parts: [{ text: system }] },
-      contents,
-      generationConfig: { temperature: 0.75, topP: 0.95, maxOutputTokens: 1024 },
+    // DeepSeek uses the OpenAI-compatible message list; Gemini uses contents
+    // plus a separate system_instruction.
+    const deepseekMessages = [{ role: 'system', content: system }]
+    if (mode === 'chat') {
+      for (const m of history) {
+        deepseekMessages.push({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text })
+      }
+      deepseekMessages.push({ role: 'user', content: prompt })
+    } else {
+      deepseekMessages.push({ role: 'user', content: task })
     }
-    const base = (str(env.GEMINI_API_BASE, 300) || DEFAULT_BASE).replace(/\/+$/, '')
-    const model = str(env.GEMINI_MODEL, 80) || DEFAULT_MODEL
+    const geminiContents =
+      mode === 'chat'
+        ? [...history.map((m) => ({ role: m.role, parts: [{ text: m.text }] })), { role: 'user', parts: [{ text: prompt }] }]
+        : [{ role: 'user', parts: [{ text: task }] }]
+
+    function buildRequest(modelName) {
+      if (provider.name === 'deepseek') {
+        return {
+          url: `${provider.base}/chat/completions`,
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${provider.key}` },
+          body: JSON.stringify({
+            model: modelName,
+            messages: deepseekMessages,
+            thinking: { type: 'disabled' },
+            temperature: 0.75,
+            max_tokens: 1024,
+            stream: false,
+          }),
+        }
+      }
+      return {
+        url: `${provider.base}/v1beta/models/${encodeURIComponent(modelName)}:generateContent`,
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': provider.key },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: system }] },
+          contents: geminiContents,
+          generationConfig: { temperature: 0.75, topP: 0.95, maxOutputTokens: 1024 },
+        }),
+      }
+    }
 
     async function call(modelName) {
+      const req = buildRequest(modelName)
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), 30_000)
       try {
-        const r = await fetch(`${base}/v1beta/models/${encodeURIComponent(modelName)}:generateContent`, {
+        const r = await fetch(req.url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-          body: JSON.stringify(payload),
+          headers: req.headers,
+          body: req.body,
           signal: controller.signal,
         })
         const raw = await r.text()
@@ -363,63 +454,80 @@ export function createAi({ app, ensureBoard, pool, env = process.env }) {
       }
     }
 
+    function extractText(data) {
+      if (provider.name === 'deepseek') {
+        const content = data?.choices?.[0]?.message?.content
+        return typeof content === 'string' ? content.trim() : ''
+      }
+      const parts = data?.candidates?.[0]?.content?.parts
+      return (Array.isArray(parts) ? parts : [])
+        .map((p) => (p && typeof p.text === 'string' ? p.text : ''))
+        .join('')
+        .trim()
+    }
+
+    function emptyReason(data) {
+      if (provider.name === 'deepseek') {
+        return data?.choices?.[0]?.finish_reason || 'empty'
+      }
+      return data?.promptFeedback?.blockReason || data?.candidates?.[0]?.finishReason || 'empty'
+    }
+
     // Use the configured model first. If it is slow, unavailable, or fails to
-    // answer, try the lighter fallback model once before reporting an error.
-    let activeModel = model
+    // answer, try the fallback model once before reporting an error.
+    const fallbackModel = provider.fallback
+    let activeModel = provider.model
     let retried = false
     while (true) {
       try {
         let out = await call(activeModel)
         let upstreamMsg = out.data?.error?.message || ''
-        if (!out.r.ok && activeModel !== FALLBACK_MODEL) {
+        if (!out.r.ok && fallbackModel && activeModel !== fallbackModel) {
           const modelProblem =
             out.r.status === 404 ||
             out.r.status >= 500 ||
             (out.r.status === 400 && /model|not found|not supported|not available|deprecated|no longer/i.test(upstreamMsg))
           if (modelProblem) {
-            activeModel = FALLBACK_MODEL
+            activeModel = fallbackModel
             continue
           }
         }
 
         if (!out.r.ok) {
-          console.error('[team-ai] gemini error:', out.r.status, upstreamMsg.slice(0, 300))
-          const info = friendlyError(out.r.status, upstreamMsg)
+          console.error(`[team-ai] ${provider.name} error:`, out.r.status, upstreamMsg.slice(0, 300))
+          const info = friendlyError(provider.label, provider.keyName, out.r.status, upstreamMsg)
           return res.status(info.status).json({ error: info.code, message: info.message })
         }
 
-        const parts = out.data?.candidates?.[0]?.content?.parts
-        const text = (Array.isArray(parts) ? parts : [])
-          .map((p) => (p && typeof p.text === 'string' ? p.text : ''))
-          .join('')
-          .trim()
+        const text = extractText(out.data)
         if (!text) {
-          const reason = out.data?.promptFeedback?.blockReason || out.data?.candidates?.[0]?.finishReason || 'empty'
+          const reason = emptyReason(out.data)
           console.error('[team-ai] empty response:', reason)
           return res.status(422).json({
             error: 'ai_empty',
-            message: 'Team AI ไม่ได้ตอบกลับ (อาจถูกตัวกรองความปลอดภัย) ลองเปลี่ยนคำถามหรือเขียนใหม่ดูอีกครั้ง',
+            message: `Team AI ไม่ได้ตอบกลับจาก ${provider.label} (อาจถูกตัวกรองความปลอดภัย) ลองเปลี่ยนคำถามหรือเขียนใหม่ดูอีกครั้ง`,
           })
         }
 
         res.json({
           ok: true,
           mode,
+          provider: provider.name,
           model: activeModel,
           text,
         })
         return
       } catch (err) {
-        if (!retried && activeModel !== FALLBACK_MODEL && (err?.name === 'AbortError' || err instanceof TypeError)) {
+        if (!retried && fallbackModel && activeModel !== fallbackModel && (err?.name === 'AbortError' || err instanceof TypeError)) {
           retried = true
-          activeModel = FALLBACK_MODEL
+          activeModel = fallbackModel
           continue
         }
         if (err && err.name === 'AbortError') {
           return res.status(504).json({ error: 'ai_timeout', message: 'Team AI ใช้เวลานานเกินไป ลองใหม่อีกครั้ง' })
         }
         console.error('[team-ai] request failed:', err?.message || err)
-        return res.status(502).json({ error: 'ai_network', message: 'เชื่อมต่อ Gemini ไม่ได้ ลองใหม่อีกครั้ง' })
+        return res.status(502).json({ error: 'ai_network', message: `เชื่อมต่อ ${provider.label} ไม่ได้ ลองใหม่อีกครั้ง` })
       }
     }
   })
