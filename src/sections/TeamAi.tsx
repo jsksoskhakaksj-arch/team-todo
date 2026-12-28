@@ -202,10 +202,9 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
 
       {status && !status.ready ? (
         <div className="tai-warn" role="status">
-          ยังไม่ได้ตั้งค่า <strong>DEEPSEEK_API_KEY</strong> หรือ <strong>GEMINI_API_KEY</strong> — ไปที่ Render → บริการ team-todo → Environment → เพิ่ม{' '}
-          <code>DEEPSEEK_API_KEY</code> ด้วยคีย์จาก DeepSeek Platform (platform.deepseek.com/api_keys) หรือ{' '}
+          ยังไม่ได้ตั้งค่า <strong>GEMINI_API_KEY</strong> หรือ <strong>DEEPSEEK_API_KEY</strong> — ไปที่ Render → บริการ team-todo → Environment → เพิ่ม{' '}
           <code>GEMINI_API_KEY</code> ด้วยคีย์ฟรีจาก Google AI Studio (aistudio.google.com/apikey) แล้ว deploy ใหม่
-          ระบบจะเปิดใช้ Team AI ให้ทันที (ถ้ามีทั้งสองคีย์ ระบบจะใช้ DeepSeek ก่อน)
+          ระบบจะเปิดใช้ Team AI ให้ทันที (ถ้ามีทั้งสองคีย์ ระบบจะใช้ Gemini ก่อน อยากใช้ DeepSeek ให้ตั้ง <code>AI_PROVIDER</code> = <code>deepseek</code>)
         </div>
       ) : null}
 
