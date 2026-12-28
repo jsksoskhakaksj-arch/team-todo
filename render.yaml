@@ -22,16 +22,20 @@ services:
         value: 3003
       - key: GOOGLE_CLIENT_ID
         sync: false
-      # DeepSeek API key from https://platform.deepseek.com/api_keys
-      # When this key is set, Team AI uses DeepSeek instead of Gemini.
-      - key: DEEPSEEK_API_KEY
-        sync: false
-      # Optional: DeepSeek model name. Default: deepseek-flash
-      - key: DEEPSEEK_MODEL
-        sync: false
       # Free Gemini API key from https://aistudio.google.com/apikey
+      # Team AI uses Gemini by default.
       - key: GEMINI_API_KEY
         sync: false
       # Optional: Gemini model name. Default: gemini-3.5-flash-lite
       - key: GEMINI_MODEL
+        sync: false
+      # Optional: set to 'deepseek' to use DeepSeek instead of Gemini
+      # (needs DEEPSEEK_API_KEY and DeepSeek credit)
+      - key: AI_PROVIDER
+        sync: false
+      # DeepSeek API key from https://platform.deepseek.com/api_keys
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      # Optional: DeepSeek model name. Default: deepseek-flash
+      - key: DEEPSEEK_MODEL
         sync: false
