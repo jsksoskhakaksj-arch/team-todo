@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
+import { DiscordMarkdown } from '../DiscordMarkdown'
 
 type Mode = 'duplicates' | 'homework' | 'chat' | 'organizer' | 'announcement'
 type ChatMsg = { role: 'user' | 'ai'; text: string }
@@ -364,7 +365,7 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
               <div className="tai-chat-log" ref={chatLogRef}>
                 {messages.map((m, i) => (
                   <div key={i} className={`tai-msg ${m.role}`}>
-                    {m.text}
+                    <DiscordMarkdown text={m.text} />
                   </div>
                 ))}
                 {isBusy ? <div className="tai-msg ai tai-typing">Team AI กำลังคิด…</div> : null}
@@ -418,7 +419,9 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
                 <strong>คำตอบจาก Team AI</strong>
                 <small>{status?.model || ''}</small>
               </div>
-              <div className="tai-result">{result}</div>
+              <div className="tai-result">
+                <DiscordMarkdown text={result} />
+              </div>
             </div>
           ) : null}
         </div>
