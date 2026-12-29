@@ -1,0 +1,13 @@
+export function parseBlocks(src: string): any[] {
+  const lines = src.split('\n')
+  const out: any[] = []
+  let k = 0
+  const key = () => `b${k++}`
+  let i = 0
+  while (i < lines.length) {
+    const line = lines[i]
+    if (!line.trim()) { i++; continue }
+    i++
+  }
+  return out
+}
