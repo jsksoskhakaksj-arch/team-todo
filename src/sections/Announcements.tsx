@@ -110,7 +110,7 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
   const mine = isMine(a, me, userId)
   const avOf = (name: string, id?: string) => profileOf(ctx.board, name, id)?.avatar
   const mineComment = (c: { author: string; authorId?: string }) =>
-    c.authorId ? c.authorId === userId : c.author === me
+    (Boolean(c.authorId) && c.authorId === userId) || c.author === me
 
   const [comment, setComment] = useState('')
   const [replyTo, setReplyTo] = useState<{ id: string; author: string } | null>(null)
