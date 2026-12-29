@@ -77,6 +77,23 @@
   }
 }
 
+/* Home page: long words (links, long Thai names) must wrap inside their cards. */
+.page-home {
+  overflow-wrap: anywhere;
+}
+.mini-list li {
+  min-width: 0;
+}
+.mini-list small {
+  flex: 0 1 auto;
+  max-width: 38%;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @media (max-width: 760px) {
   .update-banner {
     bottom: 82px;
