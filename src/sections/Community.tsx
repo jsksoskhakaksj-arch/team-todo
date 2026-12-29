@@ -294,6 +294,8 @@ function PostCard({
   const [openComments, setOpenComments] = useState(false)
 
   const liked = p.likes.includes(me)
+  const mineComment = (c: { author: string; authorId?: string }) =>
+    c.authorId ? c.authorId === userId : c.author === me
   const top = p.comments.filter((c) => !c.parent)
   const shown = showAll ? top : top.slice(0, 3)
   const repliesOf = (id: string) => p.comments.filter((c) => c.parent === id)
@@ -483,6 +485,19 @@ function PostCard({
                   <button type="button" className="reply-btn" onClick={() => setReplyTo({ id: c.id, author: c.author })}>
                     Reply
                   </button>
+                  {mineComment(c) ? (
+                    <button
+                      type="button"
+                      className="reply-btn"
+                      title="Delete comment"
+                      onClick={async () => {
+                        const ok = await askConfirm('ลบคอมเมนต์นี้? ลบแล้วกู้คืนไม่ได้', { title: 'ลบคอมเมนต์?' })
+                        if (ok) act('post.comment.delete', { id: p.id, commentId: c.id })
+                      }}
+                    >
+                      🗑
+                    </button>
+                  ) : null}
                   {repliesOf(c.id).length > 0 ? (
                     <button type="button" className="reply-btn reply-toggle" onClick={() => toggleReplies(c.id)}>
                       {openReplies[c.id]
@@ -498,6 +513,19 @@ function PostCard({
                             <strong>{r.author}</strong> <small>{relTime(r.createdAt)}</small>
                             {r.text ? <p><RichText text={r.text} /></p> : null}
                             {r.image ? <ZoomImage src={r.image} className="post-img comment-img" alt="Reply image" /> : null}
+                            {mineComment(r) ? (
+                              <button
+                                type="button"
+                                className="reply-btn"
+                                title="Delete comment"
+                                onClick={async () => {
+                                  const ok = await askConfirm('ลบคอมเมนต์นี้? ลบแล้วกู้คืนไม่ได้', { title: 'ลบคอมเมนต์?' })
+                                  if (ok) act('post.comment.delete', { id: p.id, commentId: r.id })
+                                }}
+                              >
+                                🗑
+                              </button>
+                            ) : null}
                           </div>
                         </div>
                       ))
