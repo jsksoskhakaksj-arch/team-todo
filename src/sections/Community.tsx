@@ -295,7 +295,7 @@ function PostCard({
 
   const liked = p.likes.includes(me)
   const mineComment = (c: { author: string; authorId?: string }) =>
-    c.authorId ? c.authorId === userId : c.author === me
+    (Boolean(c.authorId) && c.authorId === userId) || c.author === me
   const top = p.comments.filter((c) => !c.parent)
   const shown = showAll ? top : top.slice(0, 3)
   const repliesOf = (id: string) => p.comments.filter((c) => c.parent === id)
