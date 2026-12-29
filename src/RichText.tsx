@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { DiscordMarkdown } from './DiscordMarkdown'
 
 // Links inside text: http(s):// or www. The trailing punctuation is not part
 // of the link, so "see https://a.com." keeps the full stop outside.
@@ -51,9 +52,9 @@ export function linkify(text: string): ReactNode[] {
   return out
 }
 
-/** Plain text with links, for text already inside its own element. */
+/** Plain text with links and Discord-style markdown, for text inside its own element. */
 export function RichText({ text }: { text: string }) {
-  return <>{linkify(text)}</>
+  return <DiscordMarkdown text={text} />
 }
 
 /**
