@@ -42,7 +42,7 @@ export function isBlockStart(line: string) {
     /^\s*```/.test(line) ||
     /^>>>/.test(line) ||
     /^>\s?/.test(line) ||
-    /^#{1,3}\s+/.test(line) ||
+    /^# ?#?#?\s+/.test(line) ||
     /^-#\s+/.test(line) ||
     /^\s*(?:[-*]|\d+[.)])\s+/.test(line)
   )
