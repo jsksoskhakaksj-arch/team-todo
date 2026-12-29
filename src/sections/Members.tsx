@@ -104,8 +104,10 @@ export function Members({ ctx }: { ctx: Ctx }) {
       if (!h.done && completed.length === 0) p.open++
       touch(p, h.createdAt, `added homework “${h.title}”`)
       for (const key of completed) {
-        const who = key === ctx.userId ? me : currentName.get(key) || key
-        const done = personFor(who, key === ctx.userId ? ctx.userId : key)
+        // Completed-by stores a user id. Never show the raw id as a name.
+        const profName = key === ctx.userId ? me : currentName.get(key) || nameOfId(board, key, members)
+        if (!profName) continue
+        const done = personFor(profName, key === ctx.userId ? ctx.userId : key)
         done.done++
         touch(done, h.completedAt?.[key] || h.updatedAt || h.createdAt, `ทำแล้ว: “${h.title}”`)
       }
@@ -136,17 +138,14 @@ export function Members({ ctx }: { ctx: Ctx }) {
     )
   }, [board, members, me, ctx])
 
-  // A phone or browser that opens a link creates an anonymous account even
-  // when the person leaves without a name or activity. Keep the list to real
-  // members: you, the owner, people online, and people with a profile or history.
+  // Only anonymous link visitors (GUEST) are hidden. Everyone who picked a
+  // name stays on the list, even before they post or edit their profile, so a
+  // new member does not disappear from other devices when they go offline.
   const visible = people.filter((p) => {
     if (p.id && (p.id === ctx.userId || p.id === board.ownerId)) return true
     if (p.online) return true
-    if (p.name === 'GUEST') return false
-    const prof = profileOf(board, p.name, p.id || undefined)
-    const hasProfile = Boolean(prof && (prof.bio || prof.avatar))
-    const hasActivity = p.lastAt > 0 || p.posts > 0 || p.announcements > 0 || p.done > 0 || p.open > 0
-    return hasProfile || hasActivity
+    if (!p.name || !p.name.trim() || p.name === 'GUEST') return false
+    return true
   })
 
   const shown = visible.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()))
