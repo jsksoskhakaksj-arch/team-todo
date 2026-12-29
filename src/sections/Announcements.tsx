@@ -109,6 +109,8 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
   const { act, openProfile, isOwner, upload, userId } = ctx
   const mine = isMine(a, me, userId)
   const avOf = (name: string, id?: string) => profileOf(ctx.board, name, id)?.avatar
+  const mineComment = (c: { author: string; authorId?: string }) =>
+    c.authorId ? c.authorId === userId : c.author === me
 
   const [comment, setComment] = useState('')
   const [replyTo, setReplyTo] = useState<{ id: string; author: string } | null>(null)
@@ -286,6 +288,19 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
                         <button type="button" className="reply-btn" onClick={() => setReplyTo({ id: c.id, author: c.author })}>
                           Reply
                         </button>
+                        {mineComment(c) ? (
+                          <button
+                            type="button"
+                            className="reply-btn"
+                            title="Delete comment"
+                            onClick={async () => {
+                              const ok = await askConfirm('ลบคอมเมนต์นี้? ลบแล้วกู้คืนไม่ได้', { title: 'ลบคอมเมนต์?' })
+                              if (ok) act('ann.comment.delete', { id: a.id, commentId: c.id })
+                            }}
+                          >
+                            🗑
+                          </button>
+                        ) : null}
                         {repliesOf(c.id).length > 0 ? (
                           <button
                             type="button"
@@ -305,6 +320,19 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
                                   <strong>{r.author}</strong> <small>{relTime(r.createdAt)}</small>
                                   {r.text ? <p><RichText text={r.text} /></p> : null}
                                   {r.image ? <ZoomImage src={r.image} className="post-img comment-img" alt="Reply image" /> : null}
+                                  {mineComment(r) ? (
+                                    <button
+                                      type="button"
+                                      className="reply-btn"
+                                      title="Delete comment"
+                                      onClick={async () => {
+                                        const ok = await askConfirm('ลบคอมเมนต์นี้? ลบแล้วกู้คืนไม่ได้', { title: 'ลบคอมเมนต์?' })
+                                        if (ok) act('ann.comment.delete', { id: a.id, commentId: r.id })
+                                      }}
+                                    >
+                                      🗑
+                                    </button>
+                                  ) : null}
                                 </div>
                               </div>
                             ))
