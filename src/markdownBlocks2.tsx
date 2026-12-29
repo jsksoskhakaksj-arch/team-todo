@@ -10,9 +10,9 @@ export function parseBlocks(src: string): ReactNode[] {
   while (i < lines.length) {
     const line = lines[i]
     if (!line.trim()) { i++; continue }
-    const sub = /^-#\s+(.+)$/.exec(line)
-    if (sub) {
-      out.push(<div key={key()} className="md-subtext">{parseInline(sub[1])}</div>)
+    const head = /^#\s+(.+)$/.exec(line)
+    if (head) {
+      out.push(<h1 key={key()}>{parseInline(head[2])}</h1>)
       i++; continue
     }
     i++
