@@ -16,7 +16,7 @@ const HL: Record<string, Rule[]> = {
     [/[A-Za-z_$][\w$]*(?=\s*\()/, 'fn'],
   ],
   py: [
-    [/#^[^\n]*/, 'com'],
+    [/#[^\n]*/, 'com'],
     [/"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/, 'str'],
     [/\b\d+(?:\.\d+)?\b/, 'num'],
     [
@@ -34,7 +34,7 @@ const HL: Record<string, Rule[]> = {
   css: [
     [/\/\*[\s\S]*?\*\//, 'com'],
     [/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/, 'str'],
-    [/#^[\da-fA-F]{3,8}\b/, 'num'],
+    [/#[\da-fA-F]{3,8}\b/, 'num'],
     [/\b\d+(?:\.\d+)?(?:px|em|rem|%|vh|vw|s|ms|deg|fr)?\b/, 'num'],
     [/[\w-]+(?=\s*:)/, 'prop'],
   ],
@@ -54,7 +54,7 @@ const HL: Record<string, Rule[]> = {
     ],
   ],
   sh: [
-    [/#^[^\n]*/, 'com'],
+    [/#[^\n]*/, 'com'],
     [/"(?:\\.|[^"\\])*"|'[^']*'/, 'str'],
     [/\b(?:if|then|else|elif|fi|for|in|do|done|while|case|esac|function|echo|export|cd|mkdir|rm|cp|mv|npm|node|npx|git|sudo|chmod|curl|const|let)\b/, 'kw'],
   ],
