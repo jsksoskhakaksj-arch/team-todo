@@ -8,7 +8,7 @@ type ChatMsg = { role: 'user' | 'ai'; text: string }
 type AiStatus = { ready: boolean; provider?: string; model: string; free: boolean; storage: string }
 
 const TOOLS: { id: Mode; icon: string; title: string; desc: string }[] = [
-  { id: 'duplicates', icon: '🔁', title: 'Duplicate Detector', desc: 'ตรวจจับงาน/ประกาศ/โพสต์ที่ซ้ำกับที่มีอยู่แล้ว และแจ้งเตือนให้ตรวจสอบ' },
+  { id: 'duplicates', icon: '🧐', title: 'Scope & Clarity Reviewer', desc: 'ตรวจชื่องาน/ประกาศก่อนโพสต์ว่าขาดข้อมูลสำคัญไหม เช่น ไม่มีวันส่ง ไม่ระบุคนรับ เงื่อนไขคลุมเครือ' },
   { id: 'homework', icon: '📚', title: 'Homework Summary', desc: 'สรุปการบ้านที่ต้องส่ง งานค้าง และกำหนดส่ง โดยอ้างอิงข้อมูลจริงในบอร์ด' },
   { id: 'chat', icon: '💬', title: 'AI Chat', desc: 'สนทนาและตอบคำถามเกี่ยวกับข้อมูลในห้องเรียน/บอร์ด โดยใช้ข้อมูลจริงในระบบ' },
   { id: 'organizer', icon: '🗂️', title: 'Task Organizer', desc: 'วิเคราะห์และเสนอว่าควรจัดลำดับงานอย่างไร เพื่อให้จัดการงานได้ง่ายขึ้น' },
@@ -52,7 +52,7 @@ async function askAi(
   boardId: string,
   mode: Mode,
   prompt: string,
-  extra?: { draft?: { title: string; subject: string; desc: string }; history?: ChatMsg[] },
+  extra?: { draft?: { title: string; desc: string; due: string; assignee: string }; history?: ChatMsg[] },
 ): Promise<string> {
   const res = await fetch('/api/ai', {
     method: 'POST',
@@ -85,7 +85,8 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
   const [copied, setCopied] = useState<Mode | null>(null)
 
   const [dTitle, setDTitle] = useState('')
-  const [dSubject, setDSubject] = useState('')
+  const [dDue, setDDue] = useState('')
+  const [dAssignee, setDAssignee] = useState('')
   const [dDesc, setDDesc] = useState('')
   const [topic, setTopic] = useState('')
 
@@ -125,7 +126,7 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
     setBusy(mode)
     setErrors((e) => ({ ...e, [mode]: '' }))
     try {
-      const draft = mode === 'duplicates' ? { title: dTitle, subject: dSubject, desc: dDesc } : undefined
+      const draft = mode === 'duplicates' ? { title: dTitle, due: dDue, assignee: dAssignee, desc: dDesc } : undefined
       const text = await askAi(boardId, mode, prompt, { draft })
       setResults((r) => ({ ...r, [mode]: text }))
     } catch (err: any) {
@@ -223,7 +224,7 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
         </ul>
         <div className="tai-sample">
           <span>ตัวอย่าง</span>
-          <p>ไง! วันนี้จะให้ช่วยอะไรดี งานกองเป็นภูเขา หรืออยากให้ช่วยส่องว่ามีการบ้านซ้ำอีกรอบไหม? 😎</p>
+          <p>ไง! วันนี้จะให้ช่วยอะไรดี งานกองเป็นภูเขา หรืออยากให้ช่วยเช็กก่อนโพสต์ไหมว่าประกาศนี้ขาดอะไรไป? 😎</p>
         </div>
       </section>
 
@@ -261,38 +262,52 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
           {tool === 'duplicates' ? (
             <>
               <div className="tai-grid">
-                <label>
-                  <span>ชื่องานที่จะโพสต์ (ไม่บังคับ)</span>
+                <label className="tai-full">
+                  <span>ชื่องานหรือประกาศที่จะโพสต์</span>
                   <input
                     value={dTitle}
                     onChange={(e) => setDTitle(e.target.value)}
-                    placeholder="เช่น อ่านบทที่ 4"
+                    placeholder="เช่น อ่านบทที่ 4 / แจ้งเลื่อนส่งการบ้านคณิต"
                     maxLength={120}
                   />
                 </label>
                 <label>
-                  <span>วิชา (ไม่บังคับ)</span>
+                  <span>วันส่ง / กำหนด (ไม่บังคับ)</span>
                   <input
-                    value={dSubject}
-                    onChange={(e) => setDSubject(e.target.value)}
-                    placeholder="Math, Science…"
-                    maxLength={40}
+                    value={dDue}
+                    onChange={(e) => setDDue(e.target.value)}
+                    placeholder="เช่น ศุกร์นี้, 9 ม.ค."
+                    maxLength={60}
+                  />
+                </label>
+                <label>
+                  <span>ผู้รับผิดชอบ / คนรับ (ไม่บังคับ)</span>
+                  <input
+                    value={dAssignee}
+                    onChange={(e) => setDAssignee(e.target.value)}
+                    placeholder="เช่น ทุกคน, ฝ่ายการบ้าน"
+                    maxLength={80}
                   />
                 </label>
                 <label className="tai-full">
-                  <span>รายละเอียด (ไม่บังคับ)</span>
+                  <span>รายละเอียด / เงื่อนไข (ไม่บังคับ)</span>
                   <textarea
                     value={dDesc}
                     onChange={(e) => setDDesc(e.target.value)}
                     rows={2}
-                    placeholder="ใส่รายละเอียดถ้ามี ระบบจะเทียบกับงาน ประกาศ และโพสต์เดิมในบอร์ด"
+                    placeholder="ใส่รายละเอียดหรือเงื่อนไขถ้ามี ระบบจะตรวจว่าขาดข้อมูลสำคัญหรือกำกวมตรงไหน"
                     maxLength={400}
                   />
                 </label>
               </div>
               <div className="tai-actions">
-                <button type="button" className="btn primary" disabled={!ready || isBusy || busy !== null} onClick={() => run('duplicates')}>
-                  {isBusy ? 'กำลังตรวจ…' : '🔁 ตรวจหางานซ้ำ'}
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={!ready || isBusy || busy !== null || (!dTitle.trim() && !dDesc.trim())}
+                  onClick={() => run('duplicates')}
+                >
+                  {isBusy ? 'กำลังตรวจ…' : '🧐 ตรวจความชัดเจน'}
                 </button>
                 {result ? (
                   <button type="button" className="btn" onClick={() => copyText('duplicates', result)}>
@@ -300,6 +315,7 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
                   </button>
                 ) : null}
               </div>
+              <p className="tai-hint">Team AI ตรวจให้ก่อนโพสต์ ว่ามีข้อมูลสำคัญครบไหมและเงื่อนไขชัดเจนไหม — ไม่แก้ข้อมูลในบอร์ด</p>
             </>
           ) : null}
 
