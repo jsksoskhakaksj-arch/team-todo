@@ -7,7 +7,7 @@
     "dev:client": "vite",
     "dev:server": "node server/index.js",
     "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
-    "build": "node scripts/server-patches.mjs && node scripts/comment-delete.mjs && node scripts/member-identity.mjs && node scripts/scope-clarity.mjs && node scripts/make-icons.mjs && vite build",
+    "build": "node scripts/server-patches.mjs && node scripts/comment-delete.mjs && node scripts/member-identity.mjs && node scripts/scope-clarity.mjs && node scripts/ai-chat-share.mjs && node scripts/make-icons.mjs && vite build",
     "typecheck": "tsc --noEmit",
     "start": "node server/index.js",
     "preview": "npm run build && npm start",
