@@ -65,8 +65,26 @@ export function useWorkspace(name: string) {
       pingTimer = undefined
     }
 
+    // Pings keep presence alive on the server. Send them only while the app is
+    // visible, so a background tab or a locked phone goes offline.
+    const startPing = (ws: WebSocket) => {
+      stopPing()
+      pingTimer = window.setInterval(() => {
+        if (document.visibilityState === 'hidden') {
+          stopPing()
+          return
+        }
+        if (ws.readyState !== WebSocket.OPEN) return
+        if (Date.now() - lastSeenAt > 45_000) {
+          ws.close()
+          return
+        }
+        ws.send(JSON.stringify({ t: 'ping' }))
+      }, 15_000)
+    }
+
     const connect = () => {
-      if (closed) return
+      if (closed || document.visibilityState === 'hidden') return
       setStatus((s) => (s === 'live' ? s : 'connecting'))
       const ws = new WebSocket(socketUrl())
       wsRef.current = ws
@@ -81,15 +99,7 @@ export function useWorkspace(name: string) {
         // Phones freeze the socket when the app goes to the background, and the
         // browser may not report the drop. Ping on a timer, and drop a socket
         // that stops answering so onclose reconnects and presence stays true.
-        stopPing()
-        pingTimer = window.setInterval(() => {
-          if (ws.readyState !== WebSocket.OPEN) return
-          if (Date.now() - lastSeenAt > 45_000) {
-            ws.close()
-            return
-          }
-          ws.send(JSON.stringify({ t: 'ping' }))
-        }, 15_000)
+        startPing(ws)
       }
 
       ws.onmessage = (ev) => {
@@ -112,6 +122,8 @@ export function useWorkspace(name: string) {
         stopPing()
         if (closed || leaving) return
         setStatus('offline')
+        // Stay offline while in the background; revive() reconnects on return.
+        if (document.visibilityState === 'hidden') return
         const wait = Math.min(500 * 2 ** retryRef.current++, 5000)
         timer = window.setTimeout(connect, wait)
       }
@@ -122,7 +134,11 @@ export function useWorkspace(name: string) {
     // Coming back to the app on a phone: reconnect a dead socket at once.
     const revive = () => {
       leaving = false
-      if (closed || document.visibilityState === 'hidden') return
+      if (closed) return
+      if (document.visibilityState === 'hidden') {
+        stopPing()
+        return
+      }
       const ws = wsRef.current
       if (!ws || ws.readyState === WebSocket.CLOSING || ws.readyState === WebSocket.CLOSED) {
         window.clearTimeout(timer)
@@ -135,6 +151,7 @@ export function useWorkspace(name: string) {
         } else {
           lastSeenAt = Date.now()
           ws.send(JSON.stringify({ t: 'ping' }))
+          if (!pingTimer) startPing(ws)
         }
       }
     }
