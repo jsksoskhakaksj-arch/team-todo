@@ -52,7 +52,7 @@ async function askAi(
   boardId: string,
   mode: Mode,
   prompt: string,
-  extra?: { draft?: { title: string; desc: string; due: string; assignee: string }; history?: ChatMsg[] },
+  extra?: { text?: string; action?: 'review' | 'rewrite'; history?: ChatMsg[] },
 ): Promise<string> {
   const res = await fetch('/api/ai', {
     method: 'POST',
@@ -61,7 +61,8 @@ async function askAi(
       boardId,
       mode,
       prompt,
-      draft: extra?.draft,
+      text: extra?.text,
+      action: extra?.action,
       history: extra?.history,
     }),
   })
@@ -84,10 +85,11 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
   const [busy, setBusy] = useState<Mode | null>(null)
   const [copied, setCopied] = useState<Mode | null>(null)
 
-  const [dTitle, setDTitle] = useState('')
-  const [dDue, setDDue] = useState('')
-  const [dAssignee, setDAssignee] = useState('')
-  const [dDesc, setDDesc] = useState('')
+  const [reviewText, setReviewText] = useState('')
+  const [rewritten, setRewritten] = useState('')
+  const [rewriteErr, setRewriteErr] = useState('')
+  const [rewriting, setRewriting] = useState(false)
+  const [rewriteCopied, setRewriteCopied] = useState(false)
   const [topic, setTopic] = useState('')
 
   const [messages, setMessages] = useState<ChatMsg[]>(() => loadChatMessages(boardId))
@@ -126,9 +128,13 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
     setBusy(mode)
     setErrors((e) => ({ ...e, [mode]: '' }))
     try {
-      const draft = mode === 'duplicates' ? { title: dTitle, due: dDue, assignee: dAssignee, desc: dDesc } : undefined
-      const text = await askAi(boardId, mode, prompt, { draft })
+      const extra = mode === 'duplicates' ? { text: reviewText, action: 'review' as const } : undefined
+      const text = await askAi(boardId, mode, prompt, extra)
       setResults((r) => ({ ...r, [mode]: text }))
+      if (mode === 'duplicates') {
+        setRewritten('')
+        setRewriteErr('')
+      }
     } catch (err: any) {
       setErrors((e) => ({ ...e, [mode]: err?.message || 'เรียก Team AI ไม่สำเร็จ' }))
     } finally {
@@ -152,6 +158,30 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
       setErrors((e) => ({ ...e, chat: err?.message || 'เรียก Team AI ไม่สำเร็จ' }))
     } finally {
       setBusy(null)
+    }
+  }
+
+  const runRewrite = async () => {
+    if (rewriting || busy || !reviewText.trim()) return
+    setRewriting(true)
+    setRewriteErr('')
+    try {
+      const text = await askAi(boardId, 'duplicates', '', { text: reviewText, action: 'rewrite' })
+      setRewritten(text)
+    } catch (err: any) {
+      setRewriteErr(err?.message || 'เรียก Team AI ไม่สำเร็จ')
+    } finally {
+      setRewriting(false)
+    }
+  }
+
+  const copyRewrite = async () => {
+    try {
+      await navigator.clipboard.writeText(rewritten)
+      setRewriteCopied(true)
+      window.setTimeout(() => setRewriteCopied(false), 1800)
+    } catch {
+      /* clipboard may be blocked; the text is still on screen */
     }
   }
 
@@ -261,53 +291,25 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
 
           {tool === 'duplicates' ? (
             <>
-              <div className="tai-grid">
-                <label className="tai-full">
-                  <span>ชื่องานหรือประกาศที่จะโพสต์</span>
-                  <input
-                    value={dTitle}
-                    onChange={(e) => setDTitle(e.target.value)}
-                    placeholder="เช่น อ่านบทที่ 4 / แจ้งเลื่อนส่งการบ้านคณิต"
-                    maxLength={120}
-                  />
-                </label>
-                <label>
-                  <span>วันส่ง / กำหนด (ไม่บังคับ)</span>
-                  <input
-                    value={dDue}
-                    onChange={(e) => setDDue(e.target.value)}
-                    placeholder="เช่น ศุกร์นี้, 9 ม.ค."
-                    maxLength={60}
-                  />
-                </label>
-                <label>
-                  <span>ผู้รับผิดชอบ / คนรับ (ไม่บังคับ)</span>
-                  <input
-                    value={dAssignee}
-                    onChange={(e) => setDAssignee(e.target.value)}
-                    placeholder="เช่น ทุกคน, ฝ่ายการบ้าน"
-                    maxLength={80}
-                  />
-                </label>
-                <label className="tai-full">
-                  <span>รายละเอียด / เงื่อนไข (ไม่บังคับ)</span>
-                  <textarea
-                    value={dDesc}
-                    onChange={(e) => setDDesc(e.target.value)}
-                    rows={2}
-                    placeholder="ใส่รายละเอียดหรือเงื่อนไขถ้ามี ระบบจะตรวจว่าขาดข้อมูลสำคัญหรือกำกวมตรงไหน"
-                    maxLength={400}
-                  />
-                </label>
-              </div>
+              <label className="tai-full">
+                <span>เนื้อหาที่ต้องการตรวจสอบ</span>
+                <textarea
+                  className="tai-review-input"
+                  value={reviewText}
+                  onChange={(e) => setReviewText(e.target.value)}
+                  rows={8}
+                  placeholder="วางเนื้อหาทั้งหมดที่ต้องการตรวจสอบที่นี่ — เช่น ชื่องาน รายละเอียด ประกาศ หรือข้อความที่จะโพสต์ ระบบจะวิเคราะห์ประเภทเนื้อหาเอง"
+                  maxLength={2000}
+                />
+              </label>
               <div className="tai-actions">
                 <button
                   type="button"
                   className="btn primary"
-                  disabled={!ready || isBusy || busy !== null || (!dTitle.trim() && !dDesc.trim())}
+                  disabled={!ready || isBusy || busy !== null || rewriting || !reviewText.trim()}
                   onClick={() => run('duplicates')}
                 >
-                  {isBusy ? 'กำลังตรวจ…' : '🧐 ตรวจความชัดเจน'}
+                  {isBusy ? 'กำลังตรวจ…' : '🧐 Review'}
                 </button>
                 {result ? (
                   <button type="button" className="btn" onClick={() => copyText('duplicates', result)}>
@@ -315,7 +317,7 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
                   </button>
                 ) : null}
               </div>
-              <p className="tai-hint">Team AI ตรวจให้ก่อนโพสต์ ว่ามีข้อมูลสำคัญครบไหมและเงื่อนไขชัดเจนไหม — ไม่แก้ข้อมูลในบอร์ด</p>
+              <p className="tai-hint">Team AI ตรวจให้ 3 ด้าน: ข้อมูลที่ขาดหาย · จุดที่กำกวม · ขอบเขตงาน/ประกาศ — ไม่แก้ข้อมูลในบอร์ด</p>
             </>
           ) : null}
 
@@ -429,6 +431,30 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
             </div>
           ) : null}
 
+          {tool === 'duplicates' && result ? (
+            <div className="tai-actions">
+              <button
+                type="button"
+                className="btn primary"
+                disabled={!ready || busy !== null || rewriting || !reviewText.trim()}
+                onClick={runRewrite}
+              >
+                {rewriting ? 'กำลังปรับปรุง…' : '✨ Rewrite / Improve Content'}
+              </button>
+              {rewritten ? (
+                <button type="button" className="btn" onClick={copyRewrite}>
+                  {rewriteCopied ? 'คัดลอกแล้ว ✓' : 'คัดลอกเนื้อหาที่ปรับปรุง'}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {tool === 'duplicates' && rewriteErr ? (
+            <div className="tai-error" role="alert">
+              ⚠️ {rewriteErr}
+            </div>
+          ) : null}
+
           {result ? (
             <div className="tai-result-wrap">
               <div className="tai-result-head">
@@ -438,6 +464,19 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
               <div className="tai-result">
                 <DiscordMarkdown text={result} />
               </div>
+            </div>
+          ) : null}
+
+          {tool === 'duplicates' && rewritten ? (
+            <div className="tai-result-wrap">
+              <div className="tai-result-head">
+                <strong>✨ เนื้อหาฉบับปรับปรุง</strong>
+                <small>{status?.model || ''}</small>
+              </div>
+              <div className="tai-result">
+                <DiscordMarkdown text={rewritten} />
+              </div>
+              <p className="tai-hint">Team AI ไม่ได้เผยแพร่หรือบันทึกข้อความนี้ลงบอร์ด — ตรวจสอบและคัดลอกไปโพสต์เองถ้าต้องการ</p>
             </div>
           ) : null}
         </div>
