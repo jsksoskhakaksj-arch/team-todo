@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import { DiscordMarkdown } from '../DiscordMarkdown'
+import { idLinkOf, nameOfId } from '../types'
 
 type Mode = 'duplicates' | 'homework' | 'chat' | 'organizer' | 'announcement'
 type ChatMsg = { role: 'user' | 'ai'; text: string }
@@ -96,6 +97,13 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
   const [chatInput, setChatInput] = useState('')
   const chatLogRef = useRef<HTMLDivElement | null>(null)
 
+  // Linked alternate id: AI chat can be shared between both accounts.
+  const link = idLinkOf(ctx.board, ctx.userId)
+  const altId = link?.otherId || ''
+  const altName = altId ? nameOfId(ctx.board, altId, ctx.members) : ''
+  const [shareAi, setShareAi] = useState(true)
+  const [aiLoaded, setAiLoaded] = useState(false)
+
   useEffect(() => {
     let alive = true
     fetch('/api/ai/status')
@@ -120,6 +128,62 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
   useEffect(() => {
     saveChatMessages(boardId, messages)
   }, [boardId, messages])
+
+  // Load the shared AI chat when this account is linked to another id.
+  useEffect(() => {
+    let alive = true
+    setAiLoaded(false)
+    if (!altId) {
+      setAiLoaded(true)
+      return
+    }
+    fetch(
+      `/api/ai-chat?b=${encodeURIComponent(boardId)}&userId=${encodeURIComponent(ctx.userId)}&altId=${encodeURIComponent(altId)}`,
+    )
+      .then((r) => r.json())
+      .then((d) => {
+        if (!alive) return
+        const shared = Boolean(d && d.linked && d.shared !== false)
+        setShareAi(shared)
+        if (shared && Array.isArray(d.messages) && d.messages.length) setMessages(d.messages as ChatMsg[])
+        setAiLoaded(true)
+      })
+      .catch(() => {
+        if (alive) setAiLoaded(true)
+      })
+    return () => {
+      alive = false
+    }
+  }, [boardId, ctx.userId, altId])
+
+  const sharedActive = Boolean(altId) && shareAi && aiLoaded
+
+  // While sharing is on, every change is saved for both linked accounts.
+  useEffect(() => {
+    if (!sharedActive) return
+    const timer = window.setTimeout(() => {
+      fetch('/api/ai-chat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ boardId, userId: ctx.userId, altId, shared: true, messages }),
+      }).catch(() => {
+        /* offline: local copy still has the messages */
+      })
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [sharedActive, messages, boardId, ctx.userId, altId])
+
+  const toggleShare = (on: boolean) => {
+    setShareAi(on)
+    if (!altId) return
+    fetch('/api/ai-chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ boardId, userId: ctx.userId, altId, shared: on, messages }),
+    }).catch(() => {
+      /* offline: the switch is kept for this session */
+    })
+  }
 
   const ready = status?.ready === true
 
@@ -380,6 +444,16 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
 
           {tool === 'chat' ? (
             <>
+              {altId ? (
+                <div className="tai-share-box">
+                  <label className="check-row">
+                    <input type="checkbox" checked={shareAi} onChange={(e) => toggleShare(e.target.checked)} />
+                    <span>
+                      ใช้ AI Chat ร่วมกับไอดีที่ผูกไว้ ({altName || altId}) — ประวัติแชทจะตรงกันทั้งสองไอดี · ปิดเพื่อแยกประวัติของแต่ละไอดี
+                    </span>
+                  </label>
+                </div>
+              ) : null}
               <div className="tai-chat-log" ref={chatLogRef}>
                 {messages.map((m, i) => (
                   <div key={i} className={`tai-msg ${m.role}`}>
