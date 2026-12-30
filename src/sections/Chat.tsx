@@ -77,8 +77,9 @@ export function Chat({ ctx, initialPeer = '' }: { ctx: Ctx; initialPeer?: string
   // Online now, last online, “ห้ามรบกวน”, or '' when the person hides it.
   const statusText = (n: string) => {
     const id = userIdOf(ctx, n)
-    const altId = idLinkOf(board, id)?.otherId || ''
-    const online = onlineNames.has(n) || (!!altId && onlineIds.has(altId))
+    // Online only when this person's own user id is connected; a linked
+    // alternate id is another device with its own status.
+    const online = id ? onlineIds.has(id) : onlineNames.has(n)
     return presenceText(board, n, id || undefined, online, 'Online')
   }
   const personLine = (n: string) =>
