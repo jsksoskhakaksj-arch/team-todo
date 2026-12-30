@@ -167,8 +167,10 @@ export function Members({ ctx }: { ctx: Ctx }) {
           const idLink = idLinkOf(board, personId)
           const altId = idLink?.otherId || ''
           const altName = altId ? nameOfId(board, altId, members) : ''
-          const altOnline = !!altId && members.some((m) => m.id === altId)
-          const onlineNow = p.online || altOnline
+          // Online only when this user id (or this name with no id) is connected.
+          // A linked alternate id is a separate device, so it does not make
+          // this card online; offline cards show the last seen time.
+          const onlineNow = p.online
           const status = presenceText(board, p.name, personId || undefined, onlineNow)
           const showOnline = onlineNow && mode === 'online'
           return (
