@@ -78,6 +78,7 @@ export function Npc() {
     if (npc.tick === tickRef.current) return
     tickRef.current = npc.tick
     pauseRef.current = TOOL_TIME / 1000
+    animTimeRef.current = 0
     setMoving(false)
     setShowTool(true)
     setPose(true)
@@ -114,8 +115,11 @@ export function Npc() {
           const limit = maxX()
           const inside = xRef.current > 12 && xRef.current < limit - 4
           if (inside && Math.random() < 0.45) dirRef.current = -dirRef.current
+          // Flip the visual facing only now, so the NPC stops facing the wall
+          // first, then turns and walks back smoothly.
           setFacing(dirRef.current)
           setMoving(true)
+          animTimeRef.current = 0
         }
       } else {
         let nx = xRef.current + dirRef.current * WALK_SPEED * dt
@@ -124,21 +128,30 @@ export function Npc() {
           nx = 8
           dirRef.current = 1
           pauseRef.current = 0.7 + Math.random() * 2.2
-          setFacing(1)
+          animTimeRef.current = 0
+          // Stop walking at the edge: show the idle pose while paused instead
+          // of freezing on a walk frame. Facing flips only when walking resumes.
+          setMoving(false)
         } else if (nx >= limit) {
           nx = limit
           dirRef.current = -1
           pauseRef.current = 0.7 + Math.random() * 2.2
-          setFacing(-1)
+          animTimeRef.current = 0
+          setMoving(false)
         } else if (Math.random() < dt * 0.12) {
           // Small chance to stop mid-way and look around.
           pauseRef.current = 1 + Math.random() * 2.5
+          animTimeRef.current = 0
+          setMoving(false)
         }
         xRef.current = nx
         setX(nx)
-        animTimeRef.current += dt
-        const nextFrame = Math.floor(animTimeRef.current * WALK_FPS) % FRAME_COUNT
-        setFrame(nextFrame)
+        // Only advance the walk animation while actually walking this tick.
+        if (pauseRef.current <= 0) {
+          animTimeRef.current += dt
+          const nextFrame = Math.floor(animTimeRef.current * WALK_FPS) % FRAME_COUNT
+          setFrame(nextFrame)
+        }
       }
 
       raf = requestAnimationFrame(tick)
