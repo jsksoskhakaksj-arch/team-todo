@@ -26,7 +26,7 @@ function sheetStyle(url: string, frame: number, fallback?: string): React.CSSPro
   const row = Math.floor(frame / COLS) % ROWS
   const pos = `${(col / (COLS - 1)) * 100}% ${(row / (ROWS - 1)) * 100}%`
   return {
-    backgroundImage: fallback ? `url(${url}), url(${fallback})` : `url(${url})`,
+    backgroundImage: fallback ? `url("${url}"), url("${fallback}")` : `url("${url}")`,
     backgroundSize: fallback ? `${COLS * 100}% ${ROWS * 100}%, contain` : `${COLS * 100}% ${ROWS * 100}%`,
     backgroundPosition: fallback ? `${pos}, center` : pos,
   }
