@@ -6,8 +6,8 @@ const FRAME_COUNT = 25
 const COLS = 5
 const ROWS = 5
 // Size of the drawn sprite on screen (px).
-const NPC_W = 84
-const NPC_H = 84
+const NPC_W = 48
+const NPC_H = 64
 // Height of the ground strip and the mobile bottom nav.
 const GROUND_H = 34
 const NAV_H = 54
