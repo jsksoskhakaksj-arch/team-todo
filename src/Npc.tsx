@@ -14,9 +14,9 @@ const NAV_H = 54
 const WALK_SPEED = 62 // px per second
 const WALK_FPS = 12
 const STAND_FPS = 5
-// Real sprite sheets provided by the user (5x5 grids, 1280x1280).
-const WALK_URL = '/npc/Namkhang-walk.png'
-const IDLE_URL = '/npc/Namkhang-idle.png'
+// Real sprite sheets provided by the user (5x5 grids, 1280x1280). New model uploaded as (1).
+const WALK_URL = '/npc/Namkhang-walk%20(1).png'
+const IDLE_URL = '/npc/Namkhang-idle%20(1).png'
 // Time the NPC stops and shows its tool after the page changes (ms).
 const TOOL_TIME = 1700
 
