@@ -6,14 +6,17 @@ const FRAME_COUNT = 25
 const COLS = 5
 const ROWS = 5
 // Size of the drawn sprite on screen (px).
-const NPC_W = 96
-const NPC_H = 96
+const NPC_W = 84
+const NPC_H = 84
 // Height of the ground strip and the mobile bottom nav.
 const GROUND_H = 34
 const NAV_H = 54
 const WALK_SPEED = 62 // px per second
 const WALK_FPS = 12
 const STAND_FPS = 5
+// Real sprite sheets provided by the user (5x5 grids, 1280x1280).
+const WALK_URL = '/npc/Namkhang-walk.png'
+const IDLE_URL = '/npc/Namkhang-idle.png'
 // Time the NPC stops and shows its tool after the page changes (ms).
 const TOOL_TIME = 1700
 
@@ -154,11 +157,9 @@ export function Npc() {
     }
   }, [view.w])
 
-  const sprite = pose
-    ? { backgroundImage: 'url(/npc/idle.webp)', backgroundSize: 'contain', backgroundPosition: 'center' }
-    : moving
-      ? sheetStyle('/npc/walk.webp', frame)
-      : sheetStyle('/npc/stand.webp', frame, '/npc/idle.webp')
+  const sprite = moving
+    ? sheetStyle(WALK_URL, frame)
+    : sheetStyle(IDLE_URL, frame)
 
   const top = view.y - NPC_H
 
