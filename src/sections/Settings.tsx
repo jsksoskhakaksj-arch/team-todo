@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import type { NotificationsApi } from '../notifications'
@@ -7,7 +8,7 @@ import { SettingsGrid } from './SettingsGrid'
 import { SettingsGoogle } from './SettingsGoogle'
 import { SettingsReleases } from './SettingsReleases'
 
-export const APP_VERSION = 'UP 6.1.8'
+export const APP_VERSION = 'UP 6.6'
 
 export function Settings({
   ctx,
