@@ -1,0 +1,205 @@
+/* NPC that walks on the bottom of the page, outside the routed content. */
+
+:root {
+  --npc-ground: 34px;
+  --npc-nav: 0px;
+}
+
+.npc-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.npc-ground {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--npc-nav);
+  height: var(--npc-ground);
+  background:
+    linear-gradient(180deg, rgba(42, 37, 64, 0) 0%, rgba(42, 37, 64, 0.06) 18%),
+    repeating-linear-gradient(90deg, transparent 0 26px, rgba(42, 37, 64, 0.06) 26px 27px),
+    #efe6d6;
+  border-top: 2px solid rgba(42, 37, 64, 0.18);
+  box-shadow: inset 0 6px 10px -8px rgba(42, 37, 64, 0.35);
+}
+
+.npc-actor {
+  position: fixed;
+  transform-origin: center bottom;
+  will-change: left, transform;
+}
+
+.npc-sprite {
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-color: transparent;
+  filter: drop-shadow(0 3px 2px rgba(42, 37, 64, 0.18));
+  image-rendering: auto;
+}
+
+.npc-shadow {
+  position: fixed;
+  width: 52px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(42, 37, 64, 0.16);
+  filter: blur(1px);
+}
+
+.npc-tool {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px 4px 6px;
+  border-radius: 999px;
+  background: #fffdf8;
+  border: 1.5px solid rgba(42, 37, 64, 0.18);
+  box-shadow: 0 4px 12px rgba(42, 37, 64, 0.14);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 8px) scale(0.85);
+  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  z-index: 2;
+}
+
+.npc-tool.on {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.npc-tool-ico {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.npc-tool-label {
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Tool-specific pulse when the page changes. */
+.npc-tool.on.npc-tool-bob .npc-tool-ico,
+.npc-tool.on.npc-tool-wave .npc-tool-ico {
+  animation: npcWave 0.6s ease-in-out infinite;
+  display: inline-block;
+}
+.npc-tool.on.npc-tool-scribble .npc-tool-ico {
+  animation: npcScribble 0.4s ease-in-out infinite;
+  display: inline-block;
+}
+.npc-tool.on.npc-tool-shout .npc-tool-ico {
+  animation: npcPulse 0.5s ease-in-out infinite;
+  display: inline-block;
+}
+.npc-tool.on.npc-tool-think .npc-tool-ico {
+  animation: npcFloat 1.2s ease-in-out infinite;
+  display: inline-block;
+}
+.npc-tool.on.npc-tool-scan .npc-tool-ico,
+.npc-tool.on.npc-tool-spin .npc-tool-ico {
+  animation: npcSpin 1.4s linear infinite;
+  display: inline-block;
+}
+.npc-tool.on.npc-tool-ring .npc-tool-ico {
+  animation: npcRing 0.4s ease-in-out infinite;
+  display: inline-block;
+}
+.npc-tool.on.npc-tool-sort .npc-tool-ico,
+.npc-tool.on.npc-tool-dust .npc-tool-ico,
+.npc-tool.on.npc-tool-chat .npc-tool-ico {
+  animation: npcFloat 0.9s ease-in-out infinite;
+  display: inline-block;
+}
+
+@keyframes npcWave {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes npcScribble {
+  0%,
+  100% {
+    transform: translateX(-2px) rotate(-6deg);
+  }
+  50% {
+    transform: translateX(2px) rotate(8deg);
+  }
+}
+@keyframes npcPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+@keyframes npcFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes npcSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes npcRing {
+  0%,
+  100% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+
+/* Idle pose: a tiny hop while showing the page tool. */
+.npc-actor.is-walking .npc-sprite {
+  animation: npcStep 0.3s steps(2) infinite;
+}
+
+@keyframes npcStep {
+  50% {
+    translate: 0 -1px;
+  }
+}
+
+/* Keep page content clear of the NPC and ground. */
+.content {
+  padding-bottom: 140px;
+}
+
+/* On mobile the bottom nav sits at the bottom: keep NPC and ground above it. */
+@media (max-width: 960px) {
+  .npc-ground {
+    bottom: calc(54px + env(safe-area-inset-bottom));
+  }
+  .content {
+    padding-bottom: 186px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .npc-actor.is-walking .npc-sprite {
+    animation: none;
+  }
+}
