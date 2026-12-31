@@ -22,6 +22,8 @@ import { TeamAi } from './sections/TeamAi'
 import { useAuth } from './useAuth'
 import { startUpdateWatch } from './update-check'
 import { ConfirmHost } from './confirm'
+import { Npc } from './Npc'
+import { setNpcPage } from './npcStore'
 
 const NAV = [
   { id: 'home', label: 'Home', icon: '🏠' },
@@ -132,6 +134,11 @@ export default function App() {
 
   useEffect(() => startUpdateWatch(() => setUpdateReady(true)), [])
 
+  // Tell the NPC which page is open so it can change its tool and animation.
+  useEffect(() => {
+    setNpcPage(page)
+  }, [page])
+
 
   const go = (id: PageId, opts?: { peer?: string }) => {
     if (id === 'chat') setChatPeer(opts?.peer || '')
@@ -227,7 +234,7 @@ export default function App() {
   // Team AI is still locked for most users; only board users #0001 and #0005 can open it for testing.
   const myNo = board ? noOf({ board, members }, name, userId) : undefined
   const aiUnlocked = myNo === 1 || myNo === 5 || myNo === 6 || myNo === 8 || myNo === 18 || myNo === 2
-  
+
   const ctx: Ctx | null = board
     ? {
         board,
@@ -258,6 +265,8 @@ export default function App() {
   const onlinePeople = (() => {
     const seen = new Set<string>()
     return members.filter((m) => {
+      // Anonymous visitors who have not picked a name yet are not shown.
+      if (!m.name || !m.name.trim() || m.name === 'GUEST') return false
       const key = m.name.trim().toLowerCase() || m.id
       if (seen.has(key)) return false
       seen.add(key)
@@ -562,6 +571,8 @@ export default function App() {
       ) : null}
 
       <ConfirmHost />
+
+      <Npc />
 
       {askName ? (
         <div className="gate" role="dialog" aria-modal="true" aria-label="Your name">
