@@ -27,6 +27,7 @@ import './duplicates.css'
 import './confirm.css'
 import './ai.css'
 import './markdown.css'
+import './npc.css'
 import './notif-click'
 import { applySkin, readSkin } from './skins'
 
