@@ -31,6 +31,7 @@
   position: fixed;
   transform-origin: center bottom;
   will-change: left, transform;
+  transition: transform 0.18s ease;
 }
 
 .npc-sprite {
