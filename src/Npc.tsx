@@ -1,0 +1,192 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { getNpcState, subscribeNpc } from './npcStore'
+
+// Sprite sheets: 5 columns x 5 rows = 25 frames each.
+const FRAME_COUNT = 25
+const COLS = 5
+const ROWS = 5
+// Size of the drawn sprite on screen (px).
+const NPC_W = 96
+const NPC_H = 96
+// Height of the ground strip and the mobile bottom nav.
+const GROUND_H = 34
+const NAV_H = 54
+const WALK_SPEED = 62 // px per second
+const WALK_FPS = 12
+const STAND_FPS = 5
+// Time the NPC stops and shows its tool after the page changes (ms).
+const TOOL_TIME = 1700
+
+// A frame of a 5x5 sheet as background-position.
+function sheetStyle(url: string, frame: number, fallback?: string): React.CSSProperties {
+  const col = frame % COLS
+  const row = Math.floor(frame / COLS) % ROWS
+  const pos = `${(col / (COLS - 1)) * 100}% ${(row / (ROWS - 1)) * 100}%`
+  return {
+    backgroundImage: fallback ? `url(${url}), url(${fallback})` : `url(${url})`,
+    backgroundSize: fallback ? `${COLS * 100}% ${ROWS * 100}%, contain` : `${COLS * 100}% ${ROWS * 100}%`,
+    backgroundPosition: fallback ? `${pos}, center` : pos,
+  }
+}
+
+function isMobile() {
+  return window.matchMedia('(max-width: 960px)').matches
+}
+
+export function Npc() {
+  const npc = useSyncExternalStore(subscribeNpc, getNpcState)
+  // Lock the foot line to y = window.innerHeight - offset at all times.
+  const offset = GROUND_H + (isMobile() ? NAV_H : 0)
+  const [view, setView] = useState(() => ({
+    w: window.innerWidth,
+    y: window.innerHeight - offset,
+  }))
+  const [x, setX] = useState(24)
+  const [facing, setFacing] = useState(1) // 1 = right, -1 = left
+  const [frame, setFrame] = useState(0)
+  const [moving, setMoving] = useState(true)
+  const [showTool, setShowTool] = useState(false)
+  const [pose, setPose] = useState(false)
+
+  const xRef = useRef(24)
+  const dirRef = useRef(1)
+  const pauseRef = useRef(0)
+  const animTimeRef = useRef(0)
+  const toolTimerRef = useRef<number | undefined>(undefined)
+  const poseTimerRef = useRef<number | undefined>(undefined)
+  const tickRef = useRef(npc.tick)
+
+  // Keep the floor line locked when the window changes size.
+  useEffect(() => {
+    const onResize = () => {
+      const off = GROUND_H + (isMobile() ? NAV_H : 0)
+      setView({ w: window.innerWidth, y: window.innerHeight - off })
+    }
+    window.addEventListener('resize', onResize)
+    window.addEventListener('orientationchange', onResize)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('orientationchange', onResize)
+    }
+  }, [])
+
+  // When the page changes: stop, show the page tool and the idle pose for a moment.
+  useEffect(() => {
+    if (npc.tick === tickRef.current) return
+    tickRef.current = npc.tick
+    pauseRef.current = TOOL_TIME / 1000
+    setMoving(false)
+    setShowTool(true)
+    setPose(true)
+    window.clearTimeout(toolTimerRef.current)
+    window.clearTimeout(poseTimerRef.current)
+    toolTimerRef.current = window.setTimeout(() => setShowTool(false), TOOL_TIME)
+    poseTimerRef.current = window.setTimeout(() => setPose(false), TOOL_TIME)
+  }, [npc.tick])
+
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(toolTimerRef.current)
+      window.clearTimeout(poseTimerRef.current)
+    }
+  }, [])
+
+  // Walk back and forth across the ground.
+  useEffect(() => {
+    let raf = 0
+    let last = performance.now()
+    const maxX = () => Math.max(8, view.w - NPC_W - 8)
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+
+      if (pauseRef.current > 0) {
+        pauseRef.current -= dt
+        animTimeRef.current += dt
+        const nextFrame = Math.floor(animTimeRef.current * STAND_FPS) % FRAME_COUNT
+        setFrame(nextFrame)
+        if (pauseRef.current <= 0) {
+          // Paused between walks: sometimes turn around, but never at an edge.
+          const limit = maxX()
+          const inside = xRef.current > 12 && xRef.current < limit - 4
+          if (inside && Math.random() < 0.45) dirRef.current = -dirRef.current
+          setFacing(dirRef.current)
+          setMoving(true)
+        }
+      } else {
+        let nx = xRef.current + dirRef.current * WALK_SPEED * dt
+        const limit = maxX()
+        if (nx <= 8) {
+          nx = 8
+          dirRef.current = 1
+          pauseRef.current = 0.7 + Math.random() * 2.2
+          setFacing(1)
+        } else if (nx >= limit) {
+          nx = limit
+          dirRef.current = -1
+          pauseRef.current = 0.7 + Math.random() * 2.2
+          setFacing(-1)
+        } else if (Math.random() < dt * 0.12) {
+          // Small chance to stop mid-way and look around.
+          pauseRef.current = 1 + Math.random() * 2.5
+        }
+        xRef.current = nx
+        setX(nx)
+        animTimeRef.current += dt
+        const nextFrame = Math.floor(animTimeRef.current * WALK_FPS) % FRAME_COUNT
+        setFrame(nextFrame)
+      }
+
+      raf = requestAnimationFrame(tick)
+    }
+
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [view.w])
+
+  // Keep the NPC inside the new width after a resize.
+  useEffect(() => {
+    const limit = Math.max(8, view.w - NPC_W - 8)
+    if (xRef.current > limit) {
+      xRef.current = limit
+      setX(limit)
+    }
+  }, [view.w])
+
+  const sprite = pose
+    ? { backgroundImage: 'url(/npc/idle.webp)', backgroundSize: 'contain', backgroundPosition: 'center' }
+    : moving
+      ? sheetStyle('/npc/walk.webp', frame)
+      : sheetStyle('/npc/stand.webp', frame, '/npc/idle.webp')
+
+  const top = view.y - NPC_H
+
+  return (
+    <div className="npc-layer" aria-hidden="true">
+      <div className="npc-ground" />
+      <div
+        className={`npc-actor ${moving ? 'is-walking' : 'is-idle'}`}
+        style={{
+          top,
+          left: x,
+          width: NPC_W,
+          height: NPC_H,
+          // Mirror the sprite when walking left.
+          transform: `scaleX(${facing})`,
+        }}
+      >
+        <div className={`npc-sprite npc-anim-${npc.anim}`} style={sprite} />
+      </div>
+      {/* Tool bubble is not mirrored, so it stays readable. */}
+      <div
+        className={`npc-tool npc-tool-${npc.anim} ${showTool ? 'on' : ''}`}
+        style={{ top: top - 26, left: x + NPC_W / 2 }}
+      >
+        <span className="npc-tool-ico">{npc.tool}</span>
+        <span className="npc-tool-label">{npc.label}</span>
+      </div>
+      <div className="npc-shadow" style={{ top: view.y - 8, left: x + NPC_W * 0.24 }} />
+    </div>
+  )
+}
