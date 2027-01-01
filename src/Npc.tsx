@@ -21,10 +21,11 @@ const IDLE_URL = '/npc/Namkhang-idle%20(1).png'
 // It is 1536x1024 (5x5 cells 307x205), so it needs its own box to keep the
 // character at the same size as the idle/walk sheets.
 const GREET_URL = '/npc/PixelArtNPCGreetingSpriteSheet-ezgif.com-crop.png'
-const GREET_FPS = 11
+const GREET_FPS = 13
 const GREET_TIME = FRAME_COUNT / GREET_FPS
-const GREET_W = 61
-const GREET_H = 41
+// 60x40 with the 1536x1024 sheet gives whole pixels per frame (no wobble).
+const GREET_W = 60
+const GREET_H = 40
 const GREET_LIFT = 10
 // Time the NPC stops and shows its tool after the page changes (ms).
 const TOOL_TIME = 1700
@@ -71,12 +72,14 @@ export function Npc() {
   const greetRef = useRef(0)
   const greetedRef = useRef(false)
 
-  // Greet the user once per visit, as soon as the greeting sheet is ready.
+  // Greet the user once per visit. Wait for the image to decode and for the
+  // page to finish loading, so the first frames do not stutter.
   useEffect(() => {
     if (greetedRef.current) return
-    const img = new Image()
-    img.onload = () => {
-      if (greetedRef.current) return
+    let cancelled = false
+    let timer = 0
+    const start = () => {
+      if (cancelled || greetedRef.current) return
       greetedRef.current = true
       greetRef.current = GREET_TIME
       pauseRef.current = 0
@@ -85,13 +88,29 @@ export function Npc() {
       setFacing(1)
       setMoving(false)
       setShowTool(false)
+      setFrame(0)
       setGreeting(true)
+    }
+    const img = new Image()
+    img.onload = () => {
+      const go = () => {
+        if (cancelled) return
+        const begin = () => {
+          timer = window.setTimeout(start, 250)
+        }
+        if (document.readyState === 'complete') begin()
+        else window.addEventListener('load', begin, { once: true })
+      }
+      if (typeof img.decode === 'function') img.decode().then(go, go)
+      else go()
     }
     img.onerror = () => {
       greetedRef.current = true
     }
     img.src = GREET_URL
     return () => {
+      cancelled = true
+      window.clearTimeout(timer)
       img.onload = null
       img.onerror = null
     }
@@ -150,7 +169,7 @@ export function Npc() {
         greetRef.current -= dt
         animTimeRef.current += dt
         const nextFrame = Math.min(FRAME_COUNT - 1, Math.floor(animTimeRef.current * GREET_FPS))
-        setFrame(nextFrame)
+        setFrame((p) => (p === nextFrame ? p : nextFrame))
         if (greetRef.current <= 0) {
           greetRef.current = 0
           animTimeRef.current = 0
@@ -161,7 +180,7 @@ export function Npc() {
         pauseRef.current -= dt
         animTimeRef.current += dt
         const nextFrame = Math.floor(animTimeRef.current * STAND_FPS) % FRAME_COUNT
-        setFrame(nextFrame)
+        setFrame((p) => (p === nextFrame ? p : nextFrame))
         if (pauseRef.current <= 0) {
           // Paused between walks: sometimes turn around, but never at an edge.
           const limit = maxX()
@@ -202,7 +221,7 @@ export function Npc() {
         if (pauseRef.current <= 0) {
           animTimeRef.current += dt
           const nextFrame = Math.floor(animTimeRef.current * WALK_FPS) % FRAME_COUNT
-          setFrame(nextFrame)
+          setFrame((p) => (p === nextFrame ? p : nextFrame))
         }
       }
 
@@ -236,7 +255,7 @@ export function Npc() {
     <div className="npc-layer" aria-hidden="true">
       <div className="npc-ground" />
       <div
-        className={`npc-actor ${moving ? 'is-walking' : 'is-idle'}`}
+        className={`npc-actor ${moving ? 'is-walking' : 'is-idle'} ${greeting ? 'is-greeting' : ''}`}
         style={{
           top,
           left: x,
