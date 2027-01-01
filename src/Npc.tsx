@@ -34,9 +34,11 @@ const GREET_FOOT_Y = 45.5
 // Small clip window around the character. It hides the neighbour frames of the
 // sheet, because the sheet is drawn at a scale where they would show up.
 const GREET_WIN = { left: 12.5, top: 7.5, w: 46, h: 38 }
+// Measured by matching the boots of each frame to the boots of frame 25, so
+// the feet stay on one spot for the whole wave (no jitter).
 const GREET_FX = [
-  174, 476.5, 764, 1051, 1339, 183.5, 474, 762.5, 1050, 1338.5, 185.5, 474.5, 762.5, 1050, 1338.5, 185.5, 474, 763, 1065,
-  1340.5, 199, 476.5, 764, 1062.5, 1341,
+  186, 490, 778, 1066, 1355, 201, 490, 778, 1066, 1355, 202, 490, 778, 1066, 1355, 202, 490, 778, 1066, 1355, 202, 490,
+  778, 1066, 1355,
 ]
 const GREET_FY = [
   199, 199, 199, 199, 199, 391, 391, 391, 391, 391, 583, 583, 583, 583, 583, 775, 775, 775, 775, 775, 967, 967, 967, 967, 967,
