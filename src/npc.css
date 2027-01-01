@@ -173,6 +173,11 @@
   }
 }
 
+/* Greeting: skip the drop-shadow filter so each frame paints faster. */
+.npc-actor.is-greeting .npc-sprite {
+  filter: none;
+}
+
 /* Idle pose: a tiny hop while showing the page tool. */
 .npc-actor.is-walking .npc-sprite {
   animation: npcStep 0.3s steps(2) infinite;
