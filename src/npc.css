@@ -88,6 +88,21 @@
   text-overflow: ellipsis;
 }
 
+/* AI greeting line: allow a short two-line bubble. */
+.npc-tool.is-greet {
+  border-radius: 14px;
+  max-width: 160px;
+  white-space: normal;
+}
+.npc-tool.is-greet .npc-tool-label {
+  max-width: 132px;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  line-height: 1.3;
+  text-align: left;
+}
+
 /* Tool-specific pulse when the page changes. */
 .npc-tool.on.npc-tool-bob .npc-tool-ico,
 .npc-tool.on.npc-tool-wave .npc-tool-ico {
