@@ -17,6 +17,15 @@ const STAND_FPS = 5
 // Real sprite sheets provided by the user (5x5 grids, 1280x1280). New model uploaded as (1).
 const WALK_URL = '/npc/Namkhang-walk%20(1).png'
 const IDLE_URL = '/npc/Namkhang-idle%20(1).png'
+// Greeting sheet played once when the user enters the site.
+// It is 1536x1024 (5x5 cells 307x205), so it needs its own box to keep the
+// character at the same size as the idle/walk sheets.
+const GREET_URL = '/npc/Namkhang-greet.png'
+const GREET_FPS = 11
+const GREET_TIME = FRAME_COUNT / GREET_FPS
+const GREET_W = 61
+const GREET_H = 41
+const GREET_LIFT = 10
 // Time the NPC stops and shows its tool after the page changes (ms).
 const TOOL_TIME = 1700
 
@@ -50,6 +59,7 @@ export function Npc() {
   const [moving, setMoving] = useState(true)
   const [showTool, setShowTool] = useState(false)
   const [pose, setPose] = useState(false)
+  const [greeting, setGreeting] = useState(false)
 
   const xRef = useRef(24)
   const dirRef = useRef(1)
@@ -58,6 +68,34 @@ export function Npc() {
   const toolTimerRef = useRef<number | undefined>(undefined)
   const poseTimerRef = useRef<number | undefined>(undefined)
   const tickRef = useRef(npc.tick)
+  const greetRef = useRef(0)
+  const greetedRef = useRef(false)
+
+  // Greet the user once per visit, as soon as the greeting sheet is ready.
+  useEffect(() => {
+    if (greetedRef.current) return
+    const img = new Image()
+    img.onload = () => {
+      if (greetedRef.current) return
+      greetedRef.current = true
+      greetRef.current = GREET_TIME
+      pauseRef.current = 0
+      animTimeRef.current = 0
+      dirRef.current = 1
+      setFacing(1)
+      setMoving(false)
+      setShowTool(false)
+      setGreeting(true)
+    }
+    img.onerror = () => {
+      greetedRef.current = true
+    }
+    img.src = GREET_URL
+    return () => {
+      img.onload = null
+      img.onerror = null
+    }
+  }, [])
 
   // Keep the floor line locked when the window changes size.
   useEffect(() => {
@@ -77,6 +115,8 @@ export function Npc() {
   useEffect(() => {
     if (npc.tick === tickRef.current) return
     tickRef.current = npc.tick
+    // Keep the greeting running; it cancels the page pause on purpose.
+    if (greetRef.current > 0) return
     pauseRef.current = TOOL_TIME / 1000
     animTimeRef.current = 0
     setMoving(false)
@@ -105,7 +145,19 @@ export function Npc() {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
 
-      if (pauseRef.current > 0) {
+      if (greetRef.current > 0) {
+        // Greeting wave: play every frame once, then walk again.
+        greetRef.current -= dt
+        animTimeRef.current += dt
+        const nextFrame = Math.min(FRAME_COUNT - 1, Math.floor(animTimeRef.current * GREET_FPS))
+        setFrame(nextFrame)
+        if (greetRef.current <= 0) {
+          greetRef.current = 0
+          animTimeRef.current = 0
+          setGreeting(false)
+          setMoving(true)
+        }
+      } else if (pauseRef.current > 0) {
         pauseRef.current -= dt
         animTimeRef.current += dt
         const nextFrame = Math.floor(animTimeRef.current * STAND_FPS) % FRAME_COUNT
@@ -170,11 +222,15 @@ export function Npc() {
     }
   }, [view.w])
 
-  const sprite = moving
-    ? sheetStyle(WALK_URL, frame)
-    : sheetStyle(IDLE_URL, frame)
+  const sprite = greeting
+    ? sheetStyle(GREET_URL, frame)
+    : moving
+      ? sheetStyle(WALK_URL, frame)
+      : sheetStyle(IDLE_URL, frame)
 
-  const top = view.y - NPC_H
+  const top = view.y - (greeting ? GREET_H + GREET_LIFT : NPC_H)
+  const spriteW = greeting ? GREET_W : NPC_W
+  const spriteH = greeting ? GREET_H : NPC_H
 
   return (
     <div className="npc-layer" aria-hidden="true">
@@ -184,8 +240,8 @@ export function Npc() {
         style={{
           top,
           left: x,
-          width: NPC_W,
-          height: NPC_H,
+          width: spriteW,
+          height: spriteH,
           // Mirror the sprite when walking left.
           transform: `scaleX(${facing})`,
         }}
@@ -194,11 +250,11 @@ export function Npc() {
       </div>
       {/* Tool bubble is not mirrored, so it stays readable. */}
       <div
-        className={`npc-tool npc-tool-${npc.anim} ${showTool ? 'on' : ''}`}
-        style={{ top: top - 26, left: x + NPC_W / 2 }}
+        className={`npc-tool npc-tool-${npc.anim} ${showTool || greeting ? 'on' : ''}`}
+        style={{ top: top - 26, left: x + spriteW / 2 }}
       >
-        <span className="npc-tool-ico">{npc.tool}</span>
-        <span className="npc-tool-label">{npc.label}</span>
+        <span className="npc-tool-ico">{greeting ? '👋' : npc.tool}</span>
+        <span className="npc-tool-label">{greeting ? 'สวัสดี!' : npc.label}</span>
       </div>
       <div className="npc-shadow" style={{ top: view.y - 8, left: x + NPC_W * 0.24 }} />
     </div>
