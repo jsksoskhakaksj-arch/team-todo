@@ -33,8 +33,8 @@ if (src.includes("mode === 'greet'")) {
   )
 
   replaceOnce(
-    "    const boardId = cleanBoardId(body.boardId)\n    if (!boardId) return res.status(400).json({ error: 'bad_board', message: 'ไม่พบรหัสบอร์ด' })",
-    "    const isGreet = mode === 'greet'\n    const boardId = cleanBoardId(body.boardId)\n    if (!isGreet && !boardId) return res.status(400).json({ error: 'bad_board', message: 'ไม่พบรหัสบอร์ด' })",
+    "    const boardId = cleanBoardId(body.boardId)\n    if (!boardId) return res.status(400).json({ error: 'bad_board', message: 'ไม่พบรหัสบอร์ด' })\n\n    const mode = MODES.includes(body.mode) ? body.mode : 'chat'",
+    "    const boardId = cleanBoardId(body.boardId)\n    const mode = MODES.includes(body.mode) ? body.mode : 'chat'\n    const isGreet = mode === 'greet'\n    if (!isGreet && !boardId) return res.status(400).json({ error: 'bad_board', message: 'ไม่พบรหัสบอร์ด' })",
     'boardId check',
   )
 
