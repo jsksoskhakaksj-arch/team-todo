@@ -18,17 +18,48 @@ const STAND_FPS = 5
 const WALK_URL = '/npc/Namkhang-walk%20(1).png'
 const IDLE_URL = '/npc/Namkhang-idle%20(1).png'
 // Greeting sheet played once when the user enters the site.
-// It is 1536x1024 (5x5 cells 307x205), so it needs its own box to keep the
-// character at the same size as the idle/walk sheets.
+// The sheet is 1536x1024 with 25 frames, but the frames are not on an equal
+// grid and the character sits at a different spot in each frame. These tables
+// hold the feet centre (x) and feet bottom (y) of every frame in the sheet, so
+// each frame is placed on the same screen spot: the NPC stands still and just
+// waves.
 const GREET_URL = '/npc/PixelArtNPCGreetingSpriteSheet-ezgif.com-crop.png'
 const GREET_FPS = 13
 const GREET_TIME = FRAME_COUNT / GREET_FPS
-// 60x40 with the 1536x1024 sheet gives whole pixels per frame (no wobble).
-const GREET_W = 60
-const GREET_H = 40
-const GREET_LIFT = 10
+const GREET_SCALE = 0.207
+const GREET_BG = `${1536 * GREET_SCALE}px ${1024 * GREET_SCALE}px`
+// Feet target inside the 64x56 sprite box (same foot line as the idle sheet).
+const GREET_FOOT_X = 32
+const GREET_FOOT_Y = 45.5
+// Small clip window around the character. It hides the neighbour frames of the
+// sheet, because the sheet is drawn at a scale where they would show up.
+const GREET_WIN = { left: 12.5, top: 7.5, w: 46, h: 38 }
+const GREET_FX = [
+  174, 476.5, 764, 1051, 1339, 183.5, 474, 762.5, 1050, 1338.5, 185.5, 474.5, 762.5, 1050, 1338.5, 185.5, 474, 763, 1065,
+  1340.5, 199, 476.5, 764, 1062.5, 1341,
+]
+const GREET_FY = [
+  199, 199, 199, 199, 199, 391, 391, 391, 391, 391, 583, 583, 583, 583, 583, 775, 775, 775, 775, 775, 967, 967, 967, 967, 967,
+]
 // Time the NPC stops and shows its tool after the page changes (ms).
 const TOOL_TIME = 1700
+
+// Greeting frame with per-frame alignment so the character does not jump.
+function greetStyle(frame: number): React.CSSProperties {
+  const i = (((frame % FRAME_COUNT) + FRAME_COUNT) % FRAME_COUNT)
+  const px = GREET_FOOT_X - GREET_WIN.left - GREET_FX[i] * GREET_SCALE
+  const py = GREET_FOOT_Y - GREET_WIN.top - GREET_FY[i] * GREET_SCALE
+  return {
+    position: 'absolute',
+    left: GREET_WIN.left,
+    top: GREET_WIN.top,
+    width: GREET_WIN.w,
+    height: GREET_WIN.h,
+    backgroundImage: `url("${GREET_URL}")`,
+    backgroundSize: GREET_BG,
+    backgroundPosition: `${px.toFixed(2)}px ${py.toFixed(2)}px`,
+  }
+}
 
 // A frame of a 5x5 sheet as background-position.
 function sheetStyle(url: string, frame: number, fallback?: string): React.CSSProperties {
@@ -242,14 +273,14 @@ export function Npc() {
   }, [view.w])
 
   const sprite = greeting
-    ? sheetStyle(GREET_URL, frame)
+    ? greetStyle(frame)
     : moving
       ? sheetStyle(WALK_URL, frame)
       : sheetStyle(IDLE_URL, frame)
 
-  const top = view.y - (greeting ? GREET_H + GREET_LIFT : NPC_H)
-  const spriteW = greeting ? GREET_W : NPC_W
-  const spriteH = greeting ? GREET_H : NPC_H
+  const top = view.y - NPC_H
+  const spriteW = NPC_W
+  const spriteH = NPC_H
 
   return (
     <div className="npc-layer" aria-hidden="true">
