@@ -94,6 +94,8 @@ export function Npc() {
   const [showTool, setShowTool] = useState(false)
   const [pose, setPose] = useState(false)
   const [greeting, setGreeting] = useState(false)
+  const [greetLine, setGreetLine] = useState('')
+  const [greetLineOn, setGreetLineOn] = useState(false)
 
   const xRef = useRef(24)
   const dirRef = useRef(1)
@@ -104,6 +106,7 @@ export function Npc() {
   const tickRef = useRef(npc.tick)
   const greetRef = useRef(0)
   const greetedRef = useRef(false)
+  const greetLineTimerRef = useRef<number | undefined>(undefined)
 
   // Greet the user once per visit. Wait for the image to decode and for the
   // page to finish loading, so the first frames do not stutter.
@@ -149,6 +152,41 @@ export function Npc() {
     }
   }, [])
 
+  // Ask the AI (same persona as Team AI) for a short greeting line on every
+  // visit. If it fails or is slow, the NPC keeps the default "สวัสดี!".
+  useEffect(() => {
+    let cancelled = false
+    const ctl = new AbortController()
+    const timer = window.setTimeout(() => ctl.abort(), 12_000)
+    fetch('/api/ai', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mode: 'greet' }),
+      signal: ctl.signal,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d || !d.ok || typeof d.text !== 'string') return
+        const line = d.text
+          .replace(/^["'“”\s]+|[\s"'“”]+$/g, '')
+          .split('\n')
+          .map((v: string) => v.replace(/^[-*•\s]+/, '').trim())
+          .find(Boolean)
+        if (!line) return
+        setGreetLine(line.length > 48 ? `${line.slice(0, 47)}…` : line)
+        setGreetLineOn(true)
+        window.clearTimeout(greetLineTimerRef.current)
+        greetLineTimerRef.current = window.setTimeout(() => setGreetLineOn(false), 3200)
+      })
+      .catch(() => {})
+      .finally(() => window.clearTimeout(timer))
+    return () => {
+      cancelled = true
+      ctl.abort()
+      window.clearTimeout(timer)
+    }
+  }, [])
+
   // Keep the floor line locked when the window changes size.
   useEffect(() => {
     const onResize = () => {
@@ -184,6 +222,7 @@ export function Npc() {
     return () => {
       window.clearTimeout(toolTimerRef.current)
       window.clearTimeout(poseTimerRef.current)
+      window.clearTimeout(greetLineTimerRef.current)
     }
   }, [])
 
@@ -302,11 +341,16 @@ export function Npc() {
       </div>
       {/* Tool bubble is not mirrored, so it stays readable. */}
       <div
-        className={`npc-tool npc-tool-${npc.anim} ${showTool || greeting ? 'on' : ''}`}
-        style={{ top: top - 26, left: x + spriteW / 2 }}
+        className={`npc-tool npc-tool-${npc.anim} ${greeting || greetLineOn ? 'is-greet' : ''} ${
+          showTool || greeting || greetLineOn ? 'on' : ''
+        }`}
+        style={{
+          top: top - 26,
+          left: greeting || greetLineOn ? Math.min(Math.max(x + spriteW / 2, 88), Math.max(88, view.w - 88)) : x + spriteW / 2,
+        }}
       >
-        <span className="npc-tool-ico">{greeting ? '👋' : npc.tool}</span>
-        <span className="npc-tool-label">{greeting ? 'สวัสดี!' : npc.label}</span>
+        <span className="npc-tool-ico">{greeting || greetLineOn ? '👋' : npc.tool}</span>
+        <span className="npc-tool-label">{greeting || greetLineOn ? greetLine || 'สวัสดี!' : npc.label}</span>
       </div>
       <div className="npc-shadow" style={{ top: view.y - 8, left: x + NPC_W * 0.24 }} />
     </div>
