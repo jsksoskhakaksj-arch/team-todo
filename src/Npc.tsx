@@ -107,9 +107,11 @@ export function Npc() {
   const greetRef = useRef(0)
   const greetedRef = useRef(false)
   const greetLineTimerRef = useRef<number | undefined>(undefined)
+  const aiLineRef = useRef<Promise<void> | null>(null)
 
-  // Greet the user once per visit. Wait for the image to decode and for the
-  // page to finish loading, so the first frames do not stutter.
+  // Greet the user once per visit. Wait for the image to decode, the page to
+  // finish loading and the AI greeting line, so the first frames do not stutter
+  // and the bubble shows the AI text right away.
   useEffect(() => {
     if (greetedRef.current) return
     let cancelled = false
@@ -132,7 +134,15 @@ export function Npc() {
       const go = () => {
         if (cancelled) return
         const begin = () => {
-          timer = window.setTimeout(start, 250)
+          // Wait for the AI greeting line (max 1.2s) so the bubble shows the
+          // AI text right away, not the default "สวัสดี!".
+          const wait = aiLineRef.current
+            ? Promise.race([aiLineRef.current, new Promise<void>((r) => window.setTimeout(r, 1200))])
+            : Promise.resolve()
+          wait.then(() => {
+            if (cancelled) return
+            timer = window.setTimeout(start, 100)
+          })
         }
         if (document.readyState === 'complete') begin()
         else window.addEventListener('load', begin, { once: true })
@@ -158,7 +168,15 @@ export function Npc() {
     let cancelled = false
     const ctl = new AbortController()
     const timer = window.setTimeout(() => ctl.abort(), 12_000)
-    fetch('/api/ai', {
+    const showLine = (text: string) => {
+      if (cancelled) return
+      const line = text.length > 48 ? `${text.slice(0, 47)}…` : text
+      setGreetLine(line)
+      setGreetLineOn(true)
+      window.clearTimeout(greetLineTimerRef.current)
+      greetLineTimerRef.current = window.setTimeout(() => setGreetLineOn(false), 3200)
+    }
+    aiLineRef.current = fetch('/api/ai', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ mode: 'greet' }),
@@ -166,19 +184,15 @@ export function Npc() {
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (cancelled || !d || !d.ok || typeof d.text !== 'string') return
-        const line = d.text
+        const raw = d && d.ok && typeof d.text === 'string' ? d.text : ''
+        const line = raw
           .replace(/^["'“”\s]+|[\s"'“”]+$/g, '')
           .split('\n')
           .map((v: string) => v.replace(/^[-*•\s]+/, '').trim())
           .find(Boolean)
-        if (!line) return
-        setGreetLine(line.length > 48 ? `${line.slice(0, 47)}…` : line)
-        setGreetLineOn(true)
-        window.clearTimeout(greetLineTimerRef.current)
-        greetLineTimerRef.current = window.setTimeout(() => setGreetLineOn(false), 3200)
+        showLine(line || 'สวัสดี!')
       })
-      .catch(() => {})
+      .catch(() => showLine('สวัสดี!'))
       .finally(() => window.clearTimeout(timer))
     return () => {
       cancelled = true
@@ -342,7 +356,7 @@ export function Npc() {
       {/* Tool bubble is not mirrored, so it stays readable. */}
       <div
         className={`npc-tool npc-tool-${npc.anim} ${greeting || greetLineOn ? 'is-greet' : ''} ${
-          showTool || greeting || greetLineOn ? 'on' : ''
+          showTool || greetLineOn || (greeting && Boolean(greetLine)) ? 'on' : ''
         }`}
         style={{
           top: top - 26,
@@ -350,7 +364,7 @@ export function Npc() {
         }}
       >
         <span className="npc-tool-ico">{greeting || greetLineOn ? '👋' : npc.tool}</span>
-        <span className="npc-tool-label">{greeting || greetLineOn ? greetLine || 'สวัสดี!' : npc.label}</span>
+        <span className="npc-tool-label">{greeting || greetLineOn ? greetLine : npc.label}</span>
       </div>
       <div className="npc-shadow" style={{ top: view.y - 8, left: x + NPC_W * 0.24 }} />
     </div>
