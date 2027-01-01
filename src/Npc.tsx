@@ -20,7 +20,7 @@ const IDLE_URL = '/npc/Namkhang-idle%20(1).png'
 // Greeting sheet played once when the user enters the site.
 // It is 1536x1024 (5x5 cells 307x205), so it needs its own box to keep the
 // character at the same size as the idle/walk sheets.
-const GREET_URL = '/npc/Namkhang-greet.png'
+const GREET_URL = '/npc/PixelArtNPCGreetingSpriteSheet-ezgif.com-crop.png'
 const GREET_FPS = 11
 const GREET_TIME = FRAME_COUNT / GREET_FPS
 const GREET_W = 61
