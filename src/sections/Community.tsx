@@ -10,7 +10,9 @@ const MAX_FILE = 25 * 1024 * 1024
 const avOf = (ctx: Ctx, name: string, userId?: string) => profileOf(ctx.board, name, userId)?.avatar
 
 export function Community({ ctx }: { ctx: Ctx }) {
-  const { board, act, me, upload, openProfile } = ctx
+  const { board, act, me, upload, openProfile, role, userId } = ctx
+  const isAdmin = role === 'admin'
+  const approvals = board.approvals || []
   const [text, setText] = useState('')
   const [image, setImage] = useState('')
   const [gifUrl, setGifUrl] = useState('')
@@ -105,9 +107,66 @@ export function Community({ ctx }: { ctx: Ctx }) {
 
   return (
     <div>
-      <SectionHead title="💬 Community" sub="An open space for the team. Newest posts come first. Only the link owner can pin.">
+      <SectionHead title="💬 Community" sub="An open space for the team. Newest posts come first. Admin and Advisors can pin.">
         <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Search posts…" />
       </SectionHead>
+
+      {isAdmin && approvals.length > 0 ? (
+        <section className="card approvals-box">
+          <div className="card-head">
+            <h3>🛡 คำขออนุมัติจากที่ปรึกษา</h3>
+            <small>เฉพาะ Admin อนุมัติได้</small>
+          </div>
+          {approvals.map((r) => {
+            const post = board.posts.find((p) => p.id === r.postId)
+            if (!post) return null
+            return (
+              <div key={r.id} className="approval-row">
+                <div className="grow">
+                  <strong>
+                    {r.byName} ขอ{r.action === 'delete' ? 'ลบ' : 'แก้ไข'}โพสต์ของ {post.author}
+                  </strong>
+                  <small className="muted">
+                    {r.action === 'delete'
+                      ? `“${post.text.slice(0, 90)}”`
+                      : `ข้อความใหม่: “${(r.text || '').slice(0, 120)}”`}
+                  </small>
+                </div>
+                <button type="button" className="btn small primary" onClick={() => act('approval.decide', { id: r.id, ok: true })}>
+                  อนุมัติ
+                </button>
+                <button type="button" className="btn small" onClick={() => act('approval.decide', { id: r.id, ok: false })}>
+                  ปฏิเสธ
+                </button>
+              </div>
+            )
+          })}
+        </section>
+      ) : null}
+
+      {role === 'advisor' && approvals.some((r) => r.byId === userId) ? (
+        <section className="card approvals-box">
+          <div className="card-head">
+            <h3>⏳ คำขออนุมัติของฉัน</h3>
+            <small>รอ Admin อนุมัติ</small>
+          </div>
+          {approvals
+            .filter((r) => r.byId === userId)
+            .map((r) => {
+              const post = board.posts.find((p) => p.id === r.postId)
+              return (
+                <div key={r.id} className="approval-row">
+                  <div className="grow">
+                    <strong>ขอ{r.action === 'delete' ? 'ลบ' : 'แก้ไข'}โพสต์ของ {post?.author || '?'}</strong>
+                  </div>
+                  <button type="button" className="btn small" onClick={() => act('approval.cancel', { id: r.id })}>
+                    ยกเลิกคำขอ
+                  </button>
+                </div>
+              )
+            })}
+        </section>
+      ) : null}
 
       <form className="card composer" onSubmit={post}>
         <div className="row-inline">
@@ -250,7 +309,7 @@ export function Community({ ctx }: { ctx: Ctx }) {
             q
               ? 'Try another word.'
               : tab === 'pinned'
-                ? 'Only the link owner can pin a post. Pinned posts also stay in All, งาน and เล่น.'
+                ? 'Admin and Advisors can pin a post. Pinned posts also stay in All, งาน and เล่น.'
                 : 'Be the first to say something.'
           }
         />
@@ -276,8 +335,14 @@ function PostCard({
   me: string
   openProfile: (name: string) => void
 }) {
-  const { act, userId, isOwner } = ctx
+  const { act, userId, role, board } = ctx
   const mine = isMine(p, me, userId)
+  const isAdmin = role === 'admin'
+  const isAdvisor = role === 'advisor'
+  const staff = isAdmin || isAdvisor
+  const canEditDirect = mine || isAdmin
+  const pending = (board.approvals || []).filter((r) => r && r.postId === p.id)
+  const pendingMine = pending.some((r) => r.byId === userId)
   const cat = p.cat || 'fun'
   const [comment, setComment] = useState('')
   const [replyTo, setReplyTo] = useState<{ id: string; author: string } | null>(null)
@@ -361,11 +426,11 @@ function PostCard({
               </span> : null}
           </div>
         </div>
-        {isOwner ? (
+        {staff ? (
           <button
             type="button"
             className={`icon-btn pin-btn ${p.pinned ? 'on' : ''}`}
-            title={p.pinned ? 'Unpin post (link owner)' : 'Pin post (link owner only)'}
+            title={p.pinned ? 'Unpin post (Admin / Advisor)' : 'Pin post (Admin / Advisor)'}
             aria-label={p.pinned ? 'Unpin post' : 'Pin post'}
             aria-pressed={p.pinned}
             onClick={() => act('post.update', { id: p.id, pinned: !p.pinned })}
@@ -375,12 +440,20 @@ function PostCard({
         ) : null}
       </div>
 
+      {pendingMine ? (
+        <p className="muted owner-note">⏳ ส่งคำขอ{
+          pending.find((r) => r.byId === userId)?.action === 'delete' ? 'ลบ' : 'แก้ไข'
+        }โพสต์นี้แล้ว — รอ Admin อนุมัติ</p>
+      ) : null}
+
       {editing ? (
         <form
           className="inline-edit"
           onSubmit={(e) => {
             e.preventDefault()
-            if (draft.trim() || p.image) act('post.update', { id: p.id, text: draft, cat: draftCat })
+            if (!draft.trim() && !p.image) return
+            if (canEditDirect) act('post.update', { id: p.id, text: draft, cat: draftCat })
+            else if (isAdvisor) act('approval.request', { id: p.id, action: 'edit', text: draft })
             setEditing(false)
           }}
         >
@@ -392,6 +465,9 @@ function PostCard({
             ))}
           </div>
           <textarea rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={1200} />
+          {!canEditDirect && isAdvisor ? (
+            <small className="muted">🔒 กด SAVE แล้วจะส่งคำขอให้ Admin อนุมัติก่อน</small>
+          ) : null}
           <div className="form-foot">
             <button type="button" className="btn" onClick={() => setEditing(false)}>
               CANCEL
@@ -436,8 +512,9 @@ function PostCard({
           <Emo k="chat" /> {p.comments.length > 0 ? p.comments.length : ''}
         </button>
         <span className="spacer" />
-        {mine ? (
+        {canEditDirect ? (
           <>
+            {!mine ? <span className="tag role-edit">🛡 ADMIN</span> : null}
             <button type="button" className="icon-btn" onClick={() => { setDraft(p.text); setDraftCat(cat); setEditing((v) => !v) }} title="Edit">
               ✎
             </button>
@@ -455,6 +532,32 @@ function PostCard({
             >
               🗑
             </button>
+          </>
+        ) : staff && !pendingMine ? (
+          <>
+            <button
+              type="button"
+              className="icon-btn"
+              title="ขออนุมัติแก้ไขโพสต์นี้"
+              onClick={() => { setDraft(p.text); setDraftCat(cat); setEditing(true) }}
+            >
+              ✎
+            </button>
+            <button
+              type="button"
+              className="icon-btn danger"
+              title="ขออนุมัติลบโพสต์นี้"
+              onClick={async () => {
+                const ok = await askConfirm(`ส่งคำขอลบโพสต์ของ ${p.author} ให้ Admin อนุมัติ?`, {
+                  title: 'ขออนุมัติลบ?',
+                  ok: 'ส่งคำขอ',
+                })
+                if (ok) act('approval.request', { id: p.id, action: 'delete' })
+              }}
+            >
+              🗑
+            </button>
+            <small className="muted owner-note">🔒 แก้/ลบโพสต์ผู้อื่นต้องให้ Admin อนุมัติ</small>
           </>
         ) : (
           <small className="muted owner-note">🔒 แก้ได้เฉพาะเจ้าของโพสต์</small>
