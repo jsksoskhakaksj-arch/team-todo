@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { Ctx } from '../ui'
 import { askConfirm } from '../confirm'
 import { Avatar, Empty, SectionHead } from '../ui'
@@ -419,7 +420,7 @@ function NoteView({ ctx, hw, onClose }: { ctx: Ctx; hw: Hw; onClose: () => void 
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  return (
+  return createPortal(
     <>
     <style>{HW_VIEW_CSS}</style>
     <div className="modal" role="dialog" aria-modal="true" onClick={onClose}>
@@ -475,7 +476,8 @@ function NoteView({ ctx, hw, onClose }: { ctx: Ctx; hw: Hw; onClose: () => void 
         </div>
       </div>
     </div>
-    </>
+    </>,
+    document.body,
   )
 }
 
@@ -487,7 +489,7 @@ function EditModal({ hw, onClose, onSave }: { hw: Hw; onClose: () => void; onSav
     due: hw.due || todayStr(),
     desc: hw.desc,
   })
-  return (
+  return createPortal(
     <div className="modal" role="dialog" aria-modal="true" onClick={onClose}>
       <form
         className="modal-card"
@@ -529,6 +531,7 @@ function EditModal({ hw, onClose, onSave }: { hw: Hw; onClose: () => void; onSav
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   )
 }
