@@ -7,7 +7,8 @@ import { ExpandableText, RichText } from '../RichText'
 import { fullTime, isMine, PRIORITY_LABEL, profileOf, REACTIONS, relTime, type AnnPriority, type Announcement } from '../types'
 
 export function Announcements({ ctx }: { ctx: Ctx }) {
-  const { board, act, me, upload } = ctx
+  const { board, act, me, upload, role } = ctx
+  const staff = role === 'admin' || role === 'advisor'
   const [title, setTitle] = useState('')
   const [desc, setDesc] = useState('')
   const [priority, setPriority] = useState<AnnPriority>('normal')
@@ -48,6 +49,7 @@ export function Announcements({ ctx }: { ctx: Ctx }) {
     <div>
       <SectionHead title="📢 Announcements" sub="News for the whole team. Pinned posts stay on top." />
 
+      {staff ? (
       <form className="card form-card" onSubmit={submit}>
         <div className="form-grid">
           <label className="f-title">
@@ -91,6 +93,11 @@ export function Announcements({ ctx }: { ctx: Ctx }) {
           </button>
         </div>
       </form>
+      ) : (
+        <div className="card form-card">
+          <p className="muted">🔒 เฉพาะ Admin และที่ปรึกษาเท่านั้นที่จัดการประกาศได้</p>
+        </div>
+      )}
 
       {list.length === 0 ? (
         <Empty icon="📭" title="No announcements yet" text="Publish the first one above." />
@@ -106,7 +113,8 @@ export function Announcements({ ctx }: { ctx: Ctx }) {
 }
 
 function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
-  const { act, openProfile, isOwner, upload, userId } = ctx
+  const { act, openProfile, upload, userId, role } = ctx
+  const staff = role === 'admin' || role === 'advisor'
   const mine = isMine(a, me, userId)
   const avOf = (name: string, id?: string) => profileOf(ctx.board, name, id)?.avatar
   const mineComment = (c: { author: string; authorId?: string }) =>
@@ -227,18 +235,18 @@ function AnnCard({ a, ctx, me }: { a: Announcement; ctx: Ctx; me: string }) {
           )
         })}
         <span className="spacer" />
-        {isOwner ? (
+        {staff ? (
           <button
             type="button"
             className={`icon-btn pin-btn ${a.pinned ? 'on' : ''}`}
             onClick={() => act('ann.update', { id: a.id, pinned: !a.pinned })}
-            title={a.pinned ? 'Unpin (link owner)' : 'Pin to top (link owner only)'}
+            title={a.pinned ? 'Unpin (Admin / Advisor)' : 'Pin to top (Admin / Advisor)'}
             aria-pressed={a.pinned}
           >
             <Emo k="pin" />
           </button>
         ) : null}
-        {mine ? (
+        {mine || staff ? (
           <>
             <button type="button" className="icon-btn" onClick={() => setEditing((v) => !v)} title="Edit">
               ✎
