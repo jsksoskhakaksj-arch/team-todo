@@ -26,7 +26,8 @@ function startOfWeek(d: Date) {
 }
 
 export function Calendar({ ctx }: { ctx: Ctx }) {
-  const { board, act, me } = ctx
+  const { board, act, me, role } = ctx
+  const staff = role === 'admin' || role === 'advisor'
   const [mode, setMode] = useState<'month' | 'week' | 'list'>('month')
   const [cursor, setCursor] = useState(() => new Date())
   const [selected, setSelected] = useState<string | null>(null)
@@ -242,6 +243,7 @@ export function Calendar({ ctx }: { ctx: Ctx }) {
             </div>
           </section>
 
+          {staff ? (
           <form className="card form-card" onSubmit={addEvent}>
             <div className="card-head">
               <h3>🎈 Add an event</h3>
@@ -269,6 +271,11 @@ export function Calendar({ ctx }: { ctx: Ctx }) {
             </button>
             <small className="muted">Added as {me}</small>
           </form>
+          ) : (
+            <section className="card">
+              <p className="muted">🔒 เฉพาะ Admin และที่ปรึกษาเท่านั้นที่เพิ่มอีเวนต์ได้</p>
+            </section>
+          )}
 
           {board.events.length > 0 ? (
             <section className="card">
@@ -283,6 +290,7 @@ export function Calendar({ ctx }: { ctx: Ctx }) {
                       {e.title}
                       <small className="ev-author">👤 {e.author}</small>
                     </span>
+                    {staff ? (
                     <button
                       type="button"
                       className="icon-btn danger"
@@ -294,6 +302,7 @@ export function Calendar({ ctx }: { ctx: Ctx }) {
                     >
                       🗑
                     </button>
+                    ) : null}
                   </li>
                 ))}
               </ul>
