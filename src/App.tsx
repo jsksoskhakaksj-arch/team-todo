@@ -4,7 +4,7 @@ import { useNotifications, type Notif } from './notifications'
 import { NotifAsk, NotifBell, NotificationsPage } from './Notifications'
 import type { Ctx } from './ui'
 import { Avatar, Em } from './ui'
-import { profileOf, noOf } from './types'
+import { profileOf, noOf, roleOf } from './types'
 import { InstallButton } from './InstallButton'
 import { SKINS, SkinPicker, useSkin } from './skins'
 import { Home } from './sections/Home'
@@ -231,6 +231,7 @@ export default function App() {
   }
 
   const isOwner = Boolean(board && board.ownerId && board.ownerId === userId)
+  const role = board ? roleOf(board, userId) : 'member'
   // Team AI is still locked for most users; only board users #0001 and #0005 can open it for testing.
   const myNo = board ? noOf({ board, members }, name, userId) : undefined
   const aiUnlocked = true
@@ -249,6 +250,7 @@ export default function App() {
           setAskName(true)
         },
         isOwner,
+        role,
       }
     : null
 
