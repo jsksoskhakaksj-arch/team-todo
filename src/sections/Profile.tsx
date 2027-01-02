@@ -65,7 +65,6 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
   useMinuteTick()
   const status = presenceText(ctx.board, name, uid, online)
   const no = userNo(noOf(ctx, name, uid))
-  const linkOwner = Boolean(ctx.board.ownerId && uid && ctx.board.ownerId === uid)
   const role = roleOf(ctx.board, uid || undefined)
   const showStar = Boolean(uid) && hasRoleStar(ctx.board, uid, name)
   return (
@@ -77,7 +76,6 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
         <h3 className="profile-name">
           {name}
           {self ? <span className="tag you">YOU</span> : null}
-          {linkOwner ? <span className="tag owner">OWNER</span> : null}
           {isTestBot(name) ? <span className="tag bot">BOT</span> : null}
           {no ? <span className={`tag uid ${role === 'admin' ? 'gold' : role === 'advisor' ? 'gray' : ''}`}>{no}</span> : null}
           {showStar ? <RoleStar role={role} size={20} /> : null}

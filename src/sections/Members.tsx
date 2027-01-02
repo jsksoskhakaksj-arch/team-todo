@@ -163,7 +163,6 @@ export function Members({ ctx }: { ctx: Ctx }) {
           const personId = p.id || userIdOf(ctx, p.name)
           const no = userNo(noOf(ctx, p.name, personId))
           const prof = profileOf(board, p.name, personId)
-          const linkOwner = Boolean(board.ownerId && personId && board.ownerId === personId)
           const isMe = p.id ? p.id === ctx.userId : p.name === me
           const mode = statusModeOf(board, p.name, personId || undefined)
           const idLink = idLinkOf(board, personId)
@@ -197,7 +196,6 @@ export function Members({ ctx }: { ctx: Ctx }) {
                 <h3>
                   {p.name}
                   {isMe ? <span className="tag you">YOU</span> : null}
-                  {linkOwner ? <span className="tag owner">OWNER</span> : null}
                   {isTestBot(p.name) ? <span className="tag bot">BOT</span> : null}
                   {no ? <span className={`tag uid ${role === 'admin' ? 'gold' : role === 'advisor' ? 'gray' : ''}`}>{no}</span> : null}
                   {star ? <RoleStar role={role} /> : null}
