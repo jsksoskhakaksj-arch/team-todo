@@ -4,7 +4,8 @@ import { Avatar, Emo, Empty, PALETTE, SectionHead, useMinuteTick } from '../ui'
 import { ZoomImage } from '../ImageBox'
 import { ExpandableText, RichText } from '../RichText'
 import { askConfirm } from '../confirm'
-import { idLinkOf, isMine, isTestBot, nameOfId, noOf, POST_CATS, presenceText, profileOf, relTime, statusModeOf, TEST_BOT_ROLE, userIdOf, userNo, type Post, type StatusMode } from '../types'
+import { RoleStar } from '../RoleStar'
+import { hasRoleStar, idLinkOf, isMine, isTestBot, nameOfId, noOf, POST_CATS, presenceText, profileOf, relTime, roleOf, statusModeOf, TEST_BOT_ROLE, userIdOf, userNo, type Post, type StatusMode } from '../types'
 
 function useProfileData(ctx: Ctx, name: string) {
   const { board } = ctx
@@ -65,6 +66,8 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
   const status = presenceText(ctx.board, name, uid, online)
   const no = userNo(noOf(ctx, name, uid))
   const linkOwner = Boolean(ctx.board.ownerId && uid && ctx.board.ownerId === uid)
+  const role = roleOf(ctx.board, uid || undefined)
+  const showStar = Boolean(uid) && hasRoleStar(ctx.board, uid, name)
   return (
     <div className="profile-head">
       <div className="profile-ava-wrap">
@@ -76,7 +79,8 @@ function ProfileHeader({ ctx, name }: { ctx: Ctx; name: string }) {
           {self ? <span className="tag you">YOU</span> : null}
           {linkOwner ? <span className="tag owner">OWNER</span> : null}
           {isTestBot(name) ? <span className="tag bot">BOT</span> : null}
-          {no ? <span className="tag uid">{no}</span> : null}
+          {no ? <span className={`tag uid ${role === 'admin' ? 'gold' : role === 'advisor' ? 'gray' : ''}`}>{no}</span> : null}
+          {showStar ? <RoleStar role={role} size={20} /> : null}
         </h3>
         {status || no ? (
           <small className="muted">
