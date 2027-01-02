@@ -149,6 +149,22 @@ export interface BoardMember {
   statusMode?: StatusMode
   /** Number of this user on the board, in join order (1, 2, 3…). */
   no?: number
+  /** Advisor role. Admin comes from board.ownerId / board.admins. */
+  role?: 'advisor'
+}
+
+/** Board role: Admin (owner + chosen), Advisor, or Member. */
+export type Role = 'admin' | 'advisor' | 'member'
+
+/** Advisor request to edit or delete another member's post. Only Admin decides. */
+export interface ApprovalRequest {
+  id: string
+  postId: string
+  action: 'edit' | 'delete'
+  text?: string
+  byId: string
+  byName: string
+  createdAt: number
 }
 
 /** Presence display: normal online/offline, do not disturb, or hidden. */
@@ -188,6 +204,10 @@ export interface Workspace {
   chat: ChatMessage[]
   /** User id of the person who opened this board link first. */
   ownerId?: string
+  /** Extra Admin user ids (besides the link owner). */
+  admins?: string[]
+  /** Open Advisor requests to edit or delete posts. */
+  approvals?: ApprovalRequest[]
   /** Everyone who has joined this board at least once. */
   members?: BoardMember[]
   /** Primary ID <-> alternate ID links accepted on this board. */
@@ -246,6 +266,47 @@ export function noOf(ctx: { board: Workspace; members: Member[] }, name: string,
   if (saved?.no) return saved.no
   const live = ctx.members.find((m) => (userId ? m.id === userId : m.name === name))
   return live?.no
+}
+
+/** Role of a user id on this board. */
+export function roleOf(board: Workspace, userId?: string): Role {
+  if (!userId) return 'member'
+  if (board.ownerId === userId || (board.admins || []).includes(userId)) return 'admin'
+  const m = (board.members || []).find((x) => x && x.id === userId)
+  return m?.role === 'advisor' ? 'advisor' : 'member'
+}
+
+export const ROLE_LABEL: Record<Role, string> = { admin: 'Admin', advisor: 'ที่ปรึกษา', member: 'สมาชิก' }
+
+/** How many times this person posted or did something on the board. */
+export function activityCountOf(board: Workspace, userId?: string, name?: string): number {
+  const who = name || (userId ? nameOfId(board, userId) : '')
+  const mine = (x: { author?: string; authorId?: string }) =>
+    userId && x.authorId ? x.authorId === userId : Boolean(who) && x.author === who
+  let n = 0
+  for (const p of board.posts || []) {
+    if (mine(p)) n++
+    for (const c of p.comments || []) if (mine(c)) n++
+  }
+  for (const a of board.announcements || []) {
+    if (mine(a)) n++
+    for (const c of a.comments || []) if (mine(c)) n++
+  }
+  for (const h of board.homework || []) {
+    if (mine(h)) n++
+    if (userId && (h.completedBy || []).includes(userId)) n++
+  }
+  for (const f of board.files || []) if (mine(f)) n++
+  for (const e of board.events || []) if (mine(e)) n++
+  for (const c of board.chat || []) if (mine(c)) n++
+  return n
+}
+
+/** Green Member star needs 10 posts or activities. Admin and Advisor always show their star. */
+export function hasRoleStar(board: Workspace, userId: string | undefined, name?: string): boolean {
+  const role = roleOf(board, userId)
+  if (role !== 'member') return true
+  return activityCountOf(board, userId, name) >= 10
 }
 
 export const PRIORITY_LABEL: Record<AnnPriority, string> = {
