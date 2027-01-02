@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import { DiscordMarkdown } from '../DiscordMarkdown'
@@ -94,6 +94,10 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
   const [topic, setTopic] = useState('')
 
   const [messages, setMessages] = useState<ChatMsg[]>(() => loadChatMessages(boardId))
+  const messagesRef = useRef<ChatMsg[]>(messages)
+  useEffect(() => {
+    messagesRef.current = messages
+  }, [messages])
   const [chatInput, setChatInput] = useState('')
   const chatLogRef = useRef<HTMLDivElement | null>(null)
 
@@ -145,7 +149,11 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
         if (!alive) return
         const shared = Boolean(d && d.linked && d.shared !== false)
         setShareAi(shared)
-        if (shared && Array.isArray(d.messages) && d.messages.length) setMessages(d.messages as ChatMsg[])
+        if (shared && Array.isArray(d.messages) && d.messages.length) {
+          // Keep the richer local history when the server copy is stale, so
+          // AI replies that never reached the server are not wiped out.
+          setMessages((prev) => (d.messages.length > prev.length ? (d.messages as ChatMsg[]) : prev))
+        }
         setAiLoaded(true)
       })
       .catch(() => {
@@ -158,20 +166,41 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
 
   const sharedActive = Boolean(altId) && shareAi && aiLoaded
 
+  const persistShared = useCallback((toSave: ChatMsg[]) => {
+    if (!sharedActive) return
+    fetch('/api/ai-chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ boardId, userId: ctx.userId, altId, shared: true, messages: toSave }),
+    }).catch(() => {
+      /* offline: local copy still has the messages */
+    })
+  }, [sharedActive, boardId, ctx.userId, altId])
+
+  const sharedActiveRef = useRef(sharedActive)
+  const persistSharedRef = useRef(persistShared)
+  useEffect(() => {
+    sharedActiveRef.current = sharedActive
+    persistSharedRef.current = persistShared
+  })
+
   // While sharing is on, every change is saved for both linked accounts.
   useEffect(() => {
     if (!sharedActive) return
     const timer = window.setTimeout(() => {
-      fetch('/api/ai-chat', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ boardId, userId: ctx.userId, altId, shared: true, messages }),
-      }).catch(() => {
-        /* offline: local copy still has the messages */
-      })
+      persistShared(messages)
     }, 400)
     return () => window.clearTimeout(timer)
-  }, [sharedActive, messages, boardId, ctx.userId, altId])
+  }, [sharedActive, messages, persistShared])
+
+  // Flush any pending shared save when the component unmounts.
+  useEffect(() => {
+    return () => {
+      if (!sharedActiveRef.current) return
+      persistSharedRef.current(messagesRef.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const toggleShare = (on: boolean) => {
     setShareAi(on)
@@ -215,9 +244,12 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
     setBusy('chat')
     setErrors((e) => ({ ...e, chat: '' }))
     try {
-      const history = next.filter((m, i) => !(i === 0 && m.role === 'ai')).slice(0, -1).slice(-12)
+      const history = next.filter((m) => !(m.role === 'ai' && m.text === CHAT_GREETING)).slice(0, -1).slice(-12)
       const reply = await askAi(boardId, 'chat', text, { history })
-      setMessages((m) => [...m, { role: 'ai', text: reply }])
+      const updated = [...next, { role: 'ai' as const, text: reply }]
+      setMessages(updated)
+      saveChatMessages(boardId, updated)
+      persistShared(updated)
     } catch (err: any) {
       setErrors((e) => ({ ...e, chat: err?.message || 'เรียก Team AI ไม่สำเร็จ' }))
     } finally {
@@ -490,6 +522,7 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
                     const fresh: ChatMsg[] = [{ role: 'ai', text: CHAT_GREETING }]
                     setMessages(fresh)
                     saveChatMessages(boardId, fresh)
+                    persistShared(fresh)
                     setErrors((e) => ({ ...e, chat: '' }))
                   }}
                 >
