@@ -3,6 +3,7 @@ import type { Ctx } from '../ui'
 import { SectionHead } from '../ui'
 import { DiscordMarkdown } from '../DiscordMarkdown'
 import { idLinkOf, nameOfId } from '../types'
+import { subscribeAiTool } from '../aiToolBridge'
 
 type Mode = 'duplicates' | 'homework' | 'chat' | 'organizer' | 'announcement'
 type ChatMsg = { role: 'user' | 'ai'; text: string }
@@ -81,6 +82,9 @@ export function TeamAi({ ctx }: { ctx: Ctx }) {
   const boardId = ctx.board.id
   const [status, setStatus] = useState<AiStatus | null>(null)
   const [tool, setTool] = useState<Mode>('duplicates')
+
+  // The NPC long-press menu can pick a tool for us.
+  useEffect(() => subscribeAiTool((id) => setTool(id)), [])
   const [results, setResults] = useState<Partial<Record<Mode, string>>>({})
   const [errors, setErrors] = useState<Partial<Record<Mode, string>>>({})
   const [busy, setBusy] = useState<Mode | null>(null)
