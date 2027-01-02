@@ -6,6 +6,36 @@ import { ExpandableText } from '../RichText'
 import { formatDue, hwStatus, isHwDoneBy, isMine, profileOf, relTime, todayStr, type Homework as Hw } from '../types'
 import { DuplicateWarn, findDuplicateHomework, flashDupeTarget } from '../duplicates'
 
+const HW_VIEW_CSS = `
+.note:not(.is-burning) { cursor: zoom-in; }
+.hw-view {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  background: #fff4b8;
+  border-radius: 12px;
+  padding: 32px 26px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  animation: popCard 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  max-height: 90vh;
+  overflow: auto;
+}
+.hw-view .note-title { font-size: 24px; line-height: 1.25; }
+.hw-view .note-desc {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #4a4131;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.hw-view .note-meta { font-size: 13px; gap: 10px 14px; margin-top: 8px; }
+.hw-view .note-meta dd { white-space: normal; overflow: visible; }
+.hw-view-foot { display: flex; justify-content: flex-end; margin-top: 8px; }
+`
+
 const NOTE_COLORS = ['#fff4b8', '#ffd9e2', '#c9f2e0', '#cfe3ff', '#ffe2bd', '#e6d6ff']
 const noteColor = (s: string) => {
   let h = 0
@@ -26,6 +56,7 @@ export function Homework({ ctx }: { ctx: Ctx }) {
   const { board, act, me } = ctx
   const [draft, setDraft] = useState<Draft>(() => emptyDraft(me))
   const [editing, setEditing] = useState<Hw | null>(null)
+  const [viewingId, setViewingId] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [dupes, setDupes] = useState<Hw[] | null>(null)
   const [, tick] = useState(0)
@@ -81,6 +112,7 @@ export function Homework({ ctx }: { ctx: Ctx }) {
   })
   const burning = notes.filter((h) => h.burningAt)
   const live = notes.filter((h) => !h.burningAt)
+  const viewing = viewingId ? board.homework.find((h) => h.id === viewingId) || null : null
 
   return (
     <div>
@@ -173,6 +205,7 @@ export function Homework({ ctx }: { ctx: Ctx }) {
                 ctx={ctx}
                 hw={h}
                 index={i}
+                onOpen={() => setViewingId(h.id)}
                 onEdit={() => setEditing(h)}
                 onDone={() => {
                   // Old single-done records: the person who ticked it can untick.
@@ -192,6 +225,8 @@ export function Homework({ ctx }: { ctx: Ctx }) {
           </div>
         </div>
       )}
+
+      {viewing ? <NoteView ctx={ctx} hw={viewing} onClose={() => setViewingId(null)} /> : null}
 
       {editing ? (
         <EditModal
@@ -239,6 +274,7 @@ function NoteCard({
   ctx,
   hw,
   index,
+  onOpen,
   onEdit,
   onDone,
   onArchive,
@@ -247,6 +283,7 @@ function NoteCard({
   ctx: Ctx
   hw: Hw
   index: number
+  onOpen: () => void
   onEdit: () => void
   onDone: () => void
   onArchive: () => void
@@ -267,6 +304,11 @@ function NoteCard({
       id={'hw-' + hw.id}
       className={`note ${st} ${burning ? 'is-burning' : ''}`}
       style={{ ['--rot' as any]: `${rot}deg`, background: burning ? '#e8e0d0' : bg, animationDelay: `${(index % 6) * 40}ms` }}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('button, a, input, textarea, select')) return
+        onOpen()
+      }}
+      title="กดเพื่อขยายอ่าน"
     >
       <span className="clip" aria-hidden="true" />
       <div className="note-top">
@@ -359,6 +401,81 @@ function NoteCard({
         </div>
       ) : null}
     </article>
+  )
+}
+
+function NoteView({ ctx, hw, onClose }: { ctx: Ctx; hw: Hw; onClose: () => void }) {
+  const doneByMe = isHwDoneBy(hw, ctx.me, ctx.userId)
+  const donePeople = donePeopleOf(ctx, hw)
+  const rawStatus = hwStatus(hw)
+  const st = doneByMe ? 'done' : rawStatus === 'done' ? 'active' : rawStatus
+  const bg = noteColor(hw.subject || hw.title)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <>
+    <style>{HW_VIEW_CSS}</style>
+    <div className="modal" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="hw-view" style={{ background: bg }} onClick={(e) => e.stopPropagation()}>
+        <span className="clip" aria-hidden="true" />
+        <div className="note-top">
+          {hw.subject ? <span className="subject">{hw.subject}</span> : <span className="subject ghost">GENERAL</span>}
+          {st === 'overdue' ? (
+            <span className="badge overdue">🔥 OVERDUE</span>
+          ) : st === 'soon' ? (
+            <span className="badge soon">DUE SOON</span>
+          ) : st === 'done' ? (
+            <span className="badge done">✓ DONE</span>
+          ) : (
+            <span className="badge active">ACTIVE</span>
+          )}
+        </div>
+        <h3 className="note-title">{hw.title}</h3>
+        {hw.desc ? <p className="note-desc">{hw.desc}</p> : null}
+        {donePeople.length > 0 ? (
+          <div className="note-done-row">
+            <span className="note-done-label">✅ ทำแล้ว:</span>
+            {donePeople.map((p) => (
+              <span key={p.key} className="done-person">
+                <Avatar name={p.name} size={16} src={profileOf(ctx.board, p.name, p.id)?.avatar} />
+                <span>{p.name}</span>
+              </span>
+            ))}
+          </div>
+        ) : null}
+        <dl className="note-meta">
+          <div>
+            <dt>WHO</dt>
+            <dd>{hw.assignee || 'Anyone'}</dd>
+          </div>
+          <div>
+            <dt>DUE</dt>
+            <dd>{formatDue(hw.due)}</dd>
+          </div>
+          <div>
+            <dt>BY</dt>
+            <dd>{hw.author}</dd>
+          </div>
+          <div>
+            <dt>ADDED</dt>
+            <dd>{relTime(hw.createdAt)}</dd>
+          </div>
+        </dl>
+        <div className="hw-view-foot">
+          <button type="button" className="btn primary" onClick={onClose}>
+            ปิด
+          </button>
+        </div>
+      </div>
+    </div>
+    </>
   )
 }
 
