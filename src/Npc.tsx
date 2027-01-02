@@ -1,5 +1,17 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { getNpcState, subscribeNpc } from './npcStore'
+import { requestAiTool, type AiToolId } from './aiToolBridge'
+
+// Team AI tools shown around the NPC on long press.
+const AI_TOOLS: { id: AiToolId; icon: string; label: string }[] = [
+  { id: 'duplicates', icon: '🧐', label: 'ตรวจงาน' },
+  { id: 'homework', icon: '📚', label: 'สรุปการบ้าน' },
+  { id: 'chat', icon: '💬', label: 'AI Chat' },
+  { id: 'organizer', icon: '🗂️', label: 'จัดลำดับ' },
+  { id: 'announcement', icon: '📣', label: 'ร่างประกาศ' },
+]
+const HOLD_MS = 450
+const MENU_RADIUS = 86
 
 // Sprite sheets: 5 columns x 5 rows = 25 frames each.
 const FRAME_COUNT = 25
@@ -96,6 +108,7 @@ export function Npc() {
   const [greeting, setGreeting] = useState(false)
   const [greetLine, setGreetLine] = useState('')
   const [greetLineOn, setGreetLineOn] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const xRef = useRef(24)
   const dirRef = useRef(1)
@@ -108,6 +121,9 @@ export function Npc() {
   const greetedRef = useRef(false)
   const greetLineTimerRef = useRef<number | undefined>(undefined)
   const aiLineRef = useRef<Promise<void> | null>(null)
+  const menuOpenRef = useRef(false)
+  const holdTimerRef = useRef<number | undefined>(undefined)
+  const holdAtRef = useRef<{ x: number; y: number } | null>(null)
 
   // Greet the user once per visit. Wait for the image to decode, the page to
   // finish loading and the AI greeting line, so the first frames do not stutter
@@ -237,8 +253,47 @@ export function Npc() {
       window.clearTimeout(toolTimerRef.current)
       window.clearTimeout(poseTimerRef.current)
       window.clearTimeout(greetLineTimerRef.current)
+      window.clearTimeout(holdTimerRef.current)
     }
   }, [])
+
+  const cancelHold = () => {
+    window.clearTimeout(holdTimerRef.current)
+    holdAtRef.current = null
+  }
+
+  const openMenu = () => {
+    cancelHold()
+    if (menuOpenRef.current) return
+    menuOpenRef.current = true
+    setMenuOpen(true)
+    setMoving(false)
+    setShowTool(false)
+  }
+
+  const closeMenu = () => {
+    if (!menuOpenRef.current) return
+    menuOpenRef.current = false
+    setMenuOpen(false)
+    animTimeRef.current = 0
+    if (greetRef.current <= 0) setMoving(true)
+  }
+
+  const pickAiTool = (id: AiToolId) => {
+    requestAiTool(id)
+    closeMenu()
+    if (location.hash !== '#ai') location.hash = '#ai'
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeMenu()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menuOpen])
 
   // Walk back and forth across the ground.
   useEffect(() => {
@@ -249,6 +304,15 @@ export function Npc() {
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
+
+      if (menuOpenRef.current) {
+        // Stand still on the spot and play the idle pose while the menu is open.
+        animTimeRef.current += dt
+        const nextFrame = Math.floor(animTimeRef.current * STAND_FPS) % FRAME_COUNT
+        setFrame((p) => (p === nextFrame ? p : nextFrame))
+        raf = requestAnimationFrame(tick)
+        return
+      }
 
       if (greetRef.current > 0) {
         // Greeting wave: play every frame once, then walk again.
@@ -336,8 +400,11 @@ export function Npc() {
   const top = view.y - NPC_H
   const spriteW = NPC_W
   const spriteH = NPC_H
+  const cx = x + spriteW / 2
+  const cy = top + spriteH / 2
 
   return (
+    <>
     <div className="npc-layer" aria-hidden="true">
       <div className="npc-ground" />
       <div
@@ -350,6 +417,21 @@ export function Npc() {
           // Mirror the sprite when walking left.
           transform: `scaleX(${facing})`,
         }}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return
+          cancelHold()
+          holdAtRef.current = { x: e.clientX, y: e.clientY }
+          holdTimerRef.current = window.setTimeout(openMenu, HOLD_MS)
+        }}
+        onPointerMove={(e) => {
+          const s = holdAtRef.current
+          if (!s) return
+          if (Math.abs(e.clientX - s.x) > 10 || Math.abs(e.clientY - s.y) > 10) cancelHold()
+        }}
+        onPointerUp={cancelHold}
+        onPointerCancel={cancelHold}
+        onPointerLeave={cancelHold}
+        onContextMenu={(e) => e.preventDefault()}
       >
         <div className={`npc-sprite npc-anim-${npc.anim}`} style={sprite} />
       </div>
@@ -368,5 +450,31 @@ export function Npc() {
       </div>
       <div className="npc-shadow" style={{ top: view.y - 8, left: x + NPC_W * 0.24 }} />
     </div>
+    {menuOpen ? (
+      <div className="npc-ai-menu" onClick={closeMenu}>
+        {AI_TOOLS.map((t, i) => {
+          const ang = ((160 - (i * 125) / (AI_TOOLS.length - 1)) * Math.PI) / 180
+          const bx = Math.min(Math.max(cx + MENU_RADIUS * Math.cos(ang), 44), Math.max(44, view.w - 44))
+          const by = Math.max(cy - MENU_RADIUS * Math.sin(ang), 44)
+          return (
+            <button
+              key={t.id}
+              type="button"
+              className="npc-ai-bubble"
+              style={{ left: bx, top: by, animationDelay: `${i * 35}ms` }}
+              title={t.label}
+              onClick={(e) => {
+                e.stopPropagation()
+                pickAiTool(t.id)
+              }}
+            >
+              <span className="npc-ai-ico">{t.icon}</span>
+              <span className="npc-ai-label">{t.label}</span>
+            </button>
+          )
+        })}
+      </div>
+    ) : null}
+    </>
   )
 }
