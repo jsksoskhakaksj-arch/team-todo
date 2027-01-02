@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import type { Ctx } from '../ui'
 import { Avatar, SectionHead, useMinuteTick } from '../ui'
-import { idLinkOf, isTestBot, nameOfId, noOf, presenceText, profileOf, relTime, statusModeOf, TEST_BOT_ROLE, userIdOf, userNo } from '../types'
+import { askConfirm } from '../confirm'
+import { RoleStar } from '../RoleStar'
+import { hasRoleStar, idLinkOf, isTestBot, nameOfId, noOf, presenceText, profileOf, relTime, roleOf, statusModeOf, TEST_BOT_ROLE, userIdOf, userNo } from '../types'
 
 interface Person {
   id: string
@@ -16,7 +18,7 @@ interface Person {
 }
 
 export function Members({ ctx }: { ctx: Ctx }) {
-  const { board, members, me, openProfile } = ctx
+  const { board, members, me, openProfile, act, role: myRole } = ctx
   const [q, setQ] = useState('')
   useMinuteTick()
 
@@ -173,6 +175,10 @@ export function Members({ ctx }: { ctx: Ctx }) {
           const onlineNow = p.online
           const status = presenceText(board, p.name, personId || undefined, onlineNow)
           const showOnline = onlineNow && mode === 'online'
+          const role = roleOf(board, personId)
+          const star = Boolean(personId) && hasRoleStar(board, personId, p.name)
+          const staff = myRole === 'admin' || myRole === 'advisor'
+          const canManage = staff && Boolean(personId) && role !== 'admin' && personId !== ctx.userId
           return (
           <article
             key={p.id || `name:${p.name}`}
@@ -193,7 +199,8 @@ export function Members({ ctx }: { ctx: Ctx }) {
                   {isMe ? <span className="tag you">YOU</span> : null}
                   {linkOwner ? <span className="tag owner">OWNER</span> : null}
                   {isTestBot(p.name) ? <span className="tag bot">BOT</span> : null}
-                  {no ? <span className="tag uid">{no}</span> : null}
+                  {no ? <span className={`tag uid ${role === 'admin' ? 'gold' : role === 'advisor' ? 'gray' : ''}`}>{no}</span> : null}
+                  {star ? <RoleStar role={role} /> : null}
                 </h3>
                 {status ? <small>{status}</small> : null}
                 {idLink ? (
@@ -252,6 +259,27 @@ export function Members({ ctx }: { ctx: Ctx }) {
               )}
             </p>
             <span className="view-profile-hint">👤 ดูโปรไฟล์ →</span>
+            {canManage ? (
+              <div className="member-manage" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => act('member.role', { id: personId, role: role === 'advisor' ? 'member' : 'advisor' })}
+                >
+                  {role === 'advisor' ? 'ถอดที่ปรึกษา' : '⭐ ตั้งเป็นที่ปรึกษา'}
+                </button>
+                <button
+                  type="button"
+                  className="btn small danger"
+                  onClick={async () => {
+                    const ok = await askConfirm(`ลบ ${p.name} ออกจากบอร์ด?`, { title: 'ลบสมาชิก?', ok: 'ลบสมาชิก' })
+                    if (ok) act('member.remove', { id: personId })
+                  }}
+                >
+                  ลบสมาชิก
+                </button>
+              </div>
+            ) : null}
           </article>
           )
         })}
