@@ -1,0 +1,46 @@
+/* ---------- roles: ADMIN / ADVISOR / MEMBER ---------- */
+.role-star {
+  display: inline-block;
+  vertical-align: -3px;
+  margin-left: 4px;
+  flex: none;
+}
+.tag.uid.gold {
+  background: linear-gradient(180deg, #ffe9a8, #f0c14b);
+  color: #6b4a00;
+  box-shadow: inset 0 0 0 1px #d9a72e;
+  font-weight: 700;
+}
+.tag.uid.gray {
+  background: #e5e7eb;
+  color: #4b5563;
+  box-shadow: inset 0 0 0 1px #c4c9d2;
+  font-weight: 600;
+}
+.tag.pending {
+  background: #fff3cd;
+  color: #7a5b00;
+}
+.tag.role-edit {
+  background: #e8f1fb;
+  color: #255a94;
+}
+.approvals-box {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.approval-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line, #e5e7eb);
+  padding-top: 10px;
+}
+.member-manage {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}

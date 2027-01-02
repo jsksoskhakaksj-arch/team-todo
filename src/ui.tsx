@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { Member, Workspace } from './types'
+import type { Member, Role, Workspace } from './types'
 import { initials } from './types'
 
 export const PALETTE = ['#e5484d', '#2f9e6e', '#d98a1f', '#3b6fd4', '#9b59d0', '#0f8b94', '#d24b86']
@@ -31,6 +31,8 @@ export interface Ctx {
   openNameGate: () => void
   /** True for the person who opened this board link first. */
   isOwner: boolean
+  /** ADMIN (owner + chosen), ADVISOR, or MEMBER. */
+  role: Role
 }
 
 export function Avatar({ name, size = 30, src }: { name: string; size?: number; src?: string }) {
